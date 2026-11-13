@@ -71,10 +71,11 @@ FEMALE = {
 MALE = {
     "hafif": [
         "nude", "completely_nude", "bottomless", "male_underwear", "underwear_only", "groin",
-        "naked_towel", "fundoshi", "loincloth", "swim_briefs", "sexually_suggestive",
+        "fundoshi", "loincloth", "swim_briefs", "sexually_suggestive",
     ],
     "orta": [
-        "male_swimwear", "swim_trunks", "towel", "short_shorts",
+        # belinde havlu: avret örtülü; zaten çoğu banyo sahnesinde, o da atlanıyor
+        "male_swimwear", "swim_trunks", "towel", "naked_towel", "short_shorts",
     ],
     "kati": [
         "topless_male", "bare_pectorals", "abs", "bare_legs", "navel", "large_pectorals",
@@ -127,6 +128,7 @@ CATEGORY_ACTION = {
 }
 NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel", "topless",
                "breasts_out", "nipple_slip", "areola_slip", "underwear_only"}
+MALE_NUDITY_TAGS = {"nude", "completely_nude", "bottomless"}   # erkekte yalnız tam çıplaklık
 NUDITY_STRONG = 0.8       # tek örnekte bu skor yeter
 NUDITY_REPEAT = 3         # ya da normal eşikte bu kadar örnek...
 NUDITY_RATIO = 0.3        # ...veya çekimdeki karakter örneklerinin bu oranı

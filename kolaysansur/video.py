@@ -27,7 +27,7 @@ import numpy as np
 from .analyze import Analyzer
 from .decide import character_reasons, gender, is_person, scene_action, scene_reasons
 from .render import black_out, blur_frame, body_mask
-from .rules import NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
+from .rules import MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
 DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
@@ -224,8 +224,9 @@ def decide(analysis: dict, level_name: str) -> dict:
             nsamples[shot_no] += 1
             head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
                        if c["track"] == int(tid))
+            tags_ = MALE_NUDITY_TAGS if gender(smp["tags"]) == "male" else NUDITY_TAGS
             r = [x for x in character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head)
-                 if x.split(":")[0] in NUDITY_TAGS]
+                 if x.split(":")[0] in tags_]
             if r:
                 nud[shot_no].append((max(float(x.rsplit(":", 1)[1]) for x in r), r))
     for shot_no, hits in nud.items():
