@@ -49,6 +49,17 @@ def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
 
+def _progress(label: str, done: int, total: int, t0: float, extra: str = "") -> None:
+    """Tek satırda güncellenen ilerleme: yüzde, hız, kalan süre."""
+    el = time.time() - t0
+    rate = done / el if el > 0 else 0
+    left = (total - done) / rate if rate > 0 else 0
+    eta = f"{int(left // 3600)}:{int(left % 3600 // 60):02d}:{int(left % 60):02d}"
+    pct = 100 * done / max(total, 1)
+    print(f"\r  {label} %{pct:5.1f}  {done}/{total} kare  {rate:4.1f} kare/sn  kalan {eta}  {extra}   ",
+          end="", file=sys.stderr, flush=True)
+
+
 # ============================================================================ analyze
 def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_every: int = 6) -> dict:
     src, work = Path(src), Path(work)
@@ -132,9 +143,8 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
             cv2.imwrite(str(work / "masks" / f"{idx:06d}.png"), label)
         frames.append(entry)
 
-        if idx % 200 == 0:
-            el = time.time() - t0
-            _log(f"  kare {idx}/{total}  {idx / el:.1f} kare/sn  sahne {len(shots)}  iz {len(tracks)}")
+        if idx % 25 == 0:
+            _progress("analiz", idx, total, t0, f"sahne {len(shots)}  karakter izi {len(tracks)}")
 
     cap.release()
     analysis = {
@@ -147,7 +157,8 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
         "frames": frames,
     }
     (work / "analysis.json").write_text(json.dumps(analysis, ensure_ascii=False))
-    _log(f"Analiz bitti: {len(frames)} kare, {len(shots)} sahne, {len(tracks)} karakter izi, "
+    print(file=sys.stderr)
+    _log(f"  Analiz bitti: {len(frames)} kare, {len(shots)} sahne, {len(tracks)} karakter izi, "
          f"{time.time() - t0:.0f} sn")
     return analysis
 
@@ -238,7 +249,7 @@ def _has_audio(src: str) -> bool:
     return bool(r.stdout.strip())
 
 
-def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18) -> dict:
+def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False) -> dict:
     work, out = Path(work), Path(out)
     analysis = json.loads((work / "analysis.json").read_text())
     decision = decide(analysis, level_name)
@@ -315,9 +326,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             img = blur_frame(img)
         proc.stdin.write(img.tobytes())
         written += 1
-        if idx % 500 == 0:
-            _log(f"  render {idx}/{len(skip)}  {idx / (time.time() - t0 + 1e-6):.1f} kare/sn")
+        if idx % 50 == 0:
+            _progress("video", idx, len(skip), t0)
     cap.release()
+    print(file=sys.stderr)
     proc.stdin.close()
     if proc.wait() != 0:
         raise RuntimeError("ffmpeg hata verdi")
@@ -328,7 +340,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         "flagged_tracks": len(decision["flagged_tracks"]), "tracks_total": len(analysis["tracks"]),
         "scenes": [(s["start"], s["end"], s["action"], s["categories"]) for s in decision["scenes"]],
     }
-    _log(json.dumps(summary, ensure_ascii=False, indent=1))
+    if not quiet:
+        _log(json.dumps(summary, ensure_ascii=False, indent=1))
     return summary
 
 

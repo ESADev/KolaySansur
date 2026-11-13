@@ -1,5 +1,6 @@
-"""Komut satırı.
+"""Komut satırı. Argümansız çalıştırılırsa seçimli arayüz (TUI) açılır.
 
+  kolaysansur                                                      # seçimli arayüz
   python -m kolaysansur analyze BOLUM.mkv -w work/bolum1          # modeller, bir kez (yavaş)
   python -m kolaysansur render work/bolum1 -l orta -o bolum1.mp4   # karar + video (hızlı)
   python -m kolaysansur image resim.jpg -l kati                    # tek görsel, hata ayıklama
@@ -8,12 +9,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .rules import LEVELS
 
 
 def main() -> None:
+    if len(sys.argv) == 1:
+        from .tui import run
+        run()
+        return
     p = argparse.ArgumentParser(prog="kolaysansur")
     sub = p.add_subparsers(dest="cmd", required=True)
 

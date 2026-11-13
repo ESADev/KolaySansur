@@ -10,6 +10,7 @@ dependencies = [
     "numpy",
     "pillow",
     "huggingface_hub",
+    "questionary",
 ]
 
 [project.scripts]
