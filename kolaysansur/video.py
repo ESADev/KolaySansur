@@ -289,7 +289,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
     # Karakter kararları
     flagged = {}
     for tid, tr in analysis["tracks"].items():
-        raw, genders, hits, hits_other = [], set(), 0, 0
+        raw, genders, hits, hits_other, sample_genders = [], set(), 0, 0, []
         for smp in tr["samples"]:
             head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
                        if c["track"] == int(tid))
@@ -298,9 +298,15 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
             hits += bool(r)
             hits_other += any(not x.startswith("kadin:") for x in r)
             genders.add(gender(smp["tags"]))
+            sample_genders.append(gender(smp["tags"]))
         # Uzun izde tek örneklik tetik çoğu kez gürültü (bir karede 'nude:0.3'); iz örneklerinin
         # en az dörtte biri ya da 3 örnek tetiklemeli. Kısa izlerde (1-3 örnek) tek örnek yeter.
         n = len(tr["samples"])
+        female_share = sum(g == "female" for g in sample_genders) / max(n, 1)
+        if level.all_women and raw and female_share < 0.5:
+            # Kırpıma kız giren erkek izi (Deku + Pixie-Bob) tek tük 'kadin' alır: iz çoğunlukla kadın olmalı
+            raw = [r for r in raw if not r.startswith("kadin:")]
+            hits = hits_other
         if level.all_women and raw:
             # Çocuk mu: tek kare gürültülü (komşu çocuğun kafası kırpıma girer) → iz medyanı
             child = float(np.median([s["tags"].get("child", 0) for s in tr["samples"]]))
@@ -317,6 +323,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
 
 
 IDENTITY_MIN_TRACKS = 2   # karakter en az bu kadar ayrı izde sansürlendiyse diğer izleri de karartılır
+# Küçük/bulanık kırpımın CCIP vektörü herkese benziyor (MHA klibi: 21-28 px kafalı uzak öğrenciler
+# Jirou/Mandalay ile eşleşti, fark 0.15-0.18 — doğru eşleşmelerle aynı aralık).
+IDENTITY_MIN_HEAD = 0.08  # kafa yüksekliği / kare yüksekliği (720p'de ~58 px)
+IDENTITY_MIN_H = 0.3      # karakter yüksekliği / kare yüksekliği
 
 
 def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray) -> None:
@@ -324,11 +334,19 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray) -> None
     kalan izler, o karakter başka izlerde sansürlendiyse karartılır. Kıyafet bölüm içinde nadiren
     değişir (kullanıcı, 2026-11-13); yanlış eşleşmeye karşı en az IDENTITY_MIN_TRACKS ayrı iz şartı."""
     from imgutils.metrics import ccip_batch_differences, ccip_default_threshold
-    rep: dict[str, int] = {}          # iz → temsilci örneğin ccip indeksi (en büyük kafalı kırpım)
+    H = analysis["height"]
+    rep: dict[str, int] = {}          # iz → temsilci örneğin ccip indeksi (kadrajda en büyük göründüğü kare)
+    major: dict[str, str] = {}        # iz → örneklerin çoğunluk cinsiyeti
     for tid, tr in analysis["tracks"].items():
-        cands = [s for s in tr["samples"] if "ccip" in s]
+        def head_ok(s):
+            heads = [hb for c in analysis["frames"][s["frame"]].get("chars", []) if c["track"] == int(tid)
+                     for hb in c["heads"]]
+            return heads and max(hb[3] - hb[1] for hb in heads) / H >= IDENTITY_MIN_HEAD
+        cands = [s for s in tr["samples"] if "ccip" in s and s.get("h", 0) >= IDENTITY_MIN_H and head_ok(s)]
         if cands:
             rep[tid] = max(cands, key=lambda s: s.get("h", 0))["ccip"]
+            g = [gender(s["tags"]) for s in tr["samples"]]
+            major[tid] = "female" if g.count("female") * 2 >= len(g) else "male"
     tids = list(rep)
     if not tids or not any(t in flagged for t in tids):
         return
@@ -339,7 +357,8 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray) -> None
     for i, tid in enumerate(tids):
         if is_flag[i]:
             continue
-        matches = [tids[j] for j in np.flatnonzero(same[i] & is_flag)]
+        # Cinsiyet uyuşmalı: sarışın erkek öğrenci Pixie-Bob ile eşleşti (fark 0.177)
+        matches = [tids[j] for j in np.flatnonzero(same[i] & is_flag) if major[tids[j]] == major[tid]]
         if len(matches) >= IDENTITY_MIN_TRACKS:
             tr = analysis["tracks"][tid]
             src = flagged[matches[0]]
