@@ -128,7 +128,10 @@ CATEGORY_ACTION = {
 }
 NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel", "topless",
                "breasts_out", "nipple_slip", "areola_slip", "underwear_only"}
-MALE_NUDITY_TAGS = {"nude", "completely_nude", "bottomless"}   # erkekte yalnız tam çıplaklık
+# Erkekte yalnız tam çıplaklık; 'kisa_havlu' = havlu + açık bacak (avret göbek-diz arası,
+# bacağın çoğu açıksa havlu örtmüyor sayılır). decide.character_reasons üretir.
+MALE_NUDITY_TAGS = {"nude", "completely_nude", "bottomless", "kisa_havlu"}
+SHORT_TOWEL_LEGS = 0.5    # erkekte havluyla birlikte bu skorda bare_legs/thighs → kisa_havlu
 NUDITY_STRONG = 0.8       # tek örnekte bu skor yeter
 NUDITY_REPEAT = 3         # ya da normal eşikte bu kadar örnek...
 NUDITY_RATIO = 0.3        # ...veya çekimdeki karakter örneklerinin bu oranı

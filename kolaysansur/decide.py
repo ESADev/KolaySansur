@@ -1,7 +1,7 @@
 """Ham analiz skorları + seviye → sansür kararı. Model çalıştırmaz, ucuzdur."""
 from __future__ import annotations
 
-from .rules import ACTION_ORDER, CATEGORY_ACTION, SCENE_CATEGORY, Level
+from .rules import ACTION_ORDER, CATEGORY_ACTION, SCENE_CATEGORY, SHORT_TOWEL_LEGS, Level
 
 
 def gender(tags: dict[str, float]) -> str:
@@ -35,6 +35,11 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         # Çıplaklığı ancak belden aşağısını gösteren etiketler kanıtlar.
         reasons = [r for r in reasons if not r.startswith(("nude:", "completely_nude:"))
                    or tags.get("bottomless", 0) >= 0.5 or tags.get("groin", 0) >= 0.5]
+    if g == "male":
+        towel = max(tags.get("towel", 0), tags.get("naked_towel", 0))
+        legs = max(tags.get("bare_legs", 0), tags.get("thighs", 0))
+        if towel >= level.tag_threshold and legs >= SHORT_TOWEL_LEGS:
+            reasons.append(f"kisa_havlu:{min(towel, legs):.2f}")
     if not has_head:
         reasons = [r for r in reasons if float(r.rsplit(":", 1)[1]) >= level.headless_min]
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
