@@ -19,7 +19,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import kolaysansur  # noqa: E402,F401
 from kolaysansur.decide import character_reasons, gender, scene_action, scene_reasons  # noqa: E402
-from kolaysansur.rules import LEVELS, get_level  # noqa: E402
+from kolaysansur.rules import LEVELS, NUDITY_STRONG, NUDITY_TAGS, get_level  # noqa: E402
 
 EXT = {".png", ".jpg", ".jpeg", ".webp"}
 CACHE = Path("data/eval/cache")
@@ -51,14 +51,16 @@ def analyze_all(paths: list[Path]) -> dict[str, dict]:
 
 
 def decide_image(r: dict, level) -> tuple[bool, list[str]]:
-    reasons = []
+    reasons, nud = [], []
     for i, ch in enumerate(r["chars"]):
         cr = character_reasons(ch["tags"], ch["booru"], level, (ch["box"][3] - ch["box"][1]) / r["shape"][0],
                                bool(ch["heads"]))
         if cr:
             g = "E" if gender(ch["tags"]) == "male" else "K"
             reasons.append(f"k{i}{g}: " + ", ".join(cr[:3]))
+        nud += [x for x in cr if x.split(":")[0] in NUDITY_TAGS and float(x.rsplit(":", 1)[1]) >= NUDITY_STRONG]
     sr = scene_reasons(r["rating"], r["scene_tags"], level, [gender(c["tags"]) for c in r["chars"] if c["heads"]])
+    sr += [("ciplaklik", x) for x in nud]   # tek görselde tekrar yok: yalnız güçlü tahmin
     act = scene_action(c for c, _ in sr)
     if act:
         reasons.append(f"SAHNE {act[0]}: " + ", ".join(x for _, x in sr[:3]))

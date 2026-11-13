@@ -121,7 +121,15 @@ CATEGORY_ACTION = {
     "temas": ("blur", False),
     "rating:explicit": ("skip", False),
     "rating:questionable": ("blur", True),
+    # Karakterde çıplaklık: karartmanın yanında çekim de atlanır (maske bir karede kaçarsa
+    # çıplaklık görünmesin diye ikinci kilit).
+    "ciplaklik": ("skip", False),
 }
+NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel", "topless",
+               "breasts_out", "nipple_slip", "areola_slip", "underwear_only"}
+NUDITY_STRONG = 0.8       # tek örnekte bu skor yeter
+NUDITY_REPEAT = 3         # ya da normal eşikte bu kadar örnek...
+NUDITY_RATIO = 0.3        # ...veya çekimdeki karakter örneklerinin bu oranı
 ACTION_ORDER = {"skip": 2, "blur": 1, "black": 1}   # aynı sahnede birden çok kategori: en ağırı
 
 # --------------------------------------------------------------------------- booru_yolo bölgeleri

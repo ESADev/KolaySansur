@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import time
+from bisect import bisect_right
 from collections import defaultdict
 from pathlib import Path
 
@@ -26,7 +27,7 @@ import numpy as np
 from .analyze import Analyzer
 from .decide import character_reasons, gender, is_person, scene_action, scene_reasons
 from .render import black_out, blur_frame, body_mask
-from .rules import get_level
+from .rules import NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
 DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
@@ -212,6 +213,27 @@ def decide(analysis: dict, level_name: str) -> dict:
         a, b = analysis["shots"][n]
         if any(a - cb <= BATH_LINK * fps and ca - b <= BATH_LINK * fps for ca, cb in confirmed):
             shot_cats[n] += cands
+    # Çıplaklık: karakter örneklerinden çekim bazında. Tek örnekte yüksek skor ya da normal
+    # eşikte tekrar eden tahmin (gürültü tek tük çıkar, gerçek çıplaklık çekim boyunca sürer).
+    starts = [a for a, _ in analysis["shots"]]
+    nud: dict[int, list] = defaultdict(list)          # çekim → [(skor, sebep)] çıplak örnekler
+    nsamples: dict[int, int] = defaultdict(int)       # çekim → karakter örneği sayısı
+    for tid, tr in analysis["tracks"].items():
+        for smp in tr["samples"]:
+            shot_no = bisect_right(starts, smp["frame"]) - 1
+            nsamples[shot_no] += 1
+            head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
+                       if c["track"] == int(tid))
+            r = [x for x in character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head)
+                 if x.split(":")[0] in NUDITY_TAGS]
+            if r:
+                nud[shot_no].append((max(float(x.rsplit(":", 1)[1]) for x in r), r))
+    for shot_no, hits in nud.items():
+        strong = max(s for s, _ in hits) >= NUDITY_STRONG
+        repeat = len(hits) >= NUDITY_REPEAT or len(hits) / nsamples[shot_no] >= NUDITY_RATIO
+        if strong or repeat:
+            shot_cats[shot_no] += [("ciplaklik", x) for _, r in hits for x in r]
+
     scenes = []
     for shot_no, cats in sorted(shot_cats.items()):
         act = scene_action(c for c, _ in cats)
