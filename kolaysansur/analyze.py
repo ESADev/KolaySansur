@@ -95,11 +95,16 @@ class Analyzer:
         mx, my = (x2 - x1) * CROP_MARGIN, (y2 - y1) * CROP_MARGIN
         x1, y1 = int(max(0, x1 - mx)), int(max(0, y1 - my))
         x2, y2 = int(min(w, x2 + mx)), int(min(h, y2 + my))
-        m = cv2.dilate(ch.mask.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
-        crop = np.where(m[..., None], img_bgr, 255)[y1:y2, x1:x2]
+        # Genişletmeyi yalnız kırpım bölgesinde yap (çekirdek yarıçapı 7 px pay): tüm karede
+        # yapmakla piksel piksel aynı sonuç, ~10 kat ucuz
+        p = 7
+        X1, Y1, X2, Y2 = max(0, x1 - p), max(0, y1 - p), min(w, x2 + p), min(h, y2 + p)
+        m = cv2.dilate(ch.mask[Y1:Y2, X1:X2].astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
+        m = m[y1 - Y1:y2 - Y1, x1 - X1:x2 - X1]
+        crop = np.where(m[..., None], img_bgr[y1:y2, x1:x2], 255)
         return _rgb(crop)
 
-    def classify(self, img_bgr: np.ndarray, chars: list[Character]) -> SceneScores:
+    def classify(self, img_bgr: np.ndarray, chars: list[Character], want_ccip: list[bool] | None = None) -> SceneScores:
         """Sahne skorlarını döndürür, karakterlerin tags/booru alanlarını doldurur."""
         pil = _rgb(img_bgr)
         scene = SceneScores(
@@ -110,11 +115,12 @@ class Analyzer:
             booru = [{"cls": c, "score": round(float(s), 4), "box": list(map(float, b))}
                      for b, c, s in detect_with_booru_yolo(pil, model_name=BOORU_MODEL, conf_threshold=0.2)
                      if c != "head"]
-            for ch in chars:
+            for k, ch in enumerate(chars):
                 crop = self.character_crop(img_bgr, ch)
                 ch.tags = self.tag(crop)
                 # Kimlik yüzden/saçtan gelir: kafası görünmeyen kırpımda vektör anlamsız
-                ch.ccip = ccip_extract_feature(crop) if ch.heads else None
+                want = ch.heads and (want_ccip is None or want_ccip[k])
+                ch.ccip = ccip_extract_feature(crop) if want else None
                 ch.booru = [b for b in booru if _overlap(b["box"], ch.mask) > 0.3]
         return scene
 

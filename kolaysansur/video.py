@@ -13,7 +13,9 @@ Karar mantığı (gençlere yönelik: kaçırmak, fazla sansürden kötü):
 from __future__ import annotations
 
 import json
+import queue
 import shutil
+import threading
 import subprocess
 import sys
 import time
@@ -64,6 +66,56 @@ def _progress(label: str, done: int, total: int, t0: float, extra: str = "") -> 
 
 
 # ============================================================================ analyze
+def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6):
+    """Kare okuma + sahne kesimi + segmentasyonu ayrı iş parçacığında yürütür: ana döngü bir karenin
+    karakterlerini etiketlerken (GPU) sıradaki kareler segmentlenir. Sonuç sırası ve içeriği seri
+    çalışmayla aynıdır. Yield: (img, new_shot, dup, chars, smalls)."""
+    q: queue.Queue = queue.Queue(maxsize=depth)
+    stop = threading.Event()
+
+    def work():
+        prev_small, have_unique = None, False
+        try:
+            while not stop.is_set():
+                ok, img = cap.read()
+                if not ok:
+                    break
+                small = _small(img)
+                diff = 255.0 if prev_small is None else float(np.abs(small - prev_small).mean())
+                prev_small = small
+                new_shot = diff > SHOT_CUT
+                if not new_shot and diff < DUP_EPS and have_unique:
+                    q.put((None, False, True, None, None))
+                    continue
+                have_unique = True
+                chars = analyzer.segment(img)
+                smalls = [cv2.resize(c.mask.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST)
+                          .astype(bool) for c in chars]
+                q.put((img, new_shot, False, chars, smalls))
+        except BaseException as e:   # hata ana iş parçacığında yeniden fırlatılır
+            q.put(e)
+            return
+        q.put(None)
+
+    th = threading.Thread(target=work, daemon=True)
+    th.start()
+    try:
+        while True:
+            item = q.get()
+            if item is None:
+                break
+            if isinstance(item, BaseException):
+                raise item
+            yield item
+    finally:
+        stop.set()
+        while th.is_alive():          # üreticiyi kuyruktan boşaltarak serbest bırak
+            try:
+                q.get(timeout=0.1)
+            except queue.Empty:
+                pass
+
+
 def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_every: int = 6) -> dict:
     src, work = Path(src), Path(work)
     (work / "masks").mkdir(parents=True, exist_ok=True)
@@ -82,18 +134,12 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
     frames: list[dict] = []
     ccips: list[np.ndarray] = []                   # örnek["ccip"] → bu listedeki indeks (ccip.npy)
     active: list[tuple[int, np.ndarray]] = []      # (track id, küçük maske)
-    prev_small, last_unique, last_classified = None, -1, -10**9
+    last_unique, last_classified = -1, -10**9
     next_tid, t0, idx = 0, time.time(), -1
+    best_h: dict[int, float] = {}                  # iz → CCIP alınmış en büyük boy
 
-    while True:
-        ok, img = cap.read()
-        if not ok:
-            break
+    for img, new_shot, dup, chars, smalls in _segment_stream(cap, analyzer, mw, mh):
         idx += 1
-        small = _small(img)
-        diff = 255.0 if prev_small is None else float(np.abs(small - prev_small).mean())
-        prev_small = small
-        new_shot = diff > SHOT_CUT
         if new_shot:
             if shots:
                 shots[-1][1] = idx - 1
@@ -102,14 +148,10 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
         shots[-1][1] = idx
         shot_no = len(shots) - 1
 
-        if not new_shot and diff < DUP_EPS and last_unique >= 0:
+        if dup:
             frames.append({"dup": last_unique})
             continue
         last_unique = idx
-
-        chars = analyzer.segment(img)
-        smalls = [cv2.resize(c.mask.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool)
-                  for c in chars]
 
         # İz eşleştirme: aynı sahnede önceki karedeki maskelerle IoU (açgözlü)
         ids, used = [], set()
@@ -133,7 +175,14 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
         new_track = any(tracks[t]["first"] == idx for t in ids)
         if new_shot or new_track or idx - last_classified >= sample_every:
             last_classified = idx
-            scene = analyzer.classify(img, chars)
+            # CCIP yalnız iz kadrajda şimdiye dek görülenden büyükse (karar o kareyi kullanır)
+            want = []
+            for tid, ch in zip(ids, chars):
+                rh = (ch.box[3] - ch.box[1]) / h
+                want.append(bool(ch.heads) and rh > best_h.get(tid, -1.0))
+                if want[-1]:
+                    best_h[tid] = rh
+            scene = analyzer.classify(img, chars, want)
             scene_samples.append({"frame": idx, "shot": shot_no, "rating": scene.rating, "tags": scene.tags})
             for tid, ch in zip(ids, chars):
                 smp = {"frame": idx, "tags": ch.tags, "booru": ch.booru, "h": round((ch.box[3] - ch.box[1]) / h, 3)}
