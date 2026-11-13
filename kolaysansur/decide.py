@@ -30,6 +30,11 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     g = gender(tags)
     wanted = level.male_tags if g == "male" else level.female_tags
     reasons = [f"{t}:{s:.2f}" for t, s in tags.items() if t in wanted and s >= level.threshold(t, g)]
+    if g == "male" and tags.get("topless_male", 0) >= 0.3:
+        # Üstsüz erkek: tagger alt kısım görünmese de 'nude' diyor (Mushoku, oturan çocuk 0.71).
+        # Çıplaklığı ancak belden aşağısını gösteren etiketler kanıtlar.
+        reasons = [r for r in reasons if not r.startswith(("nude:", "completely_nude:"))
+                   or tags.get("bottomless", 0) >= 0.5 or tags.get("groin", 0) >= 0.5]
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
                 if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
                 # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste
