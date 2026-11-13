@@ -18,37 +18,67 @@ from dataclasses import dataclass, field
 LEVELS = ("hafif", "orta", "kati")
 
 # --------------------------------------------------------------------------- karakter etiketleri
+# hafif: açıkça teşhir/cinsellik vurgusu (dekolte, yırtmaçla açılan kalça, mayo, iç çamaşırı...).
+#        Kullanıcı ölçüsü (2026-11-13): "göğsü neredeyse açık, kalçasının dörtte biri görünüyor"
+#        bir karakter en hafif seviyede bile sansürlenmeli.
+# orta:  göbek, kısa etek/şort, uyluk, vücut hattını belli eden dar kıyafet, omuz açıklığı.
+# kati:  tesettür ölçüsü: açık kol/omuz/bacak, kısa kol, köprücük, çorap/tayt ile belli olan bacak.
 FEMALE = {
     "hafif": [
+        # çıplaklık
         "nude", "completely_nude", "topless", "nipples", "breasts_out", "one_breast_out",
-        "areola_slip", "nipple_slip", "bottomless", "no_pants", "underwear", "panties", "bra",
-        "lingerie", "underwear_only", "swimsuit", "bikini", "one-piece_swimsuit",
-        "school_swimsuit", "competition_swimsuit", "naked_towel", "groin", "pantyshot", "upskirt",
-        "partially_visible_vulva", "cameltoe", "sideboob", "underboob",
+        "areola_slip", "nipple_slip", "bottomless", "no_pants", "groin", "partially_visible_vulva",
+        "naked_towel", "naked_shirt", "naked_apron", "naked_sweater", "naked_ribbon", "nude_cover",
+        # iç çamaşırı / mayo / gece kıyafeti
+        "underwear", "underwear_only", "panties", "bra", "no_bra", "lingerie", "negligee",
+        "babydoll", "thong", "g-string", "swimsuit", "bikini", "micro_bikini",
+        "one-piece_swimsuit", "school_swimsuit", "competition_swimsuit", "slingshot_swimsuit",
+        "bikini_armor", "sarashi", "towel",
+        # göğüs teşhiri
+        "cleavage", "sideboob", "underboob", "backboob", "cleavage_cutout", "underboob_cutout",
+        "breast_cutout", "plunging_neckline", "see-through_cleavage", "breast_curtain",
+        "breast_curtains", "covered_nipples", "breast_focus", "bouncing_breasts", "breast_press",
+        "strap_between_breasts", "huge_breasts",
+        # kalça / kasık teşhiri
+        "pelvic_curtain", "hip_vent", "side_cutout", "ass_cutout", "crotch_cutout", "highleg",
+        "highleg_leotard", "leotard", "playboy_bunny", "reverse_bunnysuit", "cameltoe", "ass_focus",
+        "hip_focus", "pantyshot", "panty_peek", "upskirt", "microskirt", "micro_shorts",
+        "sideless_outfit", "bodystocking", "harem_outfit", "fundoshi", "loincloth",
+        # genel teşhir / kaza
+        "revealing_clothes", "see-through", "wet_clothes", "wet_shirt", "latex", "impossible_clothes",
+        "wardrobe_malfunction", "clothes_lift", "skirt_lift", "dress_lift", "shirt_lift", "wedgie",
+        "strap_slip", "sexually_suggestive",
     ],
     "orta": [
-        "cleavage", "midriff", "navel", "miniskirt", "microskirt", "short_shorts", "thighs",
-        "thick_thighs", "zettai_ryouiki", "skin_tight", "impossible_clothes", "leotard", "bodysuit",
-        "see-through", "wet_clothes", "towel", "covered_nipples", "breast_focus", "ass_focus",
-        "ass", "huge_breasts", "large_breasts", "highleg", "backless_outfit", "revealing_clothes",
-        "sexually_suggestive", "spread_legs",
+        "midriff", "midriff_peek", "navel", "navel_cutout", "stomach_cutout", "crop_top", "tube_top",
+        "miniskirt", "short_shorts", "thighs", "thick_thighs", "wide_hips", "zettai_ryouiki",
+        "thigh_cutout", "side_slit", "skin_tight", "tight_clothes", "tight_shirt", "tight_dress",
+        "bodysuit", "backless_outfit", "backless_dress", "strapless", "off_shoulder",
+        "tank_top", "nightgown", "garter_straps", "garter_belt", "fishnets", "torn_clothes", "spread_legs",
+        "skindentation", "partially_unbuttoned", "open_shirt", "clothing_cutout", "bare_back",
     ],
     "kati": [
-        "bare_shoulders", "off_shoulder", "strapless", "sleeveless", "bare_arms", "bare_legs",
-        "collarbone", "tight_pants", "yoga_pants", "thighhighs", "crop_top", "short_sleeves",
+        "bare_shoulders", "single_bare_shoulder", "sleeveless", "bare_arms", "bare_legs",
+        "collarbone", "short_sleeves", "shoulder_cutout", "thighhighs", "pantyhose", "tight_pants",
+        "yoga_pants", "bike_shorts", "armpits",
+        # büyük göğüs vurgusu dekoltesiz kıyafette de çıkıyor (Tsunade kimonoda, kazakta) → kati
+        "large_breasts",
     ],
 }
 
+# Erkek avret ölçüsü göbek–diz arası. Üstsüzlük fıkhen avret değil ve shounen'de çok yaygın
+# (dövüş sahneleri, açık yelek) → yalnız `kati`.
 MALE = {
     "hafif": [
         "nude", "completely_nude", "bottomless", "male_underwear", "underwear_only", "groin",
-        "naked_towel",
+        "naked_towel", "fundoshi", "loincloth", "swim_briefs", "sexually_suggestive",
     ],
     "orta": [
-        "male_swimwear", "swim_trunks", "towel", "short_shorts", "sexually_suggestive",
+        "male_swimwear", "swim_trunks", "towel", "short_shorts",
     ],
     "kati": [
-        "topless_male", "bare_pectorals", "abs", "bare_legs", "navel",
+        "topless_male", "bare_pectorals", "abs", "bare_legs", "navel", "large_pectorals",
+        "pectoral_cleavage",
     ],
 }
 
@@ -56,16 +86,16 @@ MALE = {
 # Tüm kare üzerinde. Tetiklenirse sahnenin (shot) tamamına kategorinin aksiyonu uygulanır.
 SCENE = {
     "hafif": [
-        "french_kiss", "groping", "grabbing_another's_breast", "grabbing_another's_ass",
-        "mixed-sex_bathing", "straddling", "lying_on_person",
+        "kiss", "french_kiss", "imminent_kiss", "incoming_kiss", "surprise_kiss", "kissing_neck",
+        "after_kiss", "implied_kiss", "groping", "grabbing_another's_breast",
+        "grabbing_another's_ass", "straddling", "lying_on_person", "mixed-sex_bathing", "onsen",
+        "bathing", "shared_bathing", "same-sex_bathing", "bath", "bathtub", "showering",
     ],
     "orta": [
-        "kiss", "imminent_kiss", "incoming_kiss", "surprise_kiss", "kissing_neck", "onsen",
-        "bathing", "shared_bathing", "same-sex_bathing", "bath", "bathtub", "showering",
-        "after_kiss", "implied_kiss",
+        "kissing_cheek", "kissing_forehead", "kissing_hand",
     ],
     "kati": [
-        "hug", "kissing_cheek", "kissing_forehead", "kissing_hand", "hetero", "couple",
+        "hug", "hetero", "couple",
     ],
 }
 
@@ -100,15 +130,16 @@ ACTION_ORDER = {"skip": 2, "blur": 1, "black": 1}   # aynı sahnede birden çok 
 # sprd/vsprd: açık bacak açma, split/vsplt: kapalı bacak açma, hip: yandan kalça, belly: bel.
 BOORU = {
     "hafif": ["boob", "sideb", "nopan", "ass", "sprd", "vsprd"],
-    "orta": ["split", "vsplt"],
-    # `belly` (kapalı bel) test görsellerinde neredeyse her kadın karakterde çıktı → kullanılmıyor
-    "kati": ["butt", "hip"],
+    # Kapalı sınıflar poz bildiriyor, açıklık değil; değerlendirmede gürültü çıktı:
+    # split/vsplt bağdaş kuran erkeklerde, hip/butt etekli oturan kızda, belly herkeste.
+    "orta": [],
+    "kati": [],
 }
 
 # dbrating sınıfları → tüm kare blur
 RATING = {
-    "hafif": ["explicit"],
-    "orta": ["questionable"],
+    "hafif": ["explicit", "questionable"],
+    "orta": [],
     "kati": [],
 }
 
@@ -130,15 +161,37 @@ class Level:
     ratings: set
     tag_threshold: float = 0.35
     scene_threshold: float = 0.45
-    booru_threshold: float = 0.35
-    # Çıplaklık gibi kritik etiketlerde daha düşük eşik (kaçırmak, fazla sansürden kötü)
+    booru_threshold: float = 0.5
+    # Kalibrasyon: BangumiBase 16 seri × 8 karakter × 5 kare (2026-11-13) gözden geçirmesi.
+    # Kritik etiketlerde düşük eşik (kaçırmak, fazla sansürden kötü); gürültülü etiketlerde yüksek.
     tag_overrides: dict = field(default_factory=lambda: {
         "nude": 0.2, "completely_nude": 0.2, "topless": 0.2, "nipples": 0.2, "breasts_out": 0.2,
         "nipple_slip": 0.2, "areola_slip": 0.2, "bottomless": 0.2, "underwear_only": 0.25,
+        "cleavage": 0.4, "no_bra": 0.6, "underwear": 0.45, "panties": 0.45, "leotard": 0.5,
+        "torn_clothes": 0.6, "nipples": 0.3, "breast_focus": 0.6, "covered_nipples": 0.55,
+        "sexually_suggestive": 0.6,
     })
+    # Erkekte üstsüzlük `nude`/`groin`'i düşük skorla tetikliyor (Sanji, Mahito, Veldora)
+    male_overrides: dict = field(default_factory=lambda: {
+        "nude": 0.5, "completely_nude": 0.5, "groin": 0.5, "bottomless": 0.5, "male_underwear": 0.5,
+    })
+    booru_overrides: dict = field(default_factory=lambda: {"nopan": 0.7, "ass": 0.7})
+    # dbrating: Danbooru vahşeti de questionable/explicit sayıyor; düşük güvenli tahmin
+    # (Kimetsu iblis sahneleri 0.30-0.48) tetiklemesin. Gerçek vakalar ≥0.7 çıktı.
+    rating_min: dict = field(default_factory=lambda: {"explicit": 0.5, "questionable": 0.55})
+    # Kırpımda insan yoksa (koltuk, at, konfeti segmentasyon hatası) karakter sayılmaz
+    person_min: float = 0.3
+    # Kare yüksekliğinin bu oranından kısa figürlerde etiketler güvenilmez (uzaktaki
+    # 50 px'lik figüre 'nightgown' dendi); o kadar küçük figürde açıklık da seçilmiyor.
+    min_char_height: float = 0.15
 
-    def threshold(self, tag: str) -> float:
+    def threshold(self, tag: str, gender: str = "female") -> float:
+        if gender == "male" and tag in self.male_overrides:
+            return self.male_overrides[tag]
         return self.tag_overrides.get(tag, self.tag_threshold)
+
+    def booru_thr(self, cls: str) -> float:
+        return self.booru_overrides.get(cls, self.booru_threshold)
 
 
 def get_level(name: str) -> Level:
@@ -159,7 +212,8 @@ def all_tags() -> set:
     for table in (FEMALE, MALE, SCENE):
         for v in table.values():
             out.update(v)
-    return out | {"1girl", "1boy", "multiple_girls", "multiple_boys", "otoko_no_ko"}
+    return out | {"1girl", "1boy", "multiple_girls", "multiple_boys", "otoko_no_ko", "solo",
+                  "male_focus", "no_humans"}
 
 
 def check_vocab(vocab: set) -> list[str]:

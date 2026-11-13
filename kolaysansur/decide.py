@@ -8,27 +8,47 @@ def gender(tags: dict[str, float]) -> str:
     """'male' yalnızca erkek sinyali net baskınsa; belirsizse kadın kuralları (daha katı)."""
     girl = max(tags.get("1girl", 0), tags.get("multiple_girls", 0), tags.get("otoko_no_ko", 0))
     boy = max(tags.get("1boy", 0), tags.get("multiple_boys", 0))
+    # Üstsüz erkek kırpımda 1boy zayıf kalabiliyor (Kimetsu'da kadın+nude sanıldı)
+    if tags.get("topless_male", 0) >= 0.4 and girl < 0.5:
+        return "male"
     return "male" if boy >= 0.35 and boy > girl else "female"
 
 
-def character_reasons(tags: dict[str, float], booru: list[dict], level: Level) -> list[str]:
-    """Karakteri tetikleyen sebepler; boşsa karakter temiz."""
+PERSON_TAGS = ("1girl", "1boy", "multiple_girls", "multiple_boys", "solo", "male_focus")
+
+
+def is_person(tags: dict[str, float], level: Level) -> bool:
+    return max((tags.get(t, 0) for t in PERSON_TAGS), default=0) >= level.person_min
+
+
+def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
+                      rel_height: float = 1.0) -> list[str]:
+    """Karakteri tetikleyen sebepler; boşsa karakter temiz.
+    rel_height: karakter kutusunun yüksekliği / kare yüksekliği."""
+    if rel_height < level.min_char_height or not is_person(tags, level):
+        return []
     g = gender(tags)
     wanted = level.male_tags if g == "male" else level.female_tags
-    reasons = [f"{t}:{s:.2f}" for t, s in tags.items() if t in wanted and s >= level.threshold(t)]
+    reasons = [f"{t}:{s:.2f}" for t, s in tags.items() if t in wanted and s >= level.threshold(t, g)]
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
-                if b["cls"] in level.booru_classes and b["score"] >= level.booru_threshold
+                if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
                 # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste
                 and not (g == "male" and b["cls"] in {"boob", "sideb", "belly", "hip", "butt"})]
     return reasons
 
 
-def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level: Level) -> list[tuple[str, str]]:
-    """[(kategori, sebep)]; boşsa sahne temiz."""
+def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level: Level,
+                  genders: list[str] | None = None) -> list[tuple[str, str]]:
+    """[(kategori, sebep)]; boşsa sahne temiz.
+
+    genders: karedeki karakterlerin cinsiyetleri. Hepsi erkekse rating tetiklemez: erkek
+    karakterler kendi kurallarıyla değerlendirilir, üstsüz dövüş sahnesi tüm kareyi bulanıklaştırmasın.
+    """
     out = [(SCENE_CATEGORY[t], f"{t}:{s:.2f}") for t, s in scene_tags.items()
            if t in level.scene_tags and s >= level.scene_threshold]
     top = max(rating, key=rating.get) if rating else None
-    if top in level.ratings:
+    all_male = bool(genders) and all(g == "male" for g in genders)
+    if top in level.ratings and not all_male and rating[top] >= level.rating_min.get(top, 0):
         out.append((f"rating:{top}", f"rating:{top}:{rating[top]:.2f}"))
     return out
 

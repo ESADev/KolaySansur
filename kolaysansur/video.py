@@ -132,7 +132,8 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
             scene = analyzer.classify(img, chars)
             scene_samples.append({"frame": idx, "shot": shot_no, "rating": scene.rating, "tags": scene.tags})
             for tid, ch in zip(ids, chars):
-                tracks[tid]["samples"].append({"frame": idx, "tags": ch.tags, "booru": ch.booru})
+                tracks[tid]["samples"].append({"frame": idx, "tags": ch.tags, "booru": ch.booru,
+                                               "h": round((ch.box[3] - ch.box[1]) / h, 3)})
 
         entry = {"chars": [{"track": tid, "heads": [[round(v, 1) for v in hb] for hb in ch.heads]}
                            for tid, ch in zip(ids, chars)]}
@@ -157,6 +158,7 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
         "frames": frames,
     }
     (work / "analysis.json").write_text(json.dumps(analysis, ensure_ascii=False))
+    _progress("analiz", len(frames), len(frames), t0, f"sahne {len(shots)}  karakter izi {len(tracks)}")
     print(file=sys.stderr)
     _log(f"  Analiz bitti: {len(frames)} kare, {len(shots)} sahne, {len(tracks)} karakter izi, "
          f"{time.time() - t0:.0f} sn")
@@ -178,9 +180,13 @@ def decide(analysis: dict, level_name: str) -> dict:
     fps = analysis["fps"]
 
     # Sahne kararları
+    frame_genders: dict[int, list] = defaultdict(list)     # örnek kare → karakter cinsiyetleri
+    for tr in analysis["tracks"].values():
+        for smp in tr["samples"]:
+            frame_genders[smp["frame"]].append(gender(smp["tags"]))
     shot_cats: dict[int, list] = defaultdict(list)
     for s in analysis["scene_samples"]:
-        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level)
+        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level, frame_genders.get(s["frame"]))
     scenes = []
     for shot_no, cats in sorted(shot_cats.items()):
         act = scene_action(c for c, _ in cats)
@@ -199,7 +205,7 @@ def decide(analysis: dict, level_name: str) -> dict:
     for tid, tr in analysis["tracks"].items():
         raw, genders = [], set()
         for smp in tr["samples"]:
-            raw += character_reasons(smp["tags"], smp["booru"], level)
+            raw += character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0))
             genders.add(gender(smp["tags"]))
         if raw:
             reasons = _dedupe(raw)
@@ -329,6 +335,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         if idx % 50 == 0:
             _progress("video", idx, len(skip), t0)
     cap.release()
+    _progress("video", len(skip), len(skip), t0)
     print(file=sys.stderr)
     proc.stdin.close()
     if proc.wait() != 0:

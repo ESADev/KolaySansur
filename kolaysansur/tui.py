@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import questionary
+from prompt_toolkit.completion import PathCompleter
 from questionary import Choice, Style
 
 from .rules import LEVELS
@@ -18,9 +19,9 @@ HOME = Path(os.environ.get("KOLAYSANSUR_HOME", Path.home() / ".local/share/kolay
 WORK_ROOT = HOME / "work"
 
 LEVEL_INFO = {
-    "hafif": "hafif — çıplaklık, iç çamaşırı, mayo; dil öpüşmesi",
-    "orta": "orta  — + dekolte, göbek, mini etek, dar kıyafet; öpüşme, banyo",
-    "kati": "katı  — + açık omuz/kol/bacak, kısa kol; sarılma",
+    "hafif": "hafif — çıplaklık, iç çamaşırı, mayo, dekolte, kalça açıklığı; öpüşme ve banyo atlanır",
+    "orta": "orta  — + göbek, mini etek, şort, uyluk, dar kıyafet, açık omuz",
+    "kati": "katı  — + açık kol/bacak, kısa kol, çorap/tayt; erkekte üstsüzlük; sarılma",
 }
 
 STYLE = Style([("qmark", "fg:#e5a50a bold"), ("question", "bold"), ("pointer", "fg:#e5a50a bold"),
@@ -40,8 +41,18 @@ def is_analyzed(work: Path) -> bool:
     return (work / "analysis.json").exists()
 
 
+def _path_input(message: str, default: str = "", only_directories: bool = False):
+    """Yol girişi. Tamamlama yalnız Tab ile; Enter her zaman doğrudan onaylar
+    (questionary.path'te '/' yazınca açılan menü ilk Enter'ı yutuyordu)."""
+    return questionary.text(
+        f"{message} (Tab: tamamla)", default=default, style=STYLE,
+        completer=PathCompleter(expanduser=True, only_directories=only_directories),
+        complete_while_typing=False,
+    ).ask()
+
+
 def _ask_path(message: str, default: str = "") -> Path | None:
-    ans = questionary.path(message, default=default, style=STYLE).ask()
+    ans = _path_input(message, default)
     if not ans:
         return None
     p = Path(ans.strip().strip("'\"")).expanduser()
@@ -112,7 +123,7 @@ def censor_flow() -> None:
 
 
 def _ask_path_new(message: str, default: Path) -> Path | None:
-    ans = questionary.path(message, default=str(default), only_directories=True, style=STYLE).ask()
+    ans = _path_input(message, str(default), only_directories=True)
     if not ans:
         return None
     p = Path(ans.strip().strip("'\"")).expanduser()
@@ -200,13 +211,13 @@ def image_flow() -> None:
     scene, chars = Analyzer()(img)
     out = img
     for i, ch in enumerate(chars, 1):
-        r = character_reasons(ch.tags, ch.booru, L)
+        r = character_reasons(ch.tags, ch.booru, L, (ch.box[3] - ch.box[1]) / img.shape[0])
         g = "erkek" if gender(ch.tags) == "male" else "kadın"
         say(f"  Karakter {i} ({g}): " + ("SANSÜR — " + ", ".join(r) if r else "temiz"),
             "fg:#f66151" if r else "fg:#57e389")
         if r:
             out = black_out(out, body_mask(ch.mask, ch.heads))
-    cats = scene_reasons(scene.rating, scene.tags, L)
+    cats = scene_reasons(scene.rating, scene.tags, L, [gender(c.tags) for c in chars])
     act = scene_action(c for c, _ in cats)
     if act:
         say(f"  Sahne: {act[0]} — " + ", ".join(r for _, r in cats), "fg:#f66151")
