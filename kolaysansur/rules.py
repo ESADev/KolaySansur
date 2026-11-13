@@ -133,7 +133,10 @@ NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel"
 # bacağın çoğu açıksa havlu örtmüyor sayılır). decide.character_reasons üretir.
 MALE_NUDITY_TAGS = {"nude", "completely_nude", "bottomless", "kisa_havlu"}
 SHORT_TOWEL_LEGS = 0.5    # erkekte havluyla birlikte bu skorda bare_legs/thighs → kisa_havlu
-NUDITY_STRONG = 0.8       # tek örnekte bu skor yeter
+NUDITY_STRONG = 0.8
+# Tüm kareye bakan etiketleyicinin 'nude'u: karakter kırpımı kaçırınca (Mineta arkadan, kırpımda
+# 0.41-0.47, karede 0.58-0.66) yakalar. 3 bölümde ≥0.55 tek yanlış alarm: insansız orman dumanı.
+SCENE_NUDITY = 0.55       # tek örnekte bu skor yeter
 NUDITY_REPEAT = 3         # ya da normal eşikte bu kadar örnek...
 NUDITY_RATIO = 0.3        # ...veya çekimdeki karakter örneklerinin bu oranı
 ACTION_ORDER = {"skip": 2, "blur": 1, "black": 1}   # aynı sahnede birden çok kategori: en ağırı
