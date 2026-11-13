@@ -25,7 +25,7 @@ import cv2
 import numpy as np
 
 from .analyze import Analyzer
-from .decide import character_reasons, gender, is_person, scene_action, scene_reasons
+from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
 from .render import black_out, blur_frame, body_mask
 from .rules import MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
@@ -35,6 +35,7 @@ MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
 TRACK_IOU = 0.3
 GAP_FILL = 8          # işaretli izde bu kadar karelik boşluk son maskeyle doldurulur
 BATH_LINK = 10.0    # sn
+SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
 
 
@@ -199,10 +200,22 @@ def decide(analysis: dict, level_name: str) -> dict:
     shot_genders: dict[int, list] = defaultdict(list)
     for s in analysis["scene_samples"]:
         shot_genders[s["shot"]] += frame_genders.get(s["frame"], [])
+    # Sahnedeki farklı insan (iz) sayısı ve iki kişilik kırpım — yakınlaşma için (decide.pair_signal)
+    shot_people: dict[int, set] = defaultdict(set)
+    shot_pair: dict[int, bool] = defaultdict(bool)
+    starts_ = [a for a, _ in analysis["shots"]]
+    for tid, tr in analysis["tracks"].items():
+        for smp in tr["samples"]:
+            if not (smp.get("h", 1.0) >= level.min_char_height and is_person(smp["tags"], level)):
+                continue
+            n_ = bisect_right(starts_, smp["frame"]) - 1
+            shot_people[n_].add(tid)
+            shot_pair[n_] |= pair_signal(smp["tags"])
     shot_cats: dict[int, list] = defaultdict(list)
     bath_only: dict[int, list] = defaultdict(list)    # kadın görünmediği için düşen banyo adayları
     for s in analysis["scene_samples"]:
-        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level, shot_genders[s["shot"]])
+        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level, shot_genders[s["shot"]],
+                                              len(shot_people[s["shot"]]) >= 2 or shot_pair[s["shot"]])
         bath_only[s["shot"]] += [x for x in scene_reasons({}, s["tags"], level, None) if x[0] == "banyo"]
     # Banyo sahnesi çoğu kez kafasız ayak/küvet planlarıyla bölünür: onaylı bir banyo sahnesine
     # BATH_LINK saniye yakın düşen adaylar da sahneye dahil edilir.
@@ -247,6 +260,20 @@ def decide(analysis: dict, level_name: str) -> dict:
             "action": act[0], "mute": act[1],
             "categories": sorted({c for c, _ in cats}), "reasons": _dedupe(r for _, r in cats),
         })
+
+    # Sekans birleştirme: banyo/çıplaklık atlamaları arasında SEQ_GAP'ten kısa boşluk kalırsa o da
+    # atlanır. Kesme dedektörü sekansı onlarca kısa çekime böler; arada tek tük temiz görünen çekim
+    # (MHA S3E02 16:10–16:37 Mineta duvarda) sekansı delik deşik bırakmasın.
+    seq = sorted((s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik"} & set(s["categories"])),
+                 key=lambda s: s["start"])
+    for prev, nxt in zip(seq, seq[1:]):
+        if 0 < nxt["start"] - prev["end"] <= SEQ_GAP:
+            scenes.append({
+                "shot": None, "start_frame": prev["end_frame"] + 1, "end_frame": nxt["start_frame"] - 1,
+                "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
+                "categories": ["sekans"], "reasons": [f"sekans:{prev['start']:.0f}-{nxt['end']:.0f}sn"],
+            })
+    scenes.sort(key=lambda s: s["start"])
 
     # Karakter kararları
     flagged = {}

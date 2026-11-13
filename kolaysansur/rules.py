@@ -88,7 +88,7 @@ MALE = {
 SCENE = {
     "hafif": [
         "kiss", "french_kiss", "imminent_kiss", "incoming_kiss", "surprise_kiss", "kissing_neck",
-        "after_kiss", "implied_kiss", "groping", "grabbing_another's_breast",
+        "after_kiss", "groping", "grabbing_another's_breast",
         "grabbing_another's_ass", "straddling", "lying_on_person", "mixed-sex_bathing", "onsen",
         "bathing", "shared_bathing", "same-sex_bathing", "bath", "bathtub", "showering",
     ],
@@ -104,7 +104,7 @@ SCENE_CATEGORY = {
     **dict.fromkeys([
         "french_kiss", "groping", "grabbing_another's_breast", "grabbing_another's_ass",
         "straddling", "lying_on_person", "kiss", "imminent_kiss", "incoming_kiss",
-        "surprise_kiss", "kissing_neck", "after_kiss", "implied_kiss", "kissing_cheek",
+        "surprise_kiss", "kissing_neck", "after_kiss", "kissing_cheek",
         "kissing_forehead", "kissing_hand",
     ], "yakinlasma"),
     **dict.fromkeys([
@@ -125,6 +125,7 @@ CATEGORY_ACTION = {
     # Karakterde çıplaklık: karartmanın yanında çekim de atlanır (maske bir karede kaçarsa
     # çıplaklık görünmesin diye ikinci kilit).
     "ciplaklik": ("skip", False),
+    "sekans": ("skip", False),   # banyo/çıplaklık sekansının aradaki çekimleri (video.decide)
 }
 NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel", "topless",
                "breasts_out", "nipple_slip", "areola_slip", "underwear_only"}
@@ -177,7 +178,8 @@ class Level:
     booru_threshold: float = 0.5
     # 'implied_kiss' ayak/bacak çekiminde de çıkıyor (CG R2E03: ayakkabı 0.58, bacak 0.64)
     # tek başına konuşan adama kiss:0.47 (CG R2E19); gerçek öpüşmeler 0.76-0.98
-    scene_overrides: dict = field(default_factory=lambda: {"implied_kiss": 0.8, "kiss": 0.6})
+    # 'implied_kiss' listeden çıkarıldı: pratikte ayak/çizme çekiminde çıkıyor (CG, MHA 0.92-0.97)
+    scene_overrides: dict = field(default_factory=lambda: {"kiss": 0.6})
     # Kalibrasyon: BangumiBase 16 seri × 8 karakter × 5 kare (2026-11-13) gözden geçirmesi.
     # Kritik etiketlerde düşük eşik (kaçırmak, fazla sansürden kötü); gürültülü etiketlerde yüksek.
     tag_overrides: dict = field(default_factory=lambda: {
@@ -196,7 +198,8 @@ class Level:
     booru_overrides: dict = field(default_factory=lambda: {"nopan": 0.7, "ass": 0.7})
     # dbrating: Danbooru vahşeti de questionable/explicit sayıyor; düşük güvenli tahmin
     # (Kimetsu iblis sahneleri 0.30-0.48) tetiklemesin. Gerçek vakalar ≥0.7 çıktı.
-    rating_min: dict = field(default_factory=lambda: {"explicit": 0.55, "questionable": 0.55})
+    # MHA S3E02: uçurum 0.67, orman dumanı 0.71, göz yakın planı 0.55, jenerik eskizi 0.60
+    rating_min: dict = field(default_factory=lambda: {"explicit": 0.8, "questionable": 0.75})
     # Kırpımda insan yoksa (koltuk, at, konfeti segmentasyon hatası) karakter sayılmaz
     person_min: float = 0.3
     # Kare yüksekliğinin bu oranından kısa figürlerde etiketler güvenilmez (uzaktaki

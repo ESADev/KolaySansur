@@ -55,7 +55,7 @@ def main() -> None:
         import cv2
 
         from .analyze import Analyzer
-        from .decide import character_reasons, gender, scene_action, scene_reasons
+        from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
         from .render import black_out, blur_frame, body_mask
         from .rules import get_level
 
@@ -72,7 +72,9 @@ def main() -> None:
                                          "censor": bool(reasons), "reasons": reasons})
             if reasons:
                 out = black_out(out, body_mask(ch.mask, ch.heads))
-        cats = scene_reasons(scene.rating, scene.tags, level, [gender(c.tags) for c in chars if c.heads])
+        cats = scene_reasons(scene.rating, scene.tags, level, [gender(c.tags) for c in chars if c.heads],
+                             sum(is_person(c.tags, level) for c in chars) >= 2
+                             or any(pair_signal(c.tags) for c in chars))
         act = scene_action(c for c, _ in cats)
         report["scene"] = {"action": act, "reasons": [r for _, r in cats]}
         if act:

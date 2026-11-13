@@ -201,7 +201,7 @@ def image_flow() -> None:
     import cv2
 
     from .analyze import Analyzer
-    from .decide import character_reasons, gender, scene_action, scene_reasons
+    from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
     from .render import black_out, blur_frame, body_mask
     from .rules import get_level
 
@@ -217,7 +217,9 @@ def image_flow() -> None:
             "fg:#f66151" if r else "fg:#57e389")
         if r:
             out = black_out(out, body_mask(ch.mask, ch.heads))
-    cats = scene_reasons(scene.rating, scene.tags, L, [gender(c.tags) for c in chars if c.heads])
+    cats = scene_reasons(scene.rating, scene.tags, L, [gender(c.tags) for c in chars if c.heads],
+                             sum(is_person(c.tags, L) for c in chars) >= 2
+                             or any(pair_signal(c.tags) for c in chars))
     act = scene_action(c for c, _ in cats)
     if act:
         say(f"  Sahne: {act[0]} — " + ", ".join(r for _, r in cats), "fg:#f66151")

@@ -18,6 +18,9 @@ PERSON_TAGS = ("1girl", "1boy", "multiple_girls", "multiple_boys", "solo", "male
 
 
 def is_person(tags: dict[str, float], level: Level) -> bool:
+    # 'no_humans' diyen kırpım insan değil (MHA otobüs sahnesi: no_humans 0.40 + nipples 0.95)
+    if tags.get("no_humans", 0) >= 0.3:
+        return False
     return max((tags.get(t, 0) for t in PERSON_TAGS), default=0) >= level.person_min
 
 
@@ -49,8 +52,17 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     return reasons
 
 
+def pair_signal(tags: dict[str, float]) -> bool:
+    """Tek kırpımda iki kişi: öpüşen ikiliyi segmentasyon çoğu kez tek karakter ayırıyor.
+    Gerçek öpüşmelerde solo≈0 ve 1girl+1boy birlikte çıktı; tek yüz yakın planında solo yüksek."""
+    if tags.get("solo", 0) >= 0.5:
+        return False
+    return (min(tags.get("1girl", 0), tags.get("1boy", 0)) >= 0.3
+            or tags.get("multiple_girls", 0) >= 0.3 or tags.get("multiple_boys", 0) >= 0.3)
+
+
 def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level: Level,
-                  genders: list[str] | None = None) -> list[tuple[str, str]]:
+                  genders: list[str] | None = None, pair: bool | None = None) -> list[tuple[str, str]]:
     """[(kategori, sebep)]; boşsa sahne temiz.
 
     genders: karedeki karakterlerin cinsiyetleri. Kadın yoksa rating tetiklemez: erkek
@@ -65,6 +77,11 @@ def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level:
     # Banyo da öyle: tek başına giyinik erkek lavabo başında 'bathtub' alıyor (CG R2E03 876. sn).
     if not female_present:
         out = [(c, r) for c, r in out if c != "banyo"]
+    # Yakınlaşma için sahnede iki kişi gerekir: ya iki ayrı karakter ya da iki kişiyi birden
+    # gösteren tek kırpım (pair_signal). Tek yüze, kayalığa 'kiss' dendi (MHA S3E02).
+    # pair: bu koşul sağlandı mı (None: bilinmiyor, eleme yok).
+    if pair is False:
+        out = [(c, r) for c, r in out if c not in ("yakinlasma", "temas")]
     if top in level.ratings and female_present and rating[top] >= level.rating_min.get(top, 0):
         out.append((f"rating:{top}", f"rating:{top}:{rating[top]:.2f}"))
     return out
