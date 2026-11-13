@@ -1,0 +1,80 @@
+"""Komut satırı.
+
+  python -m kolaysansur analyze BOLUM.mkv -w work/bolum1          # modeller, bir kez (yavaş)
+  python -m kolaysansur render work/bolum1 -l orta -o bolum1.mp4   # karar + video (hızlı)
+  python -m kolaysansur image resim.jpg -l kati                    # tek görsel, hata ayıklama
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .rules import LEVELS
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(prog="kolaysansur")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("analyze", help="Bölümü analiz et (modelleri çalıştırır)")
+    a.add_argument("video")
+    a.add_argument("-w", "--work", required=True, help="Analiz klasörü")
+    a.add_argument("--sample-every", type=int, default=6, help="Kaç karede bir etiketleme (varsayılan 6)")
+
+    r = sub.add_parser("render", help="Seviyeye göre sansürlü video üret")
+    r.add_argument("work")
+    r.add_argument("-l", "--level", choices=LEVELS, default="orta")
+    r.add_argument("-o", "--out", required=True)
+
+    i = sub.add_parser("image", help="Tek görseli analiz et ve sansürle")
+    i.add_argument("image")
+    i.add_argument("-l", "--level", choices=LEVELS, default="orta")
+    i.add_argument("-o", "--out")
+
+    args = p.parse_args()
+
+    if args.cmd == "analyze":
+        from .analyze import Analyzer
+        from .video import analyze_video, ensure_ffmpeg
+        ensure_ffmpeg()
+        analyze_video(args.video, args.work, Analyzer(), sample_every=args.sample_every)
+
+    elif args.cmd == "render":
+        from .video import ensure_ffmpeg, render_video
+        ensure_ffmpeg()
+        render_video(args.work, args.level, args.out)
+
+    elif args.cmd == "image":
+        import cv2
+
+        from .analyze import Analyzer
+        from .decide import character_reasons, gender, scene_action, scene_reasons
+        from .render import black_out, blur_frame, body_mask
+        from .rules import get_level
+
+        img = cv2.imread(args.image)
+        if img is None:
+            raise SystemExit(f"Görsel okunamadı: {args.image}")
+        level = get_level(args.level)
+        scene, chars = Analyzer()(img)
+        out = img
+        report = {"rating": scene.rating, "characters": []}
+        for ch in chars:
+            reasons = character_reasons(ch.tags, ch.booru, level)
+            report["characters"].append({"box": [round(v) for v in ch.box], "gender": gender(ch.tags),
+                                         "censor": bool(reasons), "reasons": reasons})
+            if reasons:
+                out = black_out(out, body_mask(ch.mask, ch.heads))
+        cats = scene_reasons(scene.rating, scene.tags, level)
+        act = scene_action(c for c, _ in cats)
+        report["scene"] = {"action": act, "reasons": [r for _, r in cats]}
+        if act:
+            out = blur_frame(out)
+        print(json.dumps(report, ensure_ascii=False, indent=1))
+        if args.out:
+            cv2.imwrite(args.out, out)
+
+
+if __name__ == "__main__":
+    main()

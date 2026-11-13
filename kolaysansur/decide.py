@@ -1,0 +1,42 @@
+"""Ham analiz skorları + seviye → sansür kararı. Model çalıştırmaz, ucuzdur."""
+from __future__ import annotations
+
+from .rules import ACTION_ORDER, CATEGORY_ACTION, SCENE_CATEGORY, Level
+
+
+def gender(tags: dict[str, float]) -> str:
+    """'male' yalnızca erkek sinyali net baskınsa; belirsizse kadın kuralları (daha katı)."""
+    girl = max(tags.get("1girl", 0), tags.get("multiple_girls", 0), tags.get("otoko_no_ko", 0))
+    boy = max(tags.get("1boy", 0), tags.get("multiple_boys", 0))
+    return "male" if boy >= 0.35 and boy > girl else "female"
+
+
+def character_reasons(tags: dict[str, float], booru: list[dict], level: Level) -> list[str]:
+    """Karakteri tetikleyen sebepler; boşsa karakter temiz."""
+    g = gender(tags)
+    wanted = level.male_tags if g == "male" else level.female_tags
+    reasons = [f"{t}:{s:.2f}" for t, s in tags.items() if t in wanted and s >= level.threshold(t)]
+    reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
+                if b["cls"] in level.booru_classes and b["score"] >= level.booru_threshold
+                # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste
+                and not (g == "male" and b["cls"] in {"boob", "sideb", "belly", "hip", "butt"})]
+    return reasons
+
+
+def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level: Level) -> list[tuple[str, str]]:
+    """[(kategori, sebep)]; boşsa sahne temiz."""
+    out = [(SCENE_CATEGORY[t], f"{t}:{s:.2f}") for t, s in scene_tags.items()
+           if t in level.scene_tags and s >= level.scene_threshold]
+    top = max(rating, key=rating.get) if rating else None
+    if top in level.ratings:
+        out.append((f"rating:{top}", f"rating:{top}:{rating[top]:.2f}"))
+    return out
+
+
+def scene_action(categories) -> tuple[str, bool] | None:
+    """Kategorilerden en ağır aksiyon: (aksiyon, mute)."""
+    acts = [CATEGORY_ACTION[c] for c in set(categories)]
+    if not acts:
+        return None
+    action = max((a for a, _ in acts), key=ACTION_ORDER.get)
+    return action, any(m for a, m in acts)

@@ -1,0 +1,23 @@
+[project]
+name = "kolaysansur"
+version = "0.1.0"
+description = "Anime bölümlerinde İslami hassasiyete göre sakıncalı karakter ve sahneleri otomatik sansürler"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "dghs-imgutils",
+    "onnxruntime-gpu[cuda,cudnn]",
+    "opencv-python-headless",
+    "numpy",
+    "pillow",
+    "huggingface_hub",
+]
+
+[project.scripts]
+kolaysansur = "kolaysansur.__main__:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["kolaysansur"]

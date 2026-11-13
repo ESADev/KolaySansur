@@ -1,0 +1,338 @@
+"""Bölüm işleme: analyze (modeller, bir kez) → render (seviyeye göre karar + video, ucuz).
+
+work/ klasörü:
+  analysis.json        meta, sahneler (shot), sahne örnekleri, karakter izleri (track), kare listesi
+  masks/NNNNNN.png     karakter etiket haritası (0 = boş, k = o karedeki k. karakter), küçültülmüş
+
+Karar mantığı (gençlere yönelik: kaçırmak, fazla sansürden kötü):
+  - Karakter izi, örneklerinden BİRİNDE bile sakıncalıysa tüm izi boyunca karartılır.
+  - Sahne, örneklerinden birinde bile tetiklenirse sahnenin tamamına kategori aksiyonu uygulanır.
+  - Segmentasyonun bir iki karede karakteri kaçırması sızıntı olmasın diye, işaretli izin kısa
+    boşlukları son maskesiyle doldurulur.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .analyze import Analyzer
+from .decide import character_reasons, gender, scene_action, scene_reasons
+from .render import black_out, blur_frame, body_mask
+from .rules import get_level
+
+SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
+DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
+MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
+TRACK_IOU = 0.3
+GAP_FILL = 8          # işaretli izde bu kadar karelik boşluk son maskeyle doldurulur
+SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
+
+
+def _small(img: np.ndarray) -> np.ndarray:
+    return cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+
+def _iou(a: np.ndarray, b: np.ndarray) -> float:
+    inter = np.logical_and(a, b).sum()
+    return float(inter / (np.logical_or(a, b).sum() + 1e-6))
+
+
+def _log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
+
+
+# ============================================================================ analyze
+def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_every: int = 6) -> dict:
+    src, work = Path(src), Path(work)
+    (work / "masks").mkdir(parents=True, exist_ok=True)
+    cap = cv2.VideoCapture(str(src))
+    if not cap.isOpened():
+        raise RuntimeError(f"Video açılamadı: {src}")
+    fps = cap.get(cv2.CAP_PROP_FPS) or 24.0
+    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    ms = min(1.0, MASK_MAX / max(w, h))
+    mw, mh = int(round(w * ms)), int(round(h * ms))
+
+    shots: list[list[int]] = []
+    scene_samples: list[dict] = []
+    tracks: dict[int, dict] = {}
+    frames: list[dict] = []
+    active: list[tuple[int, np.ndarray]] = []      # (track id, küçük maske)
+    prev_small, last_unique, last_classified = None, -1, -10**9
+    next_tid, t0, idx = 0, time.time(), -1
+
+    while True:
+        ok, img = cap.read()
+        if not ok:
+            break
+        idx += 1
+        small = _small(img)
+        diff = 255.0 if prev_small is None else float(np.abs(small - prev_small).mean())
+        prev_small = small
+        new_shot = diff > SHOT_CUT
+        if new_shot:
+            if shots:
+                shots[-1][1] = idx - 1
+            shots.append([idx, idx])
+            active = []
+        shots[-1][1] = idx
+        shot_no = len(shots) - 1
+
+        if not new_shot and diff < DUP_EPS and last_unique >= 0:
+            frames.append({"dup": last_unique})
+            continue
+        last_unique = idx
+
+        chars = analyzer.segment(img)
+        smalls = [cv2.resize(c.mask.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool)
+                  for c in chars]
+
+        # İz eşleştirme: aynı sahnede önceki karedeki maskelerle IoU (açgözlü)
+        ids, used = [], set()
+        for sm in smalls:
+            best, best_iou = None, TRACK_IOU
+            for tid, prev in active:
+                if tid in used:
+                    continue
+                v = _iou(sm, prev)
+                if v > best_iou:
+                    best, best_iou = tid, v
+            if best is None:
+                best = next_tid
+                next_tid += 1
+                tracks[best] = {"shot": shot_no, "first": idx, "last": idx, "samples": []}
+            used.add(best)
+            tracks[best]["last"] = idx
+            ids.append(best)
+        active = list(zip(ids, smalls)) + [(t, m) for t, m in active if t not in used]
+
+        new_track = any(tracks[t]["first"] == idx for t in ids)
+        if new_shot or new_track or idx - last_classified >= sample_every:
+            last_classified = idx
+            scene = analyzer.classify(img, chars)
+            scene_samples.append({"frame": idx, "shot": shot_no, "rating": scene.rating, "tags": scene.tags})
+            for tid, ch in zip(ids, chars):
+                tracks[tid]["samples"].append({"frame": idx, "tags": ch.tags, "booru": ch.booru})
+
+        entry = {"chars": [{"track": tid, "heads": [[round(v, 1) for v in hb] for hb in ch.heads]}
+                           for tid, ch in zip(ids, chars)]}
+        if chars:
+            label = np.zeros((mh, mw), np.uint8)
+            for k, sm in enumerate(smalls):
+                label[sm] = k + 1
+            cv2.imwrite(str(work / "masks" / f"{idx:06d}.png"), label)
+        frames.append(entry)
+
+        if idx % 200 == 0:
+            el = time.time() - t0
+            _log(f"  kare {idx}/{total}  {idx / el:.1f} kare/sn  sahne {len(shots)}  iz {len(tracks)}")
+
+    cap.release()
+    analysis = {
+        "version": 1,
+        "source": str(src.resolve()),
+        "fps": fps, "frames_total": len(frames), "width": w, "height": h, "mask_size": [mw, mh],
+        "sample_every": sample_every,
+        "shots": shots, "scene_samples": scene_samples,
+        "tracks": {str(k): v for k, v in tracks.items()},
+        "frames": frames,
+    }
+    (work / "analysis.json").write_text(json.dumps(analysis, ensure_ascii=False))
+    _log(f"Analiz bitti: {len(frames)} kare, {len(shots)} sahne, {len(tracks)} karakter izi, "
+         f"{time.time() - t0:.0f} sn")
+    return analysis
+
+
+# ============================================================================ decide
+def _dedupe(reasons) -> list[str]:
+    """'etiket:skor' listesini etiket başına en yüksek skora indirger, skora göre sıralar."""
+    best: dict[str, float] = {}
+    for r in reasons:
+        key, score = r.rsplit(":", 1)
+        best[key] = max(best.get(key, 0.0), float(score))
+    return [f"{k}:{v:.2f}" for k, v in sorted(best.items(), key=lambda x: -x[1])]
+
+
+def decide(analysis: dict, level_name: str) -> dict:
+    level = get_level(level_name)
+    fps = analysis["fps"]
+
+    # Sahne kararları
+    shot_cats: dict[int, list] = defaultdict(list)
+    for s in analysis["scene_samples"]:
+        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level)
+    scenes = []
+    for shot_no, cats in sorted(shot_cats.items()):
+        act = scene_action(c for c, _ in cats)
+        if act is None:
+            continue
+        a, b = analysis["shots"][shot_no]
+        scenes.append({
+            "shot": shot_no, "start_frame": a, "end_frame": b,
+            "start": round(max(0.0, a / fps - SCENE_PAD), 3), "end": round((b + 1) / fps + SCENE_PAD, 3),
+            "action": act[0], "mute": act[1],
+            "categories": sorted({c for c, _ in cats}), "reasons": _dedupe(r for _, r in cats),
+        })
+
+    # Karakter kararları
+    flagged = {}
+    for tid, tr in analysis["tracks"].items():
+        raw, genders = [], set()
+        for smp in tr["samples"]:
+            raw += character_reasons(smp["tags"], smp["booru"], level)
+            genders.add(gender(smp["tags"]))
+        if raw:
+            reasons = _dedupe(raw)
+            flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
+                            "first": tr["first"], "last": tr["last"]}
+    return {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
+
+
+def to_guvenli_izle(decision: dict) -> list[dict]:
+    """GuvenliIzle sansür kayıtları (orijinal videonun zaman çizelgesine göre)."""
+    out = []
+    for i, s in enumerate(decision["scenes"]):
+        out.append({
+            "id": f"ks{i:04d}", "start": s["start"], "end": s["end"], "action": s["action"],
+            "mute": s["mute"] if s["action"] != "skip" else False, "region": None, "blur": 60,
+            "note": f"KolaySansur ({decision['level']}): {', '.join(s['categories'])} — "
+                    f"{', '.join(s['reasons'][:4])}"[:200],
+        })
+    return out
+
+
+# ============================================================================ render
+def _frame_plan(analysis: dict, flagged: dict) -> dict[int, list[tuple[int, int, list]]]:
+    """kare → [(maske karesi, etiket, kafalar)] yalnızca işaretli izler için, boşluklar doldurulmuş."""
+    frames = analysis["frames"]
+    resolve = lambda i: frames[i]["dup"] if "dup" in frames[i] else i  # noqa: E731
+    seen: dict[str, list[tuple[int, int, int, list]]] = defaultdict(list)   # tid → [(kare, maske karesi, etiket, kafalar)]
+    for i in range(len(frames)):
+        src = resolve(i)
+        for k, ch in enumerate(frames[src]["chars"]):
+            if str(ch["track"]) in flagged:
+                seen[str(ch["track"])].append((i, src, k + 1, ch["heads"]))
+    plan: dict[int, list] = defaultdict(list)
+    for tid, occ in seen.items():
+        for j, (i, src, lab, heads) in enumerate(occ):
+            plan[i].append((src, lab, heads))
+            nxt = occ[j + 1][0] if j + 1 < len(occ) else None
+            if nxt is not None and 1 < nxt - i <= GAP_FILL:
+                for g in range(i + 1, nxt):
+                    plan[g].append((src, lab, heads))
+    return plan
+
+
+def _has_audio(src: str) -> bool:
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+                        "-of", "csv=p=0", src], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18) -> dict:
+    work, out = Path(work), Path(out)
+    analysis = json.loads((work / "analysis.json").read_text())
+    decision = decide(analysis, level_name)
+    (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
+    (work / f"censors_{level_name}.json").write_text(
+        json.dumps(to_guvenli_izle(decision), ensure_ascii=False, indent=1))
+
+    src, fps = analysis["source"], analysis["fps"]
+    w, h = analysis["width"], analysis["height"]
+    skip = np.zeros(analysis["frames_total"], bool)
+    blur = np.zeros_like(skip)
+    for s in decision["scenes"]:
+        a = max(0, int(s["start"] * fps))
+        b = min(len(skip), int(np.ceil(s["end"] * fps)))
+        (skip if s["action"] == "skip" else blur)[a:b] = True
+    plan = _frame_plan(analysis, decision["flagged_tracks"])
+
+    # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
+    def spans(flags):
+        out_, start = [], None
+        for i, f in enumerate(list(flags) + [False]):
+            if f and start is None:
+                start = i
+            elif not f and start is not None:
+                out_.append((start / fps, i / fps))
+                start = None
+        return out_
+    skip_spans = spans(skip)
+    mute_flags = np.zeros_like(skip)
+    for s in decision["scenes"]:
+        if s["action"] != "skip" and s["mute"]:
+            mute_flags[max(0, int(s["start"] * fps)):int(np.ceil(s["end"] * fps))] = True
+    mute_spans = spans(mute_flags)
+
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
+           "-r", f"{fps}", "-i", "-"]
+    if _has_audio(src):
+        cmd += ["-i", src]
+        filt = []
+        if mute_spans:
+            expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in mute_spans)
+            filt.append(f"volume=enable='{expr}':volume=0")
+        if skip_spans:
+            expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in skip_spans)
+            filt += [f"aselect='not({expr})'", "asetpts=N/SR/TB"]
+        if filt:
+            cmd += ["-filter_complex", f"[1:a:0]{','.join(filt)}[a]", "-map", "0:v", "-map", "[a]"]
+        else:
+            cmd += ["-map", "0:v", "-map", "1:a:0"]
+        cmd += ["-c:a", "aac", "-b:a", "192k"]
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", str(out)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+
+    cap = cv2.VideoCapture(src)
+    mask_cache: dict[int, np.ndarray] = {}
+    t0, idx, written = time.time(), -1, 0
+    while True:
+        ok, img = cap.read()
+        if not ok:
+            break
+        idx += 1
+        if idx >= len(skip) or skip[idx]:
+            continue
+        if idx in plan:
+            region = np.zeros((h, w), bool)
+            for src_frame, lab, heads in plan[idx]:
+                if src_frame not in mask_cache:
+                    mask_cache.clear()
+                    small = cv2.imread(str(work / "masks" / f"{src_frame:06d}.png"), cv2.IMREAD_GRAYSCALE)
+                    mask_cache[src_frame] = cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
+                region |= body_mask(mask_cache[src_frame] == lab, heads)
+            img = black_out(img, region)
+        if blur[idx]:
+            img = blur_frame(img)
+        proc.stdin.write(img.tobytes())
+        written += 1
+        if idx % 500 == 0:
+            _log(f"  render {idx}/{len(skip)}  {idx / (time.time() - t0 + 1e-6):.1f} kare/sn")
+    cap.release()
+    proc.stdin.close()
+    if proc.wait() != 0:
+        raise RuntimeError("ffmpeg hata verdi")
+
+    summary = {
+        "level": level_name, "output": str(out), "frames_in": len(skip), "frames_out": written,
+        "skipped_seconds": round(float(skip.sum()) / fps, 2), "blurred_seconds": round(float(blur.sum()) / fps, 2),
+        "flagged_tracks": len(decision["flagged_tracks"]), "tracks_total": len(analysis["tracks"]),
+        "scenes": [(s["start"], s["end"], s["action"], s["categories"]) for s in decision["scenes"]],
+    }
+    _log(json.dumps(summary, ensure_ascii=False, indent=1))
+    return summary
+
+
+def ensure_ffmpeg() -> None:
+    for tool in ("ffmpeg", "ffprobe"):
+        if shutil.which(tool) is None:
+            raise RuntimeError(f"{tool} bulunamadı")

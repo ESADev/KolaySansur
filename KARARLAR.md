@@ -41,7 +41,7 @@ Hepsi **anime/illüstrasyon üzerinde eğitilmiş**. Gerçek fotoğraf modelleri
 | Karakter instance maskesi | `dreMaz/AnimeInstanceSegmentation` | `rtmdetl_e60.ckpt` + `refine_last.ckpt` | MIT |
 | Bölge ikinci görüşü (popo, kalça, göğüs, bacak açma) | `deepghs/booru_yolo` | `yolov8s_aa11/model.onnx` | belirsiz (+Ultralytics AGPL) |
 | Kafa (yüzü hariç tutmak için) | `deepghs/anime_head_detection` | `head_detect_v2.0_s_yv11/model.onnx` | Ultralytics AGPL |
-| Kareler arası maske takibi | SAM 2.1 | `onnx-community/sam2.1-hiera-*-ONNX` | Apache-2.0 |
+| Kareler arası takip | Her farklı karede AnimeInsSeg + maske IoU ile iz eşleştirme (SAM 2.1 yerine, bkz. Uygulama notları) | — | — |
 
 Karakter kararı: karakter kırpılıp **tagger'dan** geçirilir (mini etek, açık omuz, göbek, dar
 kıyafet, mayo, dekolte, `nipples`, `topless`...). `booru_yolo` tagger'ın kaçırdığını yakalayan ikinci
@@ -83,3 +83,22 @@ Ultralytics ile eğitilmiş YOLO'lar (`booru_yolo`, deepghs YOLO detektörleri, 
 AGPL-3.0 yükü taşır. KolaySansur **AGPL açık kaynak** olursa sorun yok. **Kapalı kaynak/ticari**
 olacaksa bu modellerin yerine alternatif gerekir (temiz yol: tagger + dbrating + AnimeInsSeg/ISNet/SAM 2.1).
 Prototip aşamasında fark etmez; ürüne geçmeden karar verilmeli.
+
+## Uygulama notları (2026-11-13, ilk prototip)
+
+- **SAM 2.1 yerine kare kare segmentasyon + IoU takibi.** `onnx-community/sam2.1-*-ONNX` dışa aktarımları
+  tek görsel içindir, video belleği (propagation) yok. Anime'de çizimler 2–3 kare tekrar ettiği için
+  yalnız farklı kareler segmentlenir; işaretli izde ≤8 karelik boşluk son maskeyle doldurulur.
+  Titreme görülürse SAM 2 video yayılımı yeniden değerlendirilir.
+- **AnimeInsSeg ONNX** (`Faor-Mati/anime-character-segmentation`) kullanılıyor: orijinal `.ckpt`
+  pickle (yüklenince kod çalıştırabilir). ONNX yalnız ham head çıktısı veriyor; RTMDet-Ins son işlemesi
+  orijinal checkpoint'teki config'e göre numpy ile yazıldı (`kolaysansur/instances.py`).
+- **booru_yolo `belly` çıkarıldı:** kapalı bel bölgesi test görsellerinde neredeyse her kadın karakterde
+  yüksek skorla çıktı.
+- **Sahne aksiyonları** (kullanıcı isteği): yakınlaşma (öpüşme vb.) ve banyo sahneleri **atlanır**
+  (görüntü ve ses kırpılır); yakın temas **bulanık**; `questionable` rating **bulanık + ses kapalı**.
+  Aksiyon adları GuvenliIzle ile aynı (`skip` / `blur` / `black`), sahne kararları onun formatında
+  `censors_<seviye>.json` olarak da yazılır. İki proje ileride birleştirilebilir; şimdilik KolaySansur
+  bağımsız çalışır.
+- **Karakter karartma videoya gömülür:** piksel maskesi GuvenliIzle'nin dikdörtgen/elips bölgeleriyle
+  ifade edilemez.
