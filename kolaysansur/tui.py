@@ -211,13 +211,13 @@ def image_flow() -> None:
     scene, chars = Analyzer()(img)
     out = img
     for i, ch in enumerate(chars, 1):
-        r = character_reasons(ch.tags, ch.booru, L, (ch.box[3] - ch.box[1]) / img.shape[0])
+        r = character_reasons(ch.tags, ch.booru, L, (ch.box[3] - ch.box[1]) / img.shape[0], bool(ch.heads))
         g = "erkek" if gender(ch.tags) == "male" else "kadın"
         say(f"  Karakter {i} ({g}): " + ("SANSÜR — " + ", ".join(r) if r else "temiz"),
             "fg:#f66151" if r else "fg:#57e389")
         if r:
             out = black_out(out, body_mask(ch.mask, ch.heads))
-    cats = scene_reasons(scene.rating, scene.tags, L, [gender(c.tags) for c in chars])
+    cats = scene_reasons(scene.rating, scene.tags, L, [gender(c.tags) for c in chars if c.heads])
     act = scene_action(c for c, _ in cats)
     if act:
         say(f"  Sahne: {act[0]} — " + ", ".join(r for _, r in cats), "fg:#f66151")

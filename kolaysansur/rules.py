@@ -162,13 +162,18 @@ class Level:
     tag_threshold: float = 0.35
     scene_threshold: float = 0.45
     booru_threshold: float = 0.5
+    # 'implied_kiss' ayak/bacak çekiminde de çıkıyor (CG R2E03: ayakkabı 0.58, bacak 0.64)
+    # tek başına konuşan adama kiss:0.47 (CG R2E19); gerçek öpüşmeler 0.76-0.98
+    scene_overrides: dict = field(default_factory=lambda: {"implied_kiss": 0.8, "kiss": 0.6})
     # Kalibrasyon: BangumiBase 16 seri × 8 karakter × 5 kare (2026-11-13) gözden geçirmesi.
     # Kritik etiketlerde düşük eşik (kaçırmak, fazla sansürden kötü); gürültülü etiketlerde yüksek.
     tag_overrides: dict = field(default_factory=lambda: {
-        "nude": 0.2, "completely_nude": 0.2, "topless": 0.2, "nipples": 0.2, "breasts_out": 0.2,
-        "nipple_slip": 0.2, "areola_slip": 0.2, "bottomless": 0.2, "underwear_only": 0.25,
+        # Code Geass R2E03: kalabalık/uzak planlarda 'nude' 0.2-0.4 arası gürültü; gerçek
+        # çıplaklık 0.7+ çıkıyor (sentetik 0.96, Mushoku 0.71).
+        "nude": 0.45, "completely_nude": 0.45, "topless": 0.45, "breasts_out": 0.35,
+        "nipple_slip": 0.3, "areola_slip": 0.3, "bottomless": 0.4, "underwear_only": 0.3,
         "cleavage": 0.4, "no_bra": 0.6, "underwear": 0.45, "panties": 0.45, "leotard": 0.5,
-        "torn_clothes": 0.6, "nipples": 0.3, "breast_focus": 0.6, "covered_nipples": 0.55,
+        "torn_clothes": 0.6, "nipples": 0.5, "breast_focus": 0.6, "covered_nipples": 0.55,
         "sexually_suggestive": 0.6,
     })
     # Erkekte üstsüzlük `nude`/`groin`'i düşük skorla tetikliyor (Sanji, Mahito, Veldora)
@@ -178,12 +183,15 @@ class Level:
     booru_overrides: dict = field(default_factory=lambda: {"nopan": 0.7, "ass": 0.7})
     # dbrating: Danbooru vahşeti de questionable/explicit sayıyor; düşük güvenli tahmin
     # (Kimetsu iblis sahneleri 0.30-0.48) tetiklemesin. Gerçek vakalar ≥0.7 çıktı.
-    rating_min: dict = field(default_factory=lambda: {"explicit": 0.5, "questionable": 0.55})
+    rating_min: dict = field(default_factory=lambda: {"explicit": 0.55, "questionable": 0.55})
     # Kırpımda insan yoksa (koltuk, at, konfeti segmentasyon hatası) karakter sayılmaz
     person_min: float = 0.3
     # Kare yüksekliğinin bu oranından kısa figürlerde etiketler güvenilmez (uzaktaki
     # 50 px'lik figüre 'nightgown' dendi); o kadar küçük figürde açıklık da seçilmiyor.
     min_char_height: float = 0.15
+    # Kafası bulunmayan 'karakter' çoğu kez robot, patlama, sepetteki kıyafet, cihaz (CG R2E03).
+    # Kafasız gövde planı gerçek de olabilir (Mushoku iç çamaşırı 0.90): yalnız çok kesin etiket sayılır.
+    headless_min: float = 0.9
 
     def threshold(self, tag: str, gender: str = "female") -> float:
         if gender == "male" and tag in self.male_overrides:

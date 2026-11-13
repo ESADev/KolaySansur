@@ -22,7 +22,7 @@ def is_person(tags: dict[str, float], level: Level) -> bool:
 
 
 def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
-                      rel_height: float = 1.0) -> list[str]:
+                      rel_height: float = 1.0, has_head: bool = True) -> list[str]:
     """Karakteri tetikleyen sebepler; boşsa karakter temiz.
     rel_height: karakter kutusunun yüksekliği / kare yüksekliği."""
     if rel_height < level.min_char_height or not is_person(tags, level):
@@ -35,6 +35,8 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         # Çıplaklığı ancak belden aşağısını gösteren etiketler kanıtlar.
         reasons = [r for r in reasons if not r.startswith(("nude:", "completely_nude:"))
                    or tags.get("bottomless", 0) >= 0.5 or tags.get("groin", 0) >= 0.5]
+    if not has_head:
+        reasons = [r for r in reasons if float(r.rsplit(":", 1)[1]) >= level.headless_min]
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
                 if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
                 # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste
@@ -46,14 +48,19 @@ def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level:
                   genders: list[str] | None = None) -> list[tuple[str, str]]:
     """[(kategori, sebep)]; boşsa sahne temiz.
 
-    genders: karedeki karakterlerin cinsiyetleri. Hepsi erkekse rating tetiklemez: erkek
+    genders: karedeki karakterlerin cinsiyetleri. Kadın yoksa rating tetiklemez: erkek
     karakterler kendi kurallarıyla değerlendirilir, üstsüz dövüş sahnesi tüm kareyi bulanıklaştırmasın.
     """
     out = [(SCENE_CATEGORY[t], f"{t}:{s:.2f}") for t, s in scene_tags.items()
-           if t in level.scene_tags and s >= level.scene_threshold]
+           if t in level.scene_tags and s >= level.scene_overrides.get(t, level.scene_threshold)]
     top = max(rating, key=rating.get) if rating else None
-    all_male = bool(genders) and all(g == "male" for g in genders)
-    if top in level.ratings and not all_male and rating[top] >= level.rating_min.get(top, 0):
+    # Rating ancak karede bir kadın karakter varsa sayılır: karakter yokken (yumurta, krema,
+    # hediye kutusu yakın planı) dbrating 'explicit' diyebiliyor (CG R2E03).
+    female_present = genders is None or "female" in genders
+    # Banyo da öyle: tek başına giyinik erkek lavabo başında 'bathtub' alıyor (CG R2E03 876. sn).
+    if not female_present:
+        out = [(c, r) for c, r in out if c != "banyo"]
+    if top in level.ratings and female_present and rating[top] >= level.rating_min.get(top, 0):
         out.append((f"rating:{top}", f"rating:{top}:{rating[top]:.2f}"))
     return out
 

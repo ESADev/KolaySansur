@@ -53,11 +53,12 @@ def analyze_all(paths: list[Path]) -> dict[str, dict]:
 def decide_image(r: dict, level) -> tuple[bool, list[str]]:
     reasons = []
     for i, ch in enumerate(r["chars"]):
-        cr = character_reasons(ch["tags"], ch["booru"], level, (ch["box"][3] - ch["box"][1]) / r["shape"][0])
+        cr = character_reasons(ch["tags"], ch["booru"], level, (ch["box"][3] - ch["box"][1]) / r["shape"][0],
+                               bool(ch["heads"]))
         if cr:
             g = "E" if gender(ch["tags"]) == "male" else "K"
             reasons.append(f"k{i}{g}: " + ", ".join(cr[:3]))
-    sr = scene_reasons(r["rating"], r["scene_tags"], level, [gender(c["tags"]) for c in r["chars"]])
+    sr = scene_reasons(r["rating"], r["scene_tags"], level, [gender(c["tags"]) for c in r["chars"] if c["heads"]])
     act = scene_action(c for c, _ in sr)
     if act:
         reasons.append(f"SAHNE {act[0]}: " + ", ".join(x for _, x in sr[:3]))

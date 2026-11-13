@@ -24,7 +24,7 @@ import cv2
 import numpy as np
 
 from .analyze import Analyzer
-from .decide import character_reasons, gender, scene_action, scene_reasons
+from .decide import character_reasons, gender, is_person, scene_action, scene_reasons
 from .render import black_out, blur_frame, body_mask
 from .rules import get_level
 
@@ -33,6 +33,7 @@ DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
 MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
 TRACK_IOU = 0.3
 GAP_FILL = 8          # işaretli izde bu kadar karelik boşluk son maskeyle doldurulur
+BATH_LINK = 10.0    # sn
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
 
 
@@ -183,10 +184,34 @@ def decide(analysis: dict, level_name: str) -> dict:
     frame_genders: dict[int, list] = defaultdict(list)     # örnek kare → karakter cinsiyetleri
     for tr in analysis["tracks"].values():
         for smp in tr["samples"]:
-            frame_genders[smp["frame"]].append(gender(smp["tags"]))
-    shot_cats: dict[int, list] = defaultdict(list)
+            if smp.get("h", 1.0) >= level.min_char_height and is_person(smp["tags"], level):
+                frame_genders[smp["frame"]].append(gender(smp["tags"]))
+    # Kafası görünmeyen 'karakter' (yakın plan el, segmentasyon hatası) rating'i taşımasın:
+    # yalnız kafası bulunan karakterlerin cinsiyeti sayılır.
+    for f in list(frame_genders):
+        tids = {c["track"] for c in analysis["frames"][f].get("chars", []) if c["heads"]}
+        frame_genders[f] = [gender(smp["tags"]) for tid in tids
+                            for smp in analysis["tracks"][str(tid)]["samples"] if smp["frame"] == f
+                            if smp.get("h", 1.0) >= level.min_char_height and is_person(smp["tags"], level)]
+    # Kadın varlığı sahne (shot) bazında: banyo çekiminde kafasız ayak planı da, kafalı plan da
+    # aynı sahnenin parçası.
+    shot_genders: dict[int, list] = defaultdict(list)
     for s in analysis["scene_samples"]:
-        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level, frame_genders.get(s["frame"]))
+        shot_genders[s["shot"]] += frame_genders.get(s["frame"], [])
+    shot_cats: dict[int, list] = defaultdict(list)
+    bath_only: dict[int, list] = defaultdict(list)    # kadın görünmediği için düşen banyo adayları
+    for s in analysis["scene_samples"]:
+        shot_cats[s["shot"]] += scene_reasons(s["rating"], s["tags"], level, shot_genders[s["shot"]])
+        bath_only[s["shot"]] += [x for x in scene_reasons({}, s["tags"], level, None) if x[0] == "banyo"]
+    # Banyo sahnesi çoğu kez kafasız ayak/küvet planlarıyla bölünür: onaylı bir banyo sahnesine
+    # BATH_LINK saniye yakın düşen adaylar da sahneye dahil edilir.
+    confirmed = [analysis["shots"][n] for n, c in shot_cats.items() if any(k == "banyo" for k, _ in c)]
+    for n, cands in bath_only.items():
+        if not cands or any(k == "banyo" for k, _ in shot_cats[n]):
+            continue
+        a, b = analysis["shots"][n]
+        if any(a - cb <= BATH_LINK * fps and ca - b <= BATH_LINK * fps for ca, cb in confirmed):
+            shot_cats[n] += cands
     scenes = []
     for shot_no, cats in sorted(shot_cats.items()):
         act = scene_action(c for c, _ in cats)
@@ -203,11 +228,18 @@ def decide(analysis: dict, level_name: str) -> dict:
     # Karakter kararları
     flagged = {}
     for tid, tr in analysis["tracks"].items():
-        raw, genders = [], set()
+        raw, genders, hits = [], set(), 0
         for smp in tr["samples"]:
-            raw += character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0))
+            head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
+                       if c["track"] == int(tid))
+            r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head)
+            raw += r
+            hits += bool(r)
             genders.add(gender(smp["tags"]))
-        if raw:
+        # Uzun izde tek örneklik tetik çoğu kez gürültü (bir karede 'nude:0.3'); iz örneklerinin
+        # en az dörtte biri ya da 3 örnek tetiklemeli. Kısa izlerde (1-3 örnek) tek örnek yeter.
+        n = len(tr["samples"])
+        if raw and (hits >= 3 or hits / max(n, 1) >= 0.25):
             reasons = _dedupe(raw)
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
                             "first": tr["first"], "last": tr["last"]}

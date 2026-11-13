@@ -67,12 +67,12 @@ def main() -> None:
         out = img
         report = {"rating": scene.rating, "characters": []}
         for ch in chars:
-            reasons = character_reasons(ch.tags, ch.booru, level, (ch.box[3] - ch.box[1]) / img.shape[0])
+            reasons = character_reasons(ch.tags, ch.booru, level, (ch.box[3] - ch.box[1]) / img.shape[0], bool(ch.heads))
             report["characters"].append({"box": [round(v) for v in ch.box], "gender": gender(ch.tags),
                                          "censor": bool(reasons), "reasons": reasons})
             if reasons:
                 out = black_out(out, body_mask(ch.mask, ch.heads))
-        cats = scene_reasons(scene.rating, scene.tags, level, [gender(c.tags) for c in chars])
+        cats = scene_reasons(scene.rating, scene.tags, level, [gender(c.tags) for c in chars if c.heads])
         act = scene_action(c for c, _ in cats)
         report["scene"] = {"action": act, "reasons": [r for _, r in cats]}
         if act:
