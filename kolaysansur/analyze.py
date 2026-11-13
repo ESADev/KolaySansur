@@ -16,11 +16,11 @@ from PIL import Image
 
 from imgutils.detect.booru_yolo import detect_with_booru_yolo
 from imgutils.detect.head import detect_heads
+from imgutils.metrics import ccip_extract_feature
 from imgutils.tagging.wd14 import get_wd14_tags
 from imgutils.validate.dbrating import anime_dbrating_score
 
 from .instances import AnimeInsSeg
-from .rules import all_tags
 
 TAGGER = "EVA02_Large"                 # SmilingWolf/wd-eva02-large-tagger-v3
 HEAD_MODEL = "head_detect_v2.0_m_yv11"
@@ -37,6 +37,7 @@ class Character:
     heads: list[list[float]] = field(default_factory=list)
     tags: dict[str, float] = field(default_factory=dict)
     booru: list[dict] = field(default_factory=list)   # {"cls", "score", "box"}
+    ccip: np.ndarray | None = None     # CCIP kimlik vektörü (768): aynı karakteri sahneler arası tanımak
 
 
 @dataclass
@@ -50,8 +51,9 @@ def _rgb(img_bgr: np.ndarray) -> Image.Image:
 
 
 def _keep(tags: dict) -> dict:
-    wanted = all_tags()
-    return {k: round(float(v), 4) for k, v in tags.items() if k in wanted and v >= TAG_KEEP_THR}
+    # Eşiği geçen tüm genel etiketler saklanır (yalnız kural listesindekiler değil): yeni bir kural
+    # (ör. 'skirt' + 'long_skirt') eski analizler yeniden çalıştırılmadan denenebilsin.
+    return {k: round(float(v), 4) for k, v in tags.items() if v >= TAG_KEEP_THR}
 
 
 def _overlap(box: list[float], mask: np.ndarray) -> float:
@@ -109,7 +111,10 @@ class Analyzer:
                      for b, c, s in detect_with_booru_yolo(pil, model_name=BOORU_MODEL, conf_threshold=0.2)
                      if c != "head"]
             for ch in chars:
-                ch.tags = self.tag(self.character_crop(img_bgr, ch))
+                crop = self.character_crop(img_bgr, ch)
+                ch.tags = self.tag(crop)
+                # Kimlik yüzden/saçtan gelir: kafası görünmeyen kırpımda vektör anlamsız
+                ch.ccip = ccip_extract_feature(crop) if ch.heads else None
                 ch.booru = [b for b in booru if _overlap(b["box"], ch.mask) > 0.3]
         return scene
 

@@ -18,11 +18,12 @@ from dataclasses import dataclass, field
 LEVELS = ("hafif", "orta", "kati")
 
 # --------------------------------------------------------------------------- karakter etiketleri
-# hafif: açıkça teşhir/cinsellik vurgusu (dekolte, yırtmaçla açılan kalça, mayo, iç çamaşırı...).
+# hafif: teşhir + göbek, kısa etek (bacağın çoğu açık), şort, uyluk, dar kostüm.
 #        Kullanıcı ölçüsü (2026-11-13): "göğsü neredeyse açık, kalçasının dörtte biri görünüyor"
-#        bir karakter en hafif seviyede bile sansürlenmeli.
-# orta:  göbek, kısa etek/şort, uyluk, vücut hattını belli eden dar kıyafet, omuz açıklığı.
-# kati:  tesettür ölçüsü: açık kol/omuz/bacak, kısa kol, köprücük, çorap/tayt ile belli olan bacak.
+#        bir karakter en hafif seviyede bile sansürlenmeli. MHA S3E02 sonrası (2026-11-13): okul
+#        eteği, açık karın, dar kahraman kostümü de hafifte ("hepsi; özellikle okul eteği").
+# orta:  açık omuz/kolsuz, açık bacak, çorap/tayt ile belli olan bacak, büyük göğüs vurgusu.
+# kati:  tesettür ölçüsü: açık kol, kısa kol, köprücük.
 FEMALE = {
     "hafif": [
         # çıplaklık
@@ -48,8 +49,9 @@ FEMALE = {
         "revealing_clothes", "see-through", "wet_clothes", "wet_shirt", "latex", "impossible_clothes",
         "wardrobe_malfunction", "clothes_lift", "skirt_lift", "dress_lift", "shirt_lift", "wedgie",
         "strap_slip", "sexually_suggestive",
-    ],
-    "orta": [
+        # (eski orta) göbek, kısa etek/şort, uyluk, dar kıyafet
+        # 'kisa_etek' sentetik: skirt/dress var, long_skirt/long_dress yok (decide.character_reasons)
+        "kisa_etek",
         "midriff", "midriff_peek", "navel", "navel_cutout", "stomach_cutout", "crop_top", "tube_top",
         "miniskirt", "short_shorts", "thighs", "thick_thighs", "wide_hips", "zettai_ryouiki",
         "thigh_cutout", "side_slit", "skin_tight", "tight_clothes", "tight_shirt", "tight_dress",
@@ -57,12 +59,14 @@ FEMALE = {
         "tank_top", "nightgown", "garter_straps", "garter_belt", "fishnets", "torn_clothes", "spread_legs",
         "skindentation", "partially_unbuttoned", "open_shirt", "clothing_cutout", "bare_back",
     ],
-    "kati": [
-        "bare_shoulders", "single_bare_shoulder", "sleeveless", "bare_arms", "bare_legs",
-        "collarbone", "short_sleeves", "shoulder_cutout", "thighhighs", "pantyhose", "tight_pants",
-        "yoga_pants", "bike_shorts", "armpits",
-        # büyük göğüs vurgusu dekoltesiz kıyafette de çıkıyor (Tsunade kimonoda, kazakta) → kati
+    "orta": [
+        "bare_shoulders", "single_bare_shoulder", "sleeveless", "bare_legs", "shoulder_cutout",
+        "thighhighs", "pantyhose", "tight_pants", "yoga_pants", "bike_shorts",
+        # büyük göğüs vurgusu dekoltesiz kıyafette de çıkıyor (Tsunade kimonoda, kazakta)
         "large_breasts",
+    ],
+    "kati": [
+        "bare_arms", "collarbone", "short_sleeves", "armpits",
     ],
 }
 
@@ -91,6 +95,7 @@ SCENE = {
         "after_kiss", "groping", "grabbing_another's_breast",
         "grabbing_another's_ass", "straddling", "lying_on_person", "mixed-sex_bathing", "onsen",
         "bathing", "shared_bathing", "same-sex_bathing", "bath", "bathtub", "showering",
+        "upskirt", "pantyshot",
     ],
     "orta": [
         "kissing_cheek", "kissing_forehead", "kissing_hand",
@@ -112,7 +117,11 @@ SCENE_CATEGORY = {
         "bathtub", "showering",
     ], "banyo"),
     **dict.fromkeys(["hug", "hetero", "couple"], "temas"),
+    **dict.fromkeys(["upskirt", "pantyshot"], "etek_odak"),
 }
+# Alttan/etek odaklı çekim: kafa kadraj dışı + etek. Segmentasyon böyle karede karakter bulamıyor
+# (MHA S3E02 4:50: skirt 0.95, head_out_of_frame 0.56, karakter yok) → karartılacak kimse yok, atlanır.
+SKIRT_FOCUS = {"skirt": 0.8, "lower_body_or_headless": 0.3, "girl": 0.5}
 
 # Kategori → (aksiyon, ses kapalı mı). Aksiyonlar GuvenliIzle ile aynı: skip | blur | black.
 # skip: sahne videodan tamamen kırpılır (görüntü + ses).
@@ -125,7 +134,8 @@ CATEGORY_ACTION = {
     # Karakterde çıplaklık: karartmanın yanında çekim de atlanır (maske bir karede kaçarsa
     # çıplaklık görünmesin diye ikinci kilit).
     "ciplaklik": ("skip", False),
-    "sekans": ("skip", False),   # banyo/çıplaklık sekansının aradaki çekimleri (video.decide)
+    "sekans": ("skip", False),
+    "etek_odak": ("skip", False),   # banyo/çıplaklık sekansının aradaki çekimleri (video.decide)
 }
 NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel", "topless",
                "breasts_out", "nipple_slip", "areola_slip", "underwear_only"}
@@ -243,6 +253,9 @@ def all_tags() -> set:
                   "male_focus", "no_humans"}
 
 
+SYNTHETIC = {"kisa_etek", "kisa_havlu"}   # etiketleyicide yok, decide üretir
+
+
 def check_vocab(vocab: set) -> list[str]:
     """Sözlükte olmayan etiketleri döndürür (yazım hatası / sürüm farkı yakalamak için)."""
-    return sorted(all_tags() - vocab)
+    return sorted(all_tags() - SYNTHETIC - vocab)

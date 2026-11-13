@@ -35,9 +35,12 @@ kolaysansur image kare.jpg -l kati -o kare_sansurlu.jpg          # tek görsel, 
 
 | Seviye | Karakter | Sahne |
 |---|---|---|
-| `hafif` | çıplaklık; iç çamaşırı, mayo/bikini, havlu, gecelik altı; dekolte, yan/alt göğüs, göğüs/kalça açan kesikler, kalçayı açan önlük/yırtmaç (`pelvic_curtain`, `hip_vent`), leotard/bunny, pantyshot, şeffaf/ıslak kıyafet; erkekte çıplaklık ve iç çamaşırı | öpüşme (her tür), sarkıntılık, üstüne çıkma, banyo/kaplıca/duş → **atlanır**; `explicit` → atlanır, kesin `questionable` → bulanık + sessiz |
-| `orta` | + göbek, crop top, mini etek, şort, uyluk, dar/vücuda oturan kıyafet (bodysuit, skin_tight), sırtı açık, straplez, omzu açık, gecelik, yırtık kıyafet; erkekte mayo/şort | + yanaktan/alından/elden öpme |
-| `kati` | + açık omuz/kol/bacak, kolsuz, kısa kol, köprücük kemiği, çorap/tayt, büyük göğüs vurgusu; erkekte üstsüzlük, kaslı gövde | + sarılma, çift sahneleri (bulanık) |
+| `hafif` | çıplaklık; iç çamaşırı, mayo/bikini, havlu; dekolte, yan/alt göğüs, göğüs/kalça açan kesikler, kalçayı açan önlük/yırtmaç, leotard/bunny, şeffaf/ıslak kıyafet; **göbek, crop top, kısa etek (okul eteği dahil: `skirt` var, `long_skirt` yok), şort, uyluk, dar/vücuda oturan kostüm**; erkekte çıplaklık, iç çamaşırı, kısa havlu | öpüşme, sarkıntılık, üstüne çıkma, banyo/kaplıca/duş, alttan etek çekimi → **atlanır**; çıplaklık → çekim de atlanır; `explicit` ≥0,8 → atlanır, `questionable` ≥0,75 → bulanık + sessiz |
+| `orta` | + açık omuz, kolsuz, açık bacak, çorap/tayt, büyük göğüs vurgusu; erkekte mayo/şort, belde havlu (üstsüzken) | + yanaktan/alından/elden öpme |
+| `kati` | + açık kol, kısa kol, köprücük kemiği; erkekte üstsüzlük, kaslı gövde | + sarılma, çift sahneleri (bulanık) |
+
+Bir karakter en az iki ayrı izde sansürlendiyse, CCIP kimlik modeliyle aynı karakter olduğu anlaşılan
+diğer izleri de (ör. yüz yakın planı) karartılır.
 
 Etiket listeleri, eşikler ve kategori → aksiyon eşlemesi: [`kolaysansur/rules.py`](kolaysansur/rules.py).
 

@@ -19,9 +19,9 @@ HOME = Path(os.environ.get("KOLAYSANSUR_HOME", Path.home() / ".local/share/kolay
 WORK_ROOT = HOME / "work"
 
 LEVEL_INFO = {
-    "hafif": "hafif — çıplaklık, iç çamaşırı, mayo, dekolte, kalça açıklığı; öpüşme ve banyo atlanır",
-    "orta": "orta  — + göbek, mini etek, şort, uyluk, dar kıyafet, açık omuz",
-    "kati": "katı  — + açık kol/bacak, kısa kol, çorap/tayt; erkekte üstsüzlük; sarılma",
+    "hafif": "hafif — çıplaklık, iç çamaşırı, mayo, dekolte, göbek, kısa etek/şort, dar kostüm; öpüşme ve banyo atlanır",
+    "orta": "orta  — + açık omuz, kolsuz, açık bacak, çorap/tayt; yanaktan öpme",
+    "kati": "katı  — + açık kol, kısa kol, köprücük; erkekte üstsüzlük; sarılma",
 }
 
 STYLE = Style([("qmark", "fg:#e5a50a bold"), ("question", "bold"), ("pointer", "fg:#e5a50a bold"),

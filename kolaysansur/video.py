@@ -80,6 +80,7 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
     scene_samples: list[dict] = []
     tracks: dict[int, dict] = {}
     frames: list[dict] = []
+    ccips: list[np.ndarray] = []                   # örnek["ccip"] → bu listedeki indeks (ccip.npy)
     active: list[tuple[int, np.ndarray]] = []      # (track id, küçük maske)
     prev_small, last_unique, last_classified = None, -1, -10**9
     next_tid, t0, idx = 0, time.time(), -1
@@ -135,8 +136,11 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
             scene = analyzer.classify(img, chars)
             scene_samples.append({"frame": idx, "shot": shot_no, "rating": scene.rating, "tags": scene.tags})
             for tid, ch in zip(ids, chars):
-                tracks[tid]["samples"].append({"frame": idx, "tags": ch.tags, "booru": ch.booru,
-                                               "h": round((ch.box[3] - ch.box[1]) / h, 3)})
+                smp = {"frame": idx, "tags": ch.tags, "booru": ch.booru, "h": round((ch.box[3] - ch.box[1]) / h, 3)}
+                if ch.ccip is not None:
+                    smp["ccip"] = len(ccips)
+                    ccips.append(ch.ccip.astype(np.float16))
+                tracks[tid]["samples"].append(smp)
 
         entry = {"chars": [{"track": tid, "heads": [[round(v, 1) for v in hb] for hb in ch.heads]}
                            for tid, ch in zip(ids, chars)]}
@@ -152,7 +156,7 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
 
     cap.release()
     analysis = {
-        "version": 1,
+        "version": 2,   # 2: tüm etiketler + ccip.npy
         "source": str(src.resolve()),
         "fps": fps, "frames_total": len(frames), "width": w, "height": h, "mask_size": [mw, mh],
         "sample_every": sample_every,
@@ -160,6 +164,7 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
         "tracks": {str(k): v for k, v in tracks.items()},
         "frames": frames,
     }
+    np.save(work / "ccip.npy", np.stack(ccips) if ccips else np.zeros((0, 768), np.float16))
     (work / "analysis.json").write_text(json.dumps(analysis, ensure_ascii=False))
     _progress("analiz", len(frames), len(frames), t0, f"sahne {len(shots)}  karakter izi {len(tracks)}")
     print(file=sys.stderr)
@@ -178,7 +183,8 @@ def _dedupe(reasons) -> list[str]:
     return [f"{k}:{v:.2f}" for k, v in sorted(best.items(), key=lambda x: -x[1])]
 
 
-def decide(analysis: dict, level_name: str) -> dict:
+def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> dict:
+    """ccip: analiz klasöründeki ccip.npy (örnek["ccip"] indeksleri); varsa aynı karakter hatırlanır."""
     level = get_level(level_name)
     fps = analysis["fps"]
 
@@ -298,7 +304,41 @@ def decide(analysis: dict, level_name: str) -> dict:
             reasons = _dedupe(raw)
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
                             "first": tr["first"], "last": tr["last"]}
+    if ccip is not None and len(ccip):
+        _propagate_identity(analysis, flagged, ccip)
     return {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
+
+
+IDENTITY_MIN_TRACKS = 2   # karakter en az bu kadar ayrı izde sansürlendiyse diğer izleri de karartılır
+
+
+def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray) -> None:
+    """Aynı karakteri sahneler arası hatırla (CCIP): yakın planda vücudu görünmediği için temiz
+    kalan izler, o karakter başka izlerde sansürlendiyse karartılır. Kıyafet bölüm içinde nadiren
+    değişir (kullanıcı, 2026-11-13); yanlış eşleşmeye karşı en az IDENTITY_MIN_TRACKS ayrı iz şartı."""
+    from imgutils.metrics import ccip_batch_differences, ccip_default_threshold
+    rep: dict[str, int] = {}          # iz → temsilci örneğin ccip indeksi (en büyük kafalı kırpım)
+    for tid, tr in analysis["tracks"].items():
+        cands = [s for s in tr["samples"] if "ccip" in s]
+        if cands:
+            rep[tid] = max(cands, key=lambda s: s.get("h", 0))["ccip"]
+    tids = list(rep)
+    if not tids or not any(t in flagged for t in tids):
+        return
+    feats = [ccip[rep[t]].astype(np.float32) for t in tids]
+    diff = ccip_batch_differences(feats)
+    same = diff < ccip_default_threshold()
+    is_flag = np.array([t in flagged for t in tids])
+    for i, tid in enumerate(tids):
+        if is_flag[i]:
+            continue
+        matches = [tids[j] for j in np.flatnonzero(same[i] & is_flag)]
+        if len(matches) >= IDENTITY_MIN_TRACKS:
+            tr = analysis["tracks"][tid]
+            src = flagged[matches[0]]
+            flagged[tid] = {"reasons": [f"ayni_karakter:{','.join(matches[:3])}"] + src["reasons"][:2],
+                            "gender": src["gender"], "first": tr["first"], "last": tr["last"],
+                            "propagated": True}
 
 
 def to_guvenli_izle(decision: dict) -> list[dict]:
@@ -345,7 +385,8 @@ def _has_audio(src: str) -> bool:
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False) -> dict:
     work, out = Path(work), Path(out)
     analysis = json.loads((work / "analysis.json").read_text())
-    decision = decide(analysis, level_name)
+    ccip_path = work / "ccip.npy"
+    decision = decide(analysis, level_name, np.load(ccip_path) if ccip_path.exists() else None)
     (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
     (work / f"censors_{level_name}.json").write_text(
         json.dumps(to_guvenli_izle(decision), ensure_ascii=False, indent=1))

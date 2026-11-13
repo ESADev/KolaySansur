@@ -1,7 +1,7 @@
 """Ham analiz skorları + seviye → sansür kararı. Model çalıştırmaz, ucuzdur."""
 from __future__ import annotations
 
-from .rules import ACTION_ORDER, CATEGORY_ACTION, SCENE_CATEGORY, SHORT_TOWEL_LEGS, Level
+from .rules import ACTION_ORDER, CATEGORY_ACTION, SCENE_CATEGORY, SHORT_TOWEL_LEGS, SKIRT_FOCUS, Level
 
 
 def gender(tags: dict[str, float]) -> str:
@@ -32,6 +32,18 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         return []
     g = gender(tags)
     wanted = level.male_tags if g == "male" else level.female_tags
+    tags = dict(tags)
+    if g == "female" and "kisa_etek" in wanted:
+        # Etek/elbise var ama uzun değil → bacağın çoğu açık (okul eteği: skirt 0.84-0.95,
+        # miniskirt yalnız 0.1-0.3 çıkıyor; MHA S3E02). Pantolon/şort varsa etek değildir.
+        sk = max(tags.get("skirt", 0), tags.get("pleated_skirt", 0), tags.get("dress", 0))
+        long_ = max(tags.get("long_skirt", 0), tags.get("long_dress", 0), tags.get("pants", 0))
+        if sk >= 0.5 and long_ < 0.3:
+            tags["kisa_etek"] = sk
+    if g == "male" and tags.get("topless_male", 0) < 0.3:
+        # Giyinik erkekte havlu: alında ıslak havlu, boyunda havlu (MHA S3E02 Kota bayılmış, 0.80)
+        tags.pop("towel", None)
+        tags.pop("naked_towel", None)
     reasons = [f"{t}:{s:.2f}" for t, s in tags.items() if t in wanted and s >= level.threshold(t, g)]
     if g == "male" and tags.get("topless_male", 0) >= 0.3:
         # Üstsüz erkek: tagger alt kısım görünmese de 'nude' diyor (Mushoku, oturan çocuk 0.71).
@@ -70,6 +82,12 @@ def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level:
     """
     out = [(SCENE_CATEGORY[t], f"{t}:{s:.2f}") for t, s in scene_tags.items()
            if t in level.scene_tags and s >= level.scene_overrides.get(t, level.scene_threshold)]
+    if "upskirt" in level.scene_tags:   # etek odaklı / alttan çekim (rules.SKIRT_FOCUS)
+        sk = max(scene_tags.get("skirt", 0), scene_tags.get("pleated_skirt", 0), scene_tags.get("miniskirt", 0))
+        low = max(scene_tags.get("lower_body", 0), scene_tags.get("head_out_of_frame", 0))
+        girl = max(scene_tags.get("1girl", 0), scene_tags.get("multiple_girls", 0))
+        if sk >= SKIRT_FOCUS["skirt"] and low >= SKIRT_FOCUS["lower_body_or_headless"] and girl >= SKIRT_FOCUS["girl"]:
+            out.append(("etek_odak", f"etek_odak:{sk:.2f}"))
     top = max(rating, key=rating.get) if rating else None
     # Rating ancak karede bir kadın karakter varsa sayılır: karakter yokken (yumurta, krema,
     # hediye kutusu yakın planı) dbrating 'explicit' diyebiliyor (CG R2E03).
