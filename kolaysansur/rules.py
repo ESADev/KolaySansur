@@ -16,6 +16,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 LEVELS = ("hafif", "orta", "kati")
+# Seviyeye ek kural taşıyan modlar: ad → (taban seviye, çocuk olmayan tüm kadınlar karartılsın mı).
+# 'kadin' = orta + yetişkin/genç her kadın karakter (yüz hariç) — kullanıcı isteği 2026-11-13.
+MODES = {"kadin": ("orta", True)}
+CHOICES = ("hafif", "orta", "kadin", "kati")   # arayüzde/CLI'da gösterilen sıra
+# Çocuk ayrımı: WD 'child' (female_child etiketi çıkmıyor). Anya 0.93-0.99, MHA/CG liseliler 0;
+# tek karede komşu çocuğun kafası kırpıma girince yetişkinde de 0.7 çıktı (Yor) → iz medyanı.
+CHILD_MIN = 0.5
+WOMAN_MIN = 0.5           # 1girl/multiple_girls: belirsizde 'female' varsayımı bu modda yetmez
 
 # --------------------------------------------------------------------------- karakter etiketleri
 # hafif: teşhir + göbek, kısa etek (bacağın çoğu açık), şort, uyluk, dar kostüm.
@@ -221,6 +229,7 @@ class Level:
     # Kafası bulunmayan 'karakter' çoğu kez robot, patlama, sepetteki kıyafet, cihaz (CG R2E03).
     # Kafasız gövde planı gerçek de olabilir (Mushoku iç çamaşırı 0.90): yalnız çok kesin etiket sayılır.
     headless_min: float = 0.9
+    all_women: bool = False   # MODES: çocuk olmayan tüm kadın karakterler karartılır
 
     def threshold(self, tag: str, gender: str = "female") -> float:
         if gender == "male" and tag in self.male_overrides:
@@ -232,15 +241,17 @@ class Level:
 
 
 def get_level(name: str) -> Level:
-    if name not in LEVELS:
-        raise ValueError(f"Bilinmeyen seviye: {name}. Seçenekler: {', '.join(LEVELS)}")
+    base, all_women = MODES.get(name, (name, False))
+    if base not in LEVELS:
+        raise ValueError(f"Bilinmeyen seviye: {name}. Seçenekler: {', '.join(CHOICES)}")
     return Level(
         name=name,
-        female_tags=_accumulate(FEMALE, name),
-        male_tags=_accumulate(MALE, name),
-        scene_tags=_accumulate(SCENE, name),
-        booru_classes=_accumulate(BOORU, name),
-        ratings=_accumulate(RATING, name),
+        female_tags=_accumulate(FEMALE, base),
+        male_tags=_accumulate(MALE, base),
+        scene_tags=_accumulate(SCENE, base),
+        booru_classes=_accumulate(BOORU, base),
+        ratings=_accumulate(RATING, base),
+        all_women=all_women,
     )
 
 

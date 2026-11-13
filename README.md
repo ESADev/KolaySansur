@@ -38,6 +38,7 @@ kolaysansur image kare.jpg -l kati -o kare_sansurlu.jpg          # tek görsel, 
 | `hafif` | çıplaklık; iç çamaşırı, mayo/bikini, havlu; dekolte, yan/alt göğüs, göğüs/kalça açan kesikler, kalçayı açan önlük/yırtmaç, leotard/bunny, şeffaf/ıslak kıyafet; **göbek, crop top, kısa etek (okul eteği dahil: `skirt` var, `long_skirt` yok), şort, uyluk, dar/vücuda oturan kostüm**; erkekte çıplaklık, iç çamaşırı, kısa havlu | öpüşme, sarkıntılık, üstüne çıkma, banyo/kaplıca/duş, alttan etek çekimi → **atlanır**; çıplaklık → çekim de atlanır; `explicit` ≥0,8 → atlanır, `questionable` ≥0,75 → bulanık + sessiz |
 | `orta` | + açık omuz, kolsuz, açık bacak, çorap/tayt, büyük göğüs vurgusu; erkekte mayo/şort, belde havlu (üstsüzken) | + yanaktan/alından/elden öpme |
 | `kati` | + açık kol, kısa kol, köprücük kemiği; erkekte üstsüzlük, kaslı gövde | + sarılma, çift sahneleri (bulanık) |
+| `kadin` | `orta` + **çocuk olmayan tüm kadın karakterler** (yüz hariç). Çocuk ayrımı WD `child` etiketinin iz medyanıyla (≥0,5); çocuklara yalnız normal `orta` kuralları uygulanır | `orta` ile aynı |
 
 Bir karakter en az iki ayrı izde sansürlendiyse, CCIP kimlik modeliyle aynı karakter olduğu anlaşılan
 diğer izleri de (ör. yüz yakın planı) karartılır.

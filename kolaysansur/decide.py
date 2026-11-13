@@ -1,7 +1,8 @@
 """Ham analiz skorları + seviye → sansür kararı. Model çalıştırmaz, ucuzdur."""
 from __future__ import annotations
 
-from .rules import ACTION_ORDER, CATEGORY_ACTION, SCENE_CATEGORY, SHORT_TOWEL_LEGS, SKIRT_FOCUS, Level
+from .rules import (ACTION_ORDER, CATEGORY_ACTION, CHILD_MIN, SCENE_CATEGORY, SHORT_TOWEL_LEGS, SKIRT_FOCUS,
+                    WOMAN_MIN, Level)
 
 
 def gender(tags: dict[str, float]) -> str:
@@ -55,6 +56,10 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         legs = max(tags.get("bare_legs", 0), tags.get("thighs", 0))
         if towel >= level.tag_threshold and legs >= SHORT_TOWEL_LEGS:
             reasons.append(f"kisa_havlu:{min(towel, legs):.2f}")
+    if level.all_women and g == "female":
+        woman = max(tags.get("1girl", 0), tags.get("multiple_girls", 0))
+        if woman >= WOMAN_MIN and tags.get("child", 0) < CHILD_MIN:
+            reasons.append(f"kadin:{woman:.2f}")
     if not has_head:
         reasons = [r for r in reasons if float(r.rsplit(":", 1)[1]) >= level.headless_min]
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru

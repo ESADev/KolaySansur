@@ -11,7 +11,7 @@ import questionary
 from prompt_toolkit.completion import PathCompleter
 from questionary import Choice, Style
 
-from .rules import LEVELS
+from .rules import CHOICES
 
 VIDEO_EXT = {".mkv", ".mp4", ".webm", ".avi", ".mov", ".m4v"}
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -21,6 +21,7 @@ WORK_ROOT = HOME / "work"
 LEVEL_INFO = {
     "hafif": "hafif — çıplaklık, iç çamaşırı, mayo, dekolte, göbek, kısa etek/şort, dar kostüm; öpüşme ve banyo atlanır",
     "orta": "orta  — + açık omuz, kolsuz, açık bacak, çorap/tayt; yanaktan öpme",
+    "kadin": "kadın — orta + çocuk olmayan tüm kadın karakterler (yüz hariç) karartılır",
     "kati": "katı  — + açık kol, kısa kol, köprücük; erkekte üstsüzlük; sarılma",
 }
 
@@ -65,7 +66,7 @@ def _ask_path(message: str, default: str = "") -> Path | None:
 def _ask_levels() -> list[str] | None:
     return questionary.checkbox(
         "Hangi seviye(ler)? (boşlukla seç, enter ile onayla)",
-        choices=[Choice(LEVEL_INFO[lv], value=lv, checked=(lv == "orta")) for lv in LEVELS],
+        choices=[Choice(LEVEL_INFO[lv], value=lv, checked=(lv == "orta")) for lv in CHOICES],
         validate=lambda a: bool(a) or "En az bir seviye seç",
         style=STYLE,
     ).ask()
@@ -194,7 +195,7 @@ def image_flow() -> None:
         if src is not None:
             say("  Görsel değil.", "fg:#f66151")
         return
-    level = questionary.select("Seviye:", choices=[Choice(LEVEL_INFO[lv], value=lv) for lv in LEVELS],
+    level = questionary.select("Seviye:", choices=[Choice(LEVEL_INFO[lv], value=lv) for lv in CHOICES],
                                default=LEVEL_INFO["orta"], style=STYLE).ask()
     if not level:
         return

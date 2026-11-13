@@ -12,7 +12,7 @@ import json
 import sys
 from pathlib import Path
 
-from .rules import LEVELS
+from .rules import CHOICES
 
 
 def main() -> None:
@@ -30,12 +30,12 @@ def main() -> None:
 
     r = sub.add_parser("render", help="Seviyeye göre sansürlü video üret")
     r.add_argument("work")
-    r.add_argument("-l", "--level", choices=LEVELS, default="orta")
+    r.add_argument("-l", "--level", choices=CHOICES, default="orta")
     r.add_argument("-o", "--out", required=True)
 
     i = sub.add_parser("image", help="Tek görseli analiz et ve sansürle")
     i.add_argument("image")
-    i.add_argument("-l", "--level", choices=LEVELS, default="orta")
+    i.add_argument("-l", "--level", choices=CHOICES, default="orta")
     i.add_argument("-o", "--out")
 
     args = p.parse_args()

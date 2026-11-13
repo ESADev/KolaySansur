@@ -27,7 +27,7 @@ import numpy as np
 from .analyze import Analyzer
 from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
 from .render import black_out, blur_frame, body_mask
-from .rules import SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
+from .rules import CHILD_MIN, SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
 DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
@@ -289,17 +289,24 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
     # Karakter kararları
     flagged = {}
     for tid, tr in analysis["tracks"].items():
-        raw, genders, hits = [], set(), 0
+        raw, genders, hits, hits_other = [], set(), 0, 0
         for smp in tr["samples"]:
             head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
                        if c["track"] == int(tid))
             r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head)
             raw += r
             hits += bool(r)
+            hits_other += any(not x.startswith("kadin:") for x in r)
             genders.add(gender(smp["tags"]))
         # Uzun izde tek örneklik tetik çoğu kez gürültü (bir karede 'nude:0.3'); iz örneklerinin
         # en az dörtte biri ya da 3 örnek tetiklemeli. Kısa izlerde (1-3 örnek) tek örnek yeter.
         n = len(tr["samples"])
+        if level.all_women and raw:
+            # Çocuk mu: tek kare gürültülü (komşu çocuğun kafası kırpıma girer) → iz medyanı
+            child = float(np.median([s["tags"].get("child", 0) for s in tr["samples"]]))
+            if child >= CHILD_MIN:   # çocuksa yalnız normal orta kuralları geçerli
+                raw = [r for r in raw if not r.startswith("kadin:")]
+                hits = hits_other
         if raw and (hits >= 3 or hits / max(n, 1) >= 0.25):
             reasons = _dedupe(raw)
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
