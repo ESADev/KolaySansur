@@ -177,10 +177,22 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
                     om = np.isin(masks(i), other)
                     if (p & om).sum() > 0.5 * p.sum():
                         continue
-                for k in near:
+                # Kafa: en yakın KAFALI tespit karesindeki kafa, grubun kutusuna göre göreli konumuyla bu
+                # karedeki yayılan maskenin kutusuna taşınır (kamera yaklaşıp uzaklaşınca mutlak kutu
+                # yanlış yere düşüyordu; KNY klip 6-24: arkası dönük kadının kafası kararıyordu)
+                with_head = [k for k in dk if heads_of[(k, key[1])]]
+                ys, xs = np.nonzero(p)
+                if with_head and len(xs):
+                    k = min(with_head, key=lambda k: abs(k - i))
+                    dy, dx = np.nonzero(det[k])
+                    bx1, by1, bw, bh = dx.min(), dy.min(), max(dx.ptp(), 1), max(dy.ptp(), 1)
+                    px1, py1, pw_, ph_ = xs.min(), ys.min(), max(xs.ptp(), 1), ys.ptp() + 1
+                    sxr, syr = pw_ / bw, ph_ / bh
                     for x1, y1, x2, y2 in heads_of[(k, key[1])]:
-                        pw, ph = (x2 - x1) * HEAD_PAD, (y2 - y1) * HEAD_PAD
-                        p[int(max(y1 - ph, 0)):int(min(y2 + ph, mh)), int(max(x1 - pw, 0)):int(min(x2 + pw, mw))] = False
+                        hx1, hx2 = px1 + (x1 - bx1) * sxr, px1 + (x2 - bx1) * sxr
+                        hy1, hy2 = py1 + (y1 - by1) * syr, py1 + (y2 - by1) * syr
+                        pw, ph = (hx2 - hx1) * HEAD_PAD, (hy2 - hy1) * HEAD_PAD
+                        p[int(max(hy1 - ph, 0)):int(min(hy2 + ph, mh)), int(max(hx1 - pw, 0)):int(min(hx2 + pw, mw))] = False
             if i in fused:
                 fused[i] |= p
             else:
