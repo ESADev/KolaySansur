@@ -34,6 +34,24 @@ HEAD_PAD = 0.3
 CLIP_PX = 30        # küçük maske (960x540) pikseli
 
 
+class Packed(dict):
+    """kare → bool maske, bellekte packbits ile 8× sıkıştırılmış (tam bölümde ~5000 işaretli kare
+    × 960x540 bool ayrı ayrı ~2.5 GB tutuyordu; Haikyuu S4E9 render'ı bellek yetmeyince öldürüldü)."""
+
+    def __init__(self, shape):
+        super().__init__()
+        self.shape = shape
+
+    def __setitem__(self, k, m):
+        super().__setitem__(k, np.packbits(m))
+
+    def __getitem__(self, k):
+        return np.unpackbits(super().__getitem__(k))[:self.shape[0] * self.shape[1]].reshape(self.shape).astype(bool)
+
+    def get(self, k, default=None):
+        return self[k] if k in self else default
+
+
 def _iou(a, b):
     u = (a | b).sum()
     return (a & b).sum() / u if u else 0.0
@@ -47,7 +65,8 @@ def groups_per_shot(analysis: dict, flagged: dict, masks) -> dict:
     """(sahne, grup) → {benzersiz kare: dedektör maskesi (küçük, bool)}"""
     group = _group_of(flagged)
     starts = [s[0] for s in analysis["shots"]]
-    out = defaultdict(dict)
+    shape = tuple(analysis["mask_size"][::-1])
+    out = defaultdict(lambda: Packed(shape))
     for i, f in enumerate(analysis["frames"]):
         if "dup" in f:
             continue
@@ -85,7 +104,7 @@ def anchors(det: dict) -> list[int]:
 
 
 def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False) -> dict:
-    """(sahne, grup) → {kare: (yayılan maske küçük bool, güven)}. Video bir kez sırayla okunur."""
+    """(sahne, grup) → (Packed{kare: yayılan maske küçük bool}, {kare: güven}). Video bir kez sırayla okunur."""
     from .prop_cutie import CutiePropagator
     frames, shots = analysis["frames"], analysis["shots"]
     mw, mh = analysis["mask_size"]
@@ -113,7 +132,7 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
         need_from = min((j[0][0] for j in jobs[n + 1:]), default=None)
         span = [i for i in span if i in buf]
         det = gps[key]
-        best = {}
+        best, bm = {}, Packed(det.shape)
         for anc in anchors(det):
             if anc not in span:
                 continue
@@ -121,9 +140,9 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
             for i, (m, conf) in zip(span, out):
                 d = abs(i - anc)
                 if i not in best or d < best[i][0]:
-                    sm = cv2.resize(m.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool)
-                    best[i] = (d, sm, float(conf))
-        res[key] = {i: (m, c) for i, (_, m, c) in best.items()}
+                    bm[i] = cv2.resize(m.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool)
+                    best[i] = (d, float(conf))
+        res[key] = (bm, {i: c for i, (_, c) in best.items()})
         done += len(span)
         if need_from is None:
             buf.clear()
@@ -153,13 +172,14 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
                 heads_of[(i, group[str(c["track"])])] += [(x1 * sx, y1 * sy, x2 * sx, y2 * sy)
                                                           for x1, y1, x2, y2 in c["heads"]]
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * CLIP_PX + 1,) * 2)
-    fused = {}
-    for key, pm in prop.items():
+    fused = Packed((mh, mw))
+    for key, (pm, confs) in prop.items():
         det = gps.get(key)
         if not det:
             continue
         dk = sorted(det)
-        for i, (p, conf) in pm.items():
+        for i, conf in confs.items():
+            p = pm[i]
             near = sorted(dk, key=lambda k: abs(k - i))[:2]
             zone = cv2.dilate(np.any([det[k] for k in near], 0).astype(np.uint8), kernel).astype(bool)
             p = p & zone
@@ -193,10 +213,7 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
                         hy1, hy2 = py1 + (y1 - by1) * syr, py1 + (y2 - by1) * syr
                         pw, ph = (hx2 - hx1) * HEAD_PAD, (hy2 - hy1) * HEAD_PAD
                         p[int(max(hy1 - ph, 0)):int(min(hy2 + ph, mh)), int(max(hx1 - pw, 0)):int(min(hx2 + pw, mw))] = False
-            if i in fused:
-                fused[i] |= p
-            else:
-                fused[i] = p
+            fused[i] = (fused[i] | p) if i in fused else p
     return fused
 
 
@@ -209,10 +226,13 @@ def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, qu
     if cache.exists():
         data = pickle.loads(cache.read_bytes())
         if data.get("sig") == sig:
-            prop = {k: {i: (np.unpackbits(m)[:shape[0] * shape[1]].reshape(shape).astype(bool), c)
-                        for i, (m, c) in v.items()} for k, v in data["prop"].items()}
+            prop = {}
+            for k, v in data["prop"].items():
+                pm = Packed(shape)
+                dict.update(pm, {i: m for i, (m, _) in v.items()})
+                prop[k] = (pm, {i: c for i, (_, c) in v.items()})
             return fill_masks(analysis, flagged, masks, prop)
     prop = propagate(analysis, flagged, masks, analysis["source"], quiet)
-    packed = {k: {i: (np.packbits(m), c) for i, (m, c) in v.items()} for k, v in prop.items()}  # 8× küçük
+    packed = {k: {i: (dict.__getitem__(pm, i), c) for i, c in confs.items()} for k, (pm, confs) in prop.items()}
     cache.write_bytes(pickle.dumps({"sig": sig, "prop": packed}))
     return fill_masks(analysis, flagged, masks, prop)
