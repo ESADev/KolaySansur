@@ -54,6 +54,10 @@ SMOOTH_MAX_GAP = 12   # komşu maske karesi en fazla bu kadar kare uzakta
 SHRINK_RATIO = 0.7    # alan < komşu medyanı × bu → ani küçülme
 GROW_RATIO = 1.4      # alan > komşu medyanı × bu → ani büyüme
 GROW_KEEP = 25        # ani büyümede komşu maskelerin bu kadar (küçük maske pikseli) yakınındaki kısım kalır
+CLEAN_OPEN = 5        # küçük maskede bu boyutta açma: tek piksellik seyrek halkalar (üst üste binen iz sınırı) silinir
+CLEAN_MIN_AREA = 150  # bundan küçük kırıntı bileşenleri silinir (küçük maske pikseli)
+TEMPORAL_WIN = 2      # sınır yumuşatma: aynı sahnede ±bu kadar kare
+TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapalı (kapatma yönlü oylama)
 BATH_LINK = 10.0    # sn
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
@@ -96,6 +100,20 @@ def _false_cut(prev, img, smalls, chars) -> bool:
     fa = ccip_extract_feature(Analyzer.character_crop(None, img, chars[a]))
     fb = ccip_extract_feature(Analyzer.character_crop(None, p_img, p_chars[b]))
     return float(ccip_difference(fa, fb)) <= FALSE_CUT_CCIP
+
+
+def _weak_heads(ch, weak, strong) -> list:
+    """Zayıf karaktere, güçlü karakterlere atanmamış ve maskesiyle en az %20 örtüşen kafalar."""
+    taken = [hb for c in strong for hb in c.heads]
+    out = []
+    for hb in getattr(weak, "heads", []):
+        if hb in taken:
+            continue
+        x1, y1, x2, y2 = (int(round(v)) for v in hb)
+        sub = ch.mask[max(y1, 0):max(y2, 0), max(x1, 0):max(x2, 0)]
+        if sub.size and sub.mean() > 0.2:
+            out.append(hb)
+    return out
 
 
 def _box_iou(a, b) -> float:
@@ -144,6 +162,8 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6):
                     continue
                 have_unique = True
                 chars, weak = analyzer.segment_ex(img)
+                if weak is not None:
+                    weak.heads = getattr(analyzer, "last_heads", [])
                 smalls = [cv2.resize(c.mask.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST)
                           .astype(bool) for c in chars]
                 q.put((img, new_shot, False, chars, smalls, weak))
@@ -285,7 +305,8 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
 
         entry = {"chars": [{"track": tid, "heads": [[round(v, 1) for v in hb] for hb in ch.heads]}
                            for tid, ch in zip(ids, chars)]
-                          + [{"track": tid, "heads": [], "weak": True} for tid in weak_ids]}
+                          + [{"track": tid, "heads": [[round(v, 1) for v in hb] for hb in _weak_heads(ch, weak, chars)],
+                              "weak": True} for tid, ch in zip(weak_ids, weak_chars)]}
         if chars or weak_chars:
             label = np.zeros((mh, mw), np.uint8)
             for k, sm in enumerate(smalls + weak_smalls):
@@ -679,6 +700,60 @@ def _plan_mask(masks: "_Masks", mode: str, cur: tuple, nb: list) -> np.ndarray:
     return m
 
 
+def _clean(m: np.ndarray) -> np.ndarray:
+    """Seyrek piksel ve kırıntı temizliği. İki iz üst üste binince etiket haritasında alttaki ize kenar
+    boyunca tek piksellik seyrek bir halka kalıyor; render'daki genişletme bunu noktalı dış hatta
+    çeviriyordu (KNY odak 00:13 kuşak)."""
+    if not m.any():
+        return m
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (CLEAN_OPEN, CLEAN_OPEN))
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, k)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    keep = np.zeros(n, bool)
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= CLEAN_MIN_AREA
+    return keep[lab]
+
+
+class _Regions:
+    """Kare → karartılacak bölge (küçük maske çözünürlüğünde, kafalar düşülmeden).
+    ham(i): plan maskeleri ∪ yayma, temizlenmiş. at(i): sınır yumuşatma — aynı sahnede ±TEMPORAL_WIN
+    karede en az TEMPORAL_MIN kez kapalı olan piksel kapalı. Tek karelik taşma (1 oy) düşer, tek karelik
+    açılma (komşularda kapalı) kapanır; segmenter sınırı kareden kareye oynadığında kenar sabitlenir."""
+
+    def __init__(self, analysis, plan, fill, masks, temporal=True):
+        self.frames, self.plan, self.fill, self.masks = analysis["frames"], plan, fill, masks
+        self.shape = tuple(analysis["mask_size"][::-1])
+        self.shot = np.zeros(len(self.frames), int)
+        for n, (a, b) in enumerate(analysis["shots"]):
+            self.shot[a:b + 1] = n
+        self.temporal = temporal
+        self._raw = {}
+
+    def raw(self, i):
+        if i not in self._raw:
+            if len(self._raw) > 64:
+                for k in [k for k in self._raw if k < i - 2 * TEMPORAL_WIN]:
+                    del self._raw[k]
+            src = self.frames[i].get("dup", i)
+            r = np.zeros(self.shape, bool)
+            for mode, cur, nb, _ in self.plan.get(i, []):
+                r |= _plan_mask(self.masks, mode, cur, nb)
+            if src in self.fill:
+                r |= self.fill[src]
+            self._raw[i] = _clean(r)
+        return self._raw[i]
+
+    def at(self, i):
+        if not self.temporal:
+            return self.raw(i)
+        win = [j for j in range(i - TEMPORAL_WIN, i + TEMPORAL_WIN + 1)
+               if 0 <= j < len(self.frames) and self.shot[j] == self.shot[i]]
+        if len(win) < TEMPORAL_MIN:
+            return self.raw(i)
+        votes = sum(self.raw(j).astype(np.uint8) for j in win)
+        return _clean(votes >= TEMPORAL_MIN)   # oylama kenarda yeni seyrek pikseller bırakabiliyor
+
+
 def _has_audio(src: str) -> bool:
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
                         "-of", "csv=p=0", src], capture_output=True, text=True)
@@ -686,7 +761,7 @@ def _has_audio(src: str) -> bool:
 
 
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
-                 propagate: bool = True) -> dict:
+                 propagate: bool = True, temporal: bool = True) -> dict:
     work, out = Path(work), Path(out)
     analysis = json.loads((work / "analysis.json").read_text())
     ccip_path = work / "ccip.npy"
@@ -775,6 +850,25 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 hs.append(hb)
         return hs
 
+    live_cache = {}
+
+    def live_heads(i, img):
+        """Eski analizlerde zayıf izli karelerin kafası kaydedilmemişti (analiz kafa aramıyordu):
+        yalnız zayıf izi olup hiç kafası olmayan karelerde kafa dedektörü render sırasında çalışır."""
+        src_ = frames_[i].get("dup", i)
+        chars_ = frames_[src_].get("chars", [])
+        if not any(c.get("weak") for c in chars_) or any(c["heads"] for c in chars_):
+            return []
+        if src_ not in live_cache:
+            from imgutils.detect.head import detect_heads
+            from PIL import Image
+            from .analyze import HEAD_MODEL
+            live_cache.clear()
+            live_cache[src_] = [list(map(float, hb)) for hb, _, _ in
+                                detect_heads(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)), model_name=HEAD_MODEL)]
+        return live_cache[src_]
+
+    regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
     t0, idx, written = time.time(), -1, 0
     while True:
         ok, img = cap.read()
@@ -783,18 +877,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         idx += 1
         if idx >= len(skip) or skip[idx]:
             continue
-        src_idx = frames_[idx].get("dup", idx)
-        if idx in plan or src_idx in fill:
-            region = np.zeros((h, w), bool)
-            if src_idx in fill:
-                region |= body_mask(cv2.resize(fill[src_idx].astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
-            for mode, cur, nb, _ in plan.get(idx, []):
-                m = _plan_mask(masks, mode, cur, nb)
-                m = cv2.resize(m.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
-                region |= body_mask(m, [])
+        small = regions.at(idx)
+        if small.any():
+            region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
             # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
             # izden ötekine atanıyor, öteki izin maskesi yüzü kapatıyordu (KNY S3E04 4:31 Daki)
-            for x1, y1, x2, y2 in frame_heads(idx):
+            for x1, y1, x2, y2 in frame_heads(idx) + live_heads(idx, img):
                 region[int(max(y1, 0)):int(min(y2, h)), int(max(x1, 0)):int(min(x2, w))] = False
             img = black_out(img, region)
         if blur[idx]:

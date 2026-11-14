@@ -107,7 +107,31 @@ def kutu(analysis, flagged, work):
     return region
 
 
+def _regions_method(temporal, clean=True):
+    def fn(analysis, flagged, work):
+        from kolaysansur.stabilize import cached_fill
+        plan = V._frame_plan(analysis, flagged, work)
+        masks = V._Masks(work)
+        fill = cached_fill(analysis, flagged, masks, work, LEVEL[0], True)
+        R = V._Regions(analysis, plan, fill, masks, temporal=temporal)
+        if not clean:
+            R.raw = lambda i, R=R: (lambda src: (sum((V._plan_mask(masks, *e[:3]) for e in plan.get(i, [])),
+                                                     np.zeros(R.shape, bool)) | fill.get(src, np.zeros(R.shape, bool))))(
+                analysis["frames"][i].get("dup", i))
+        mw, mh = analysis["mask_size"]
+        sx, sy = mw / analysis["width"], mh / analysis["height"]
+        return lambda i: _cut_heads(R.at(i).copy(), _heads_small(analysis, i, sx, sy))
+    return fn
+
+
+LEVEL = ["orta"]
+METHODS["yayma"] = _regions_method(False, clean=False)
+METHODS["yayma+temiz"] = _regions_method(False)
+METHODS["yayma+temiz+zaman"] = _regions_method(True)
+
+
 def evaluate(work: Path, level: str, method_names, ranges=None):
+    LEVEL[0] = level
     analysis = json.loads((work / "analysis.json").read_text())
     ccip = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
     flagged = V.decide(analysis, level, ccip)["flagged_tracks"]

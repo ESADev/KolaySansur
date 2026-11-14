@@ -75,10 +75,13 @@ class Analyzer:
         """(karakterler, zayıf adaylar) — zayıf adaylar kaybolan izleri sürdürmek için."""
         inst, weak = self.ins.detect(img_bgr)
         chars = [Character(box=i.box.tolist(), score=i.score, mask=i.mask) for i in inst]
-        if not chars:
+        self.last_heads = []
+        if not chars and (weak is None or not len(weak.scores)):
             return chars, weak
-        for hb, _, _ in detect_heads(_rgb(img_bgr), model_name=HEAD_MODEL):
-            hb = list(map(float, hb))
+        # Kafa tespiti güçlü karakter olmasa da çalışır: zayıf tespitle sürdürülen izin yüzü açık kalmalı
+        # (KNY S3E04 klip 319-459: yakın planda yalnız zayıf iz vardı, kafa hiç aranmadı, yüz karardı)
+        self.last_heads = [list(map(float, hb)) for hb, _, _ in detect_heads(_rgb(img_bgr), model_name=HEAD_MODEL)]
+        for hb in self.last_heads:
             best, best_ov = None, 0.2       # kafayı en çok örtüştüğü karaktere ata
             for ch in chars:
                 ov = _overlap(hb, ch.mask)

@@ -170,6 +170,13 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
             else:
                 if conf < PROP_CONF or p.sum() > AREA_MAX * max(det[k].sum() for k in near):
                     continue
+                # Dedektör bu karede kişiyi işaretsiz başka bir iz olarak bulmuşsa karar ona aittir;
+                # yayma onu (kafasıyla birlikte) karartmasın (KNY klip 8-24: arkası dönük kadın)
+                other = [k + 1 for k, c in enumerate(frames[i].get("chars", [])) if str(c["track"]) not in flagged]
+                if other:
+                    om = np.isin(masks(i), other)
+                    if (p & om).sum() > 0.5 * p.sum():
+                        continue
                 for k in near:
                     for x1, y1, x2, y2 in heads_of[(k, key[1])]:
                         pw, ph = (x2 - x1) * HEAD_PAD, (y2 - y1) * HEAD_PAD
