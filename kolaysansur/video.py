@@ -686,7 +686,7 @@ def _has_audio(src: str) -> bool:
 
 
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
-                 propagate: bool = False) -> dict:
+                 propagate: bool = True) -> dict:
     work, out = Path(work), Path(out)
     analysis = json.loads((work / "analysis.json").read_text())
     ccip_path = work / "ccip.npy"

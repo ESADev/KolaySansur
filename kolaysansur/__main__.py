@@ -32,7 +32,7 @@ def main() -> None:
     r.add_argument("work")
     r.add_argument("-l", "--level", choices=CHOICES, default="orta")
     r.add_argument("-o", "--out", required=True)
-    r.add_argument("--yayma", action="store_true", help="Maske yayma (Cutie) ile titreme/kaçak doldurma (GPU)")
+    r.add_argument("--yaymasiz", action="store_true", help="Maske yaymayı (Cutie, GPU) kapat: daha hızlı, daha çok titreme")
 
     i = sub.add_parser("image", help="Tek görseli analiz et ve sansürle")
     i.add_argument("image")
@@ -50,7 +50,7 @@ def main() -> None:
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video
         ensure_ffmpeg()
-        render_video(args.work, args.level, args.out, propagate=args.yayma)
+        render_video(args.work, args.level, args.out, propagate=not args.yaymasiz)
 
     elif args.cmd == "image":
         import cv2
