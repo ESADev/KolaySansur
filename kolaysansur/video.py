@@ -36,6 +36,16 @@ DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
 MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
 TRACK_IOU = 0.3
 GAP_FILL = 8          # işaretli izde bu kadar karelik boşluk son maskeyle doldurulur
+# Segmentasyon bazen tek karakteri birkaç kareliğine parçalara böler; parçalar yeni (işaretsiz) iz
+# olur ve kapalı bölge bir anlığına açılır. İki önlem:
+FRAG_WINDOW = 12      # parça yutma: işaretli izin ±bu kadar karede kapladığı alan referans
+FRAG_INSIDE = 0.6     # işaretsiz izin bu oranı sahibinin komşu karelerdeki alanının içindeyse
+SHRINK_RATIO_FRAG = 0.8   # ve sahibin maskesi o karede komşulardaki en büyüğünün bu oranından küçükse
+SMOOTH_NEIGHBORS = 2  # titreme önleme: izin her iki yanındaki bu kadar farklı maske karesiyle oylama
+SMOOTH_MAX_GAP = 12   # komşu maske karesi en fazla bu kadar kare uzakta
+SHRINK_RATIO = 0.7    # alan < komşu medyanı × bu → ani küçülme
+GROW_RATIO = 1.4      # alan > komşu medyanı × bu → ani büyüme
+GROW_KEEP = 25        # ani büyümede komşu maskelerin bu kadar (küçük maske pikseli) yakınındaki kısım kalır
 BATH_LINK = 10.0    # sn
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
@@ -293,7 +303,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
             head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
                        if c["track"] == int(tid))
             tags_ = MALE_NUDITY_TAGS if gender(smp["tags"]) == "male" else NUDITY_TAGS
-            r = [x for x in character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head)
+            r = [x for x in character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, False)
                  if x.split(":")[0] in tags_]
             if r:
                 nud[shot_no].append((max(float(x.rsplit(":", 1)[1]) for x in r), r))
@@ -337,12 +347,15 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
 
     # Karakter kararları
     flagged = {}
+    frames_ = analysis["frames"]
     for tid, tr in analysis["tracks"].items():
         raw, genders, hits, hits_other, sample_genders = [], set(), 0, 0, []
+        never_head = not any(c["heads"] for f in range(tr["first"], tr["last"] + 1) if "dup" not in frames_[f]
+                             for c in frames_[f]["chars"] if c["track"] == int(tid))
         for smp in tr["samples"]:
             head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
                        if c["track"] == int(tid))
-            r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head)
+            r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head)
             raw += r
             hits += bool(r)
             hits_other += any(not x.startswith("kadin:") for x in r)
@@ -430,25 +443,156 @@ def to_guvenli_izle(decision: dict) -> list[dict]:
 
 
 # ============================================================================ render
-def _frame_plan(analysis: dict, flagged: dict) -> dict[int, list[tuple[int, int, list]]]:
-    """kare → [(maske karesi, etiket, kafalar)] yalnızca işaretli izler için, boşluklar doldurulmuş."""
+class _Masks:
+    """Küçük etiket haritaları, önbellekli."""
+    def __init__(self, work: Path):
+        self.work, self.cache = work, {}
+
+    def __call__(self, f: int) -> np.ndarray:
+        if f not in self.cache:
+            if len(self.cache) > 256:          # ~0.5 MB/kare
+                self.cache.clear()
+            self.cache[f] = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
+        return self.cache[f]
+
+
+def _absorb_fragments(analysis: dict, flagged: dict, work: Path) -> None:
+    """İşaretli karakterin parçası olan işaretsiz izleri de işaretler (flagged'ı yerinde değiştirir).
+
+    Parça sayılmak için bir karede: (1) iz, sahibinin komşu (parçasız) karelerde kapladığı alanın
+    içinde; (2) sahibinin maskesi o anda küçülmüş; (3) izin alanı sahibin kaybettiği alandan çok
+    büyük değil; (4) ikisinin de aynı anda kafası yok. Öne geçen / yanında duran başka karakter
+    (2)-(4)'e takılır. Karelerinin çoğunda sağlanırsa iz parçadır.
+    """
+    frames, tracks = analysis["frames"], analysis["tracks"]
+    masks = _Masks(work)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+    starts = [s[0] for s in analysis["shots"]]
+    by_shot: dict[int, list[int]] = defaultdict(list)
+    for i, f in enumerate(frames):
+        if "dup" not in f and f["chars"]:
+            by_shot[bisect_right(starts, i) - 1].append(i)
+    for shot in {tracks[t]["shot"] for t in flagged}:
+        uniq = by_shot.get(shot, [])
+        chars = {i: {str(c["track"]): (k + 1, bool(c["heads"])) for k, c in enumerate(frames[i]["chars"])}
+                 for i in uniq}
+        owners = sorted({t for i in uniq for t in chars[i] if t in flagged}, key=int)
+        cand = sorted({t for i in uniq for t in chars[i] if t not in flagged}, key=int)
+        area: dict[tuple[int, str], int] = {}
+
+        def own(i, t):
+            m = masks(i) == chars[i][t][0]
+            area[i, t] = int(m.sum())
+            return m
+
+        def major(t):
+            gs = [gender(x["tags"]) for x in tracks[t]["samples"]]
+            return max(set(gs), key=gs.count) if gs else None
+
+        for t in cand:
+            best = None
+            for F in owners:
+                if major(t) not in (None, major(F)):   # öne geçen karşı cins karakter (Inosuke) parça değil
+                    continue
+                ok, n_frames = 0, 0
+                for n, i in enumerate(uniq):
+                    if t not in chars[i]:
+                        continue
+                    n_frames += 1
+                    window = [g for g in uniq[max(0, n - FRAG_WINDOW):n + FRAG_WINDOW + 1]
+                              if abs(g - i) <= 2 * FRAG_WINDOW and F in chars[g] and t not in chars[g]]
+                    if not window:
+                        continue
+                    ref = np.zeros(masks(i).shape, bool)
+                    for g in window:
+                        ref |= own(g, F)
+                    ref_area = max(area[g, F] for g in window)
+                    mt = own(i, t)
+                    a_t = area[i, t]
+                    a_f = int((masks(i) == chars[i][F][0]).sum()) if F in chars[i] else 0
+                    lost = ref_area - a_f
+                    inside = (mt & cv2.dilate(ref.astype(np.uint8), kernel).astype(bool)).sum() / max(a_t, 1)
+                    two_heads = F in chars[i] and chars[i][F][1] and chars[i][t][1]
+                    if (inside >= FRAG_INSIDE and a_f < SHRINK_RATIO_FRAG * ref_area
+                            and a_t <= 1.3 * lost + 0.02 * ref_area and not two_heads):
+                        ok += 1
+                if n_frames and ok / n_frames >= 0.5 and (best is None or ok / n_frames > best[1]):
+                    best = (F, ok / n_frames)
+            if best:
+                F = best[0]
+                flagged[t] = {"reasons": [f"parca:{F}", f"oran:{best[1]:.2f}"], "gender": flagged[F]["gender"],
+                              "first": tracks[t]["first"], "last": tracks[t]["last"], "fragment": True}
+
+
+def _frame_plan(analysis: dict, flagged: dict, work: Path) -> dict[int, list[tuple]]:
+    """kare → [(mod, kendi, komşular, kafalar)] işaretli karakterler için; kendi/komşu = (maske karesi, etiketler).
+
+    Segmentasyon kareden kareye titrer; izleyiciye yansımasın diye karakterin maskesi komşu
+    (farklı) maske kareleriyle karşılaştırılır. Parça izleri (parca:F) sahibiyle tek karakter sayılır.
+      - "one":    yalnız kendi maskesi
+      - "shrink": alan komşu medyanına göre ani küçüldü → kendi ∪ komşuların çoğunluğu
+      - "grow":   ani büyüdü → kendi ∩ (komşu karelerdeki herhangi bir işaretli maske, genişletilmiş):
+                  hiçbir komşuda olmayan anlık ek (eşya, arka plan) düşer, beden kalır
+    """
     frames = analysis["frames"]
     resolve = lambda i: frames[i]["dup"] if "dup" in frames[i] else i  # noqa: E731
-    seen: dict[str, list[tuple[int, int, int, list]]] = defaultdict(list)   # tid → [(kare, maske karesi, etiket, kafalar)]
+    masks = _Masks(work)
+    group = {t: (v["reasons"][0].split(":")[1] if v.get("fragment") else t) for t, v in flagged.items()}
+    seen: dict[str, dict[int, tuple[int, list, list]]] = defaultdict(dict)   # grup → kare → (maske karesi, etiketler, kafalar)
     for i in range(len(frames)):
         src = resolve(i)
         for k, ch in enumerate(frames[src]["chars"]):
-            if str(ch["track"]) in flagged:
-                seen[str(ch["track"])].append((i, src, k + 1, ch["heads"]))
+            t = str(ch["track"])
+            if t in flagged:
+                _, labs, heads = seen[group[t]].setdefault(i, (src, [], []))
+                labs.append(k + 1)
+                heads += ch["heads"]
+    allflag: dict[int, tuple] = {}                 # maske karesi → tüm işaretli etiketler
+    for occ in seen.values():
+        for src, labs, _ in occ.values():
+            allflag[src] = tuple(sorted(set(allflag.get(src, ())) | set(labs)))
     plan: dict[int, list] = defaultdict(list)
-    for tid, occ in seen.items():
-        for j, (i, src, lab, heads) in enumerate(occ):
-            plan[i].append((src, lab, heads))
-            nxt = occ[j + 1][0] if j + 1 < len(occ) else None
+    for occ in seen.values():
+        items = sorted(occ.items())
+        uniq: list[tuple[int, tuple]] = []
+        for _, (src, labs, _) in items:
+            if not uniq or uniq[-1][0] != src:
+                uniq.append((src, tuple(labs)))
+        pos = {u[0]: n for n, u in enumerate(uniq)}
+        area = {u: int(np.isin(masks(u[0]), u[1]).sum()) for u in uniq}
+        for j, (i, (src, labs, heads)) in enumerate(items):
+            cur = (src, tuple(labs))
+            n = pos[src]
+            nb = [u for u in uniq[max(0, n - SMOOTH_NEIGHBORS):n] + uniq[n + 1:n + 1 + SMOOTH_NEIGHBORS]
+                  if abs(u[0] - src) <= SMOOTH_MAX_GAP]
+            mode = "one"
+            if len(nb) >= 2:
+                med = float(np.median([area[u] for u in nb]))
+                if area[cur] < SHRINK_RATIO * med:
+                    mode = "shrink"
+                elif area[cur] > GROW_RATIO * med:
+                    mode = "grow"
+            if mode == "grow":    # referans: komşu karelerdeki tüm işaretli maskeler (ayrı izdeki parça da)
+                nb = [(u[0], allflag[u[0]]) for u in nb]
+            plan[i].append((mode, cur, nb if mode != "one" else [], heads))
+            nxt = items[j + 1][0] if j + 1 < len(items) else None
             if nxt is not None and 1 < nxt - i <= GAP_FILL:
                 for g in range(i + 1, nxt):
-                    plan[g].append((src, lab, heads))
+                    plan[g].append(("one", cur, [], heads))
     return plan
+
+
+def _plan_mask(masks: "_Masks", mode: str, cur: tuple, nb: list) -> np.ndarray:
+    m = np.isin(masks(cur[0]), cur[1])
+    if mode == "shrink":
+        votes = sum(np.isin(masks(s), l).astype(np.uint8) for s, l in nb)
+        m |= votes >= len(nb) // 2 + 1
+    elif mode == "grow":
+        anyn = np.zeros_like(m)
+        for s, l in nb:
+            anyn |= np.isin(masks(s), l)
+        m &= cv2.dilate(anyn.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (GROW_KEEP, GROW_KEEP))).astype(bool)
+    return m
 
 
 def _has_audio(src: str) -> bool:
@@ -474,7 +618,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         a = max(0, int(s["start"] * fps))
         b = min(len(skip), int(np.ceil(s["end"] * fps)))
         (skip if s["action"] == "skip" else blur)[a:b] = True
-    plan = _frame_plan(analysis, decision["flagged_tracks"])
+    _absorb_fragments(analysis, decision["flagged_tracks"], work)
+    (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
+    plan = _frame_plan(analysis, decision["flagged_tracks"], work)
 
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):
@@ -513,7 +659,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     cap = cv2.VideoCapture(src)
-    mask_cache: dict[int, np.ndarray] = {}
+    masks = _Masks(work)
     t0, idx, written = time.time(), -1, 0
     while True:
         ok, img = cap.read()
@@ -524,12 +670,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             continue
         if idx in plan:
             region = np.zeros((h, w), bool)
-            for src_frame, lab, heads in plan[idx]:
-                if src_frame not in mask_cache:
-                    mask_cache.clear()
-                    small = cv2.imread(str(work / "masks" / f"{src_frame:06d}.png"), cv2.IMREAD_GRAYSCALE)
-                    mask_cache[src_frame] = cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
-                region |= body_mask(mask_cache[src_frame] == lab, heads)
+            for mode, cur, nb, heads in plan[idx]:
+                m = _plan_mask(masks, mode, cur, nb)
+                m = cv2.resize(m.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
+                region |= body_mask(m, heads)
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)

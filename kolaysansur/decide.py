@@ -16,6 +16,8 @@ def gender(tags: dict[str, float]) -> str:
 
 
 PERSON_TAGS = ("1girl", "1boy", "multiple_girls", "multiple_boys", "solo", "male_focus")
+HEADLESS_BODY_H = 0.5          # kafasız ama kareyi dolduran beden...
+HEADLESS_BODY_PERSON = 0.9     # ...ve kesin kişi: normal eşikler
 
 
 def is_person(tags: dict[str, float], level: Level) -> bool:
@@ -26,7 +28,7 @@ def is_person(tags: dict[str, float], level: Level) -> bool:
 
 
 def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
-                      rel_height: float = 1.0, has_head: bool = True) -> list[str]:
+                      rel_height: float = 1.0, has_head: bool = True, allow_body: bool = True) -> list[str]:
     """Karakteri tetikleyen sebepler; boşsa karakter temiz.
     rel_height: karakter kutusunun yüksekliği / kare yüksekliği."""
     if rel_height < level.min_char_height or not is_person(tags, level):
@@ -60,7 +62,13 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         woman = max(tags.get("1girl", 0), tags.get("multiple_girls", 0))
         if woman >= WOMAN_MIN and tags.get("child", 0) < CHILD_MIN:
             reasons.append(f"kadin:{woman:.2f}")
-    if not has_head:
+    # Kafasız iz (el, segmentasyon hatası) yalnız çok yüksek skorla tetikler. İstisna: kareyi
+    # dolduran ve kesin kişi olan beden (sırtı dönük, yüzü saçla kapalı: KNY S3E04 Daki, yan göğüs
+    # 0.83-0.87 elenmişti) normal eşiklerle değerlendirilir. Video kararında yalnız hiçbir karesinde
+    # kafası görülmeyen ize uygulanır (allow_body): kafası başka karede görülen izin kafasız karesi
+    # çoğu kez kırpım hatası (MHA S3E02 Kaminari 'kız+etek' 0.94 sanıldı, kimlikle yayıldı).
+    body = allow_body and rel_height >= HEADLESS_BODY_H and max(tags.get("1girl", 0), tags.get("1boy", 0)) >= HEADLESS_BODY_PERSON
+    if not has_head and not body:
         reasons = [r for r in reasons if float(r.rsplit(":", 1)[1]) >= level.headless_min]
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
                 if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
