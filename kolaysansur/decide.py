@@ -99,7 +99,10 @@ def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level:
         sk = max(scene_tags.get("skirt", 0), scene_tags.get("pleated_skirt", 0), scene_tags.get("miniskirt", 0))
         low = max(scene_tags.get("lower_body", 0), scene_tags.get("head_out_of_frame", 0))
         girl = max(scene_tags.get("1girl", 0), scene_tags.get("multiple_girls", 0))
-        if sk >= SKIRT_FOCUS["skirt"] and low >= SKIRT_FOCUS["lower_body_or_headless"] and girl >= SKIRT_FOCUS["girl"]:
+        # Uzun etek/palto alttan çekimi değil (Haikyuu S4E9 3:39: Shimizu'nun uzun paltosu, long_skirt 0.75-0.83)
+        long_ = max(scene_tags.get("long_skirt", 0), scene_tags.get("long_dress", 0))
+        if (sk >= SKIRT_FOCUS["skirt"] and low >= SKIRT_FOCUS["lower_body_or_headless"] and girl >= SKIRT_FOCUS["girl"]
+                and long_ < SKIRT_FOCUS["long_max"]):
             out.append(("etek_odak", f"etek_odak:{sk:.2f}"))
     top = max(rating, key=rating.get) if rating else None
     # Rating ancak karede bir kadın karakter varsa sayılır: karakter yokken (yumurta, krema,

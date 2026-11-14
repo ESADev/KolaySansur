@@ -457,15 +457,23 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
         raw, genders, hits, hits_other, sample_genders = [], set(), 0, 0, []
         never_head = not any(c["heads"] for f in range(tr["first"], tr["last"] + 1) if "dup" not in frames_[f]
                              for c in frames_[f]["chars"] if c["track"] == int(tid))
+        per = []
         for smp in tr["samples"]:
             head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
                        if c["track"] == int(tid))
-            r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head)
+            per.append((character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head),
+                        gender(smp["tags"])))
+        if sum(g == "male" for _, g in per) * 2 > len(per):
+            # Çoğunluğu erkek iz: belirsiz örneklere uygulanan kadın kuralları (kolsuz, etek) sayılmaz
+            # (Haikyuu S4E9: forma giyen erkek oyuncu 44 erkek / 5 kadın örnekle 'sleeveless' aldı,
+            # kimlikle tüm takıma yayıldı)
+            per = [(r if g == "male" else [], g) for r, g in per]
+        for r, g in per:
             raw += r
             hits += bool(r)
             hits_other += any(not x.startswith("kadin:") for x in r)
-            genders.add(gender(smp["tags"]))
-            sample_genders.append(gender(smp["tags"]))
+            genders.add(g)
+            sample_genders.append(g)
         # Uzun izde tek örneklik tetik çoğu kez gürültü (bir karede 'nude:0.3'); iz örneklerinin
         # en az dörtte biri ya da 3 örnek tetiklemeli. Kısa izlerde (1-3 örnek) tek örnek yeter.
         n = len(tr["samples"])
@@ -485,7 +493,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
                             "first": tr["first"], "last": tr["last"]}
     if ccip is not None and len(ccip):
-        _propagate_identity(analysis, flagged, ccip)
+        skips = [(x["start_frame"], x["end_frame"]) for x in scenes if x["action"] == "skip"]
+        _propagate_identity(analysis, flagged, ccip, skips)
     return {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
 
 
@@ -494,9 +503,10 @@ IDENTITY_MIN_TRACKS = 2   # karakter en az bu kadar ayrı izde sansürlendiyse d
 # Jirou/Mandalay ile eşleşti, fark 0.15-0.18 — doğru eşleşmelerle aynı aralık).
 IDENTITY_MIN_HEAD = 0.08  # kafa yüksekliği / kare yüksekliği (720p'de ~58 px)
 IDENTITY_MIN_H = 0.3      # karakter yüksekliği / kare yüksekliği
+IDENTITY_SPREAD = 20      # sn: kaynak izlerin ilki ile sonuncusu arası en az bu kadar
 
 
-def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray) -> None:
+def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=()) -> None:
     """Aynı karakteri sahneler arası hatırla (CCIP): yakın planda vücudu görünmediği için temiz
     kalan izler, o karakter başka izlerde sansürlendiyse karartılır. Kıyafet bölüm içinde nadiren
     değişir (kullanıcı, 2026-11-13); yanlış eşleşmeye karşı en az IDENTITY_MIN_TRACKS ayrı iz şartı."""
@@ -520,13 +530,22 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray) -> None
     feats = [ccip[rep[t]].astype(np.float32) for t in tids]
     diff = ccip_batch_differences(feats)
     same = diff < ccip_default_threshold()
-    is_flag = np.array([t in flagged for t in tids])
+    # Atlanan sahnedeki iz kaynak olamaz: banyodaki çıplaklık kıyafet değil, bölüm boyu sürmez
+    # (Haikyuu S4E9: banyodaki çıplak erkek, giyinik takım arkadaşlarını karartıyordu). Sahne zaten atlanıyor.
+    def in_skip(t):
+        tr = analysis["tracks"][t]
+        return any(a <= tr["first"] and tr["last"] <= b for a, b in skips)
+    is_flag = np.array([t in flagged and not in_skip(t) for t in tids])
     for i, tid in enumerate(tids):
         if is_flag[i]:
             continue
         # Cinsiyet uyuşmalı: sarışın erkek öğrenci Pixie-Bob ile eşleşti (fark 0.177)
         matches = [tids[j] for j in np.flatnonzero(same[i] & is_flag) if major[tids[j]] == major[tid]]
-        if len(matches) >= IDENTITY_MIN_TRACKS:
+        # Kaynaklar bağımsız kanıt olmalı: aynı birkaç saniyedeki izler (aynı kart/sahne) tek kanıttır
+        # (Haikyuu S4E9 0:00 fansub kartındaki siluetler, montlu Saeko'yu bölüm boyu karartıyordu)
+        firsts = sorted(analysis["tracks"][t]["first"] for t in matches)
+        spread = firsts[-1] - firsts[0] >= IDENTITY_SPREAD * analysis["fps"] if firsts else False
+        if len(matches) >= IDENTITY_MIN_TRACKS and spread:
             tr = analysis["tracks"][tid]
             src = flagged[matches[0]]
             flagged[tid] = {"reasons": [f"ayni_karakter:{','.join(matches[:3])}"] + src["reasons"][:2],

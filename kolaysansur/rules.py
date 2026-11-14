@@ -129,7 +129,7 @@ SCENE_CATEGORY = {
 }
 # Alttan/etek odaklı çekim: kafa kadraj dışı + etek. Segmentasyon böyle karede karakter bulamıyor
 # (MHA S3E02 4:50: skirt 0.95, head_out_of_frame 0.56, karakter yok) → karartılacak kimse yok, atlanır.
-SKIRT_FOCUS = {"skirt": 0.8, "lower_body_or_headless": 0.3, "girl": 0.5}
+SKIRT_FOCUS = {"skirt": 0.8, "lower_body_or_headless": 0.3, "girl": 0.5, "long_max": 0.3}
 
 # Kategori → (aksiyon, ses kapalı mı). Aksiyonlar GuvenliIzle ile aynı: skip | blur | black.
 # skip: sahne videodan tamamen kırpılır (görüntü + ses).
