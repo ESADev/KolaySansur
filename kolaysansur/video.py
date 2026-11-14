@@ -685,7 +685,8 @@ def _has_audio(src: str) -> bool:
     return bool(r.stdout.strip())
 
 
-def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False) -> dict:
+def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
+                 propagate: bool = False) -> dict:
     work, out = Path(work), Path(out)
     analysis = json.loads((work / "analysis.json").read_text())
     ccip_path = work / "ccip.npy"
@@ -705,6 +706,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     _absorb_fragments(analysis, decision["flagged_tracks"], work)
     (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
     plan = _frame_plan(analysis, decision["flagged_tracks"], work)
+    fill = {}
+    if propagate:  # maske yayma ile doldurma (kolaysansur/stabilize.py)
+        from .stabilize import cached_fill
+        fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet)
 
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):
@@ -778,9 +783,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         idx += 1
         if idx >= len(skip) or skip[idx]:
             continue
-        if idx in plan:
+        src_idx = frames_[idx].get("dup", idx)
+        if idx in plan or src_idx in fill:
             region = np.zeros((h, w), bool)
-            for mode, cur, nb, _ in plan[idx]:
+            if src_idx in fill:
+                region |= body_mask(cv2.resize(fill[src_idx].astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
+            for mode, cur, nb, _ in plan.get(idx, []):
                 m = _plan_mask(masks, mode, cur, nb)
                 m = cv2.resize(m.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
                 region |= body_mask(m, [])

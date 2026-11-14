@@ -1,0 +1,199 @@
+"""Maske yayma ile karartma doldurma (DEVA tarzı birleştirme, Cutie ONNX).
+
+Kare başı segmenter karakteri bazen bölüyor, bazen bir iki kare kaçırıyor (bacak bir anlığına açılıyor,
+geniş planda Daki hiç bulunamıyor). İşaretli her karakter grubu (iz + parçaları) için sahne içinde
+iyi bir maskeden başlayıp video nesne takibiyle (Cutie) maske kareden kareye taşınır ve dedektörle
+birleştirilir:
+    dedektör var, IoU(D, P) >= MATCH_IOU → P eklenir      (bölünen / eksik parçayı doldurur)
+    dedektör var, uyuşmuyor             → P eklenmez     (P başka karaktere kaymış olabilir)
+    dedektör yok                         → P eklenir, ancak güven >= PROP_CONF, alan <= AREA_MAX ×
+                                           en yakın tespitler ve yakın karelerin kafaları düşülerek
+Her durumda P, en yakın tespit maskelerinin CLIP_PX genişletilmişiyle kırpılır (arka plana, altyazıya
+sızma). Ölçüm (KNY odak klibi, orta): açılma 1.49% → 1.07%, taşma 1.83% → 1.36% (tools/eval_prop.py).
+Sonuç seviye bazında work/prop_<seviye>.pkl'de önbelleklenir.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import pickle
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+CHUNK = 60          # uzun sahnede her bu kadar tespitli karede bir başlangıç (çapa) karesi
+SPAN_PAD = 8        # grubun ilk/son tespitinden bu kadar kare öteye de yay
+MATCH_IOU = 0.5
+PROP_CONF = 0.8     # Cutie: sağlam izde 0.94+, kayıpta < 0.6
+AREA_MAX = 1.3
+HEAD_PAD = 0.3
+CLIP_PX = 30        # küçük maske (960x540) pikseli
+
+
+def _iou(a, b):
+    u = (a | b).sum()
+    return (a & b).sum() / u if u else 0.0
+
+
+def _group_of(flagged: dict) -> dict:
+    return {t: (v["reasons"][0].split(":")[1] if v.get("fragment") else t) for t, v in flagged.items()}
+
+
+def groups_per_shot(analysis: dict, flagged: dict, masks) -> dict:
+    """(sahne, grup) → {benzersiz kare: dedektör maskesi (küçük, bool)}"""
+    group = _group_of(flagged)
+    starts = [s[0] for s in analysis["shots"]]
+    out = defaultdict(dict)
+    for i, f in enumerate(analysis["frames"]):
+        if "dup" in f:
+            continue
+        labs = defaultdict(list)
+        for k, c in enumerate(f.get("chars", [])):
+            t = str(c["track"])
+            if t in flagged:
+                labs[group[t]].append(k + 1)
+        if labs:
+            shot = int(np.searchsorted(starts, i, side="right") - 1)
+            m = masks(i)
+            for g, ls in labs.items():
+                out[(shot, g)][i] = np.isin(m, ls)
+    return out
+
+
+def anchors(det: dict) -> list[int]:
+    """Çapa: alanı grubun medyanına yakın (0.5-1.5×) ve komşu tespitlerle en tutarlı maske."""
+    ks = sorted(det)
+    area = np.array([det[k].sum() for k in ks], float)
+    med = np.median(area)
+    score = []
+    for n, k in enumerate(ks):
+        if not (0.5 * med <= area[n] <= 1.5 * med):
+            score.append(-1)
+            continue
+        nb = [det[ks[j]] for j in (n - 1, n + 1) if 0 <= j < len(ks)]
+        score.append(np.mean([_iou(det[k], m) for m in nb]) if nb else 0)
+    picks = []
+    for c in range(0, len(ks), CHUNK):
+        best = max(range(c, min(c + CHUNK, len(ks))), key=lambda n: score[n])
+        if score[best] >= 0:
+            picks.append(ks[best])
+    return picks or [ks[int(np.argmax(area))]]
+
+
+def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False) -> dict:
+    """(sahne, grup) → {kare: (yayılan maske küçük bool, güven)}. Video bir kez sırayla okunur."""
+    from .prop_cutie import CutiePropagator
+    frames, shots = analysis["frames"], analysis["shots"]
+    mw, mh = analysis["mask_size"]
+    gps = groups_per_shot(analysis, flagged, masks)
+    jobs = []  # (span, key)
+    for (shot, g), det in gps.items():
+        a, b = shots[shot]
+        uniq = [i for i in range(a, b + 1) if "dup" not in frames[i]]
+        lo, hi = uniq.index(min(det)), uniq.index(max(det))
+        jobs.append((uniq[max(0, lo - SPAN_PAD):hi + SPAN_PAD + 1], (shot, g)))
+    jobs.sort(key=lambda j: j[0][0])
+    P = CutiePropagator()
+    cap = cv2.VideoCapture(video)
+    buf, pos = {}, -1   # kare → görüntü (yalnız henüz işlenmemiş işlerin ihtiyacı)
+    res, t0, done = {}, time.time(), 0
+    for n, (span, key) in enumerate(jobs):
+        while pos < span[-1]:
+            ok, img = cap.read()
+            if not ok:
+                break
+            pos += 1
+            # Cutie zaten kısa kenarı 480'e indiriyor; tam çözünürlük tutmak uzun sahnede GB'larca bellek
+            h, w = img.shape[:2]
+            buf[pos] = cv2.resize(img, (round(w * 480 / h), 480), interpolation=cv2.INTER_AREA) if h > 480 else img
+        need_from = min((j[0][0] for j in jobs[n + 1:]), default=None)
+        span = [i for i in span if i in buf]
+        det = gps[key]
+        best = {}
+        for anc in anchors(det):
+            if anc not in span:
+                continue
+            out = P.propagate([buf[i] for i in span], span.index(anc), det[anc])
+            for i, (m, conf) in zip(span, out):
+                d = abs(i - anc)
+                if i not in best or d < best[i][0]:
+                    sm = cv2.resize(m.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool)
+                    best[i] = (d, sm, float(conf))
+        res[key] = {i: (m, c) for i, (_, m, c) in best.items()}
+        done += len(span)
+        if need_from is None:
+            buf.clear()
+        else:
+            for i in [i for i in buf if i < need_from]:
+                del buf[i]
+        if not quiet:
+            print(f"\r  yayma {n + 1}/{len(jobs)} grup, {done} kare, {time.time() - t0:.0f} sn",
+                  end="", file=sys.stderr)
+    cap.release()
+    if not quiet:
+        print(file=sys.stderr)
+    return res
+
+
+def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np.ndarray]:
+    """Benzersiz kare → dedektör bölgesine EKLENECEK yayılan maske (küçük, bool; kafalar render'da düşülür)."""
+    frames = analysis["frames"]
+    mw, mh = analysis["mask_size"]
+    sx, sy = mw / analysis["width"], mh / analysis["height"]
+    group = _group_of(flagged)
+    gps = groups_per_shot(analysis, flagged, masks)
+    heads_of = defaultdict(list)
+    for i, f in enumerate(frames):
+        for c in f.get("chars", []):
+            if str(c["track"]) in flagged:
+                heads_of[(i, group[str(c["track"])])] += [(x1 * sx, y1 * sy, x2 * sx, y2 * sy)
+                                                          for x1, y1, x2, y2 in c["heads"]]
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * CLIP_PX + 1,) * 2)
+    fused = {}
+    for key, pm in prop.items():
+        det = gps.get(key)
+        if not det:
+            continue
+        dk = sorted(det)
+        for i, (p, conf) in pm.items():
+            near = sorted(dk, key=lambda k: abs(k - i))[:2]
+            zone = cv2.dilate(np.any([det[k] for k in near], 0).astype(np.uint8), kernel).astype(bool)
+            p = p & zone
+            d = det.get(i)
+            if d is not None and d.any():
+                if _iou(d, p) < MATCH_IOU:
+                    continue
+            else:
+                if conf < PROP_CONF or p.sum() > AREA_MAX * max(det[k].sum() for k in near):
+                    continue
+                for k in near:
+                    for x1, y1, x2, y2 in heads_of[(k, key[1])]:
+                        pw, ph = (x2 - x1) * HEAD_PAD, (y2 - y1) * HEAD_PAD
+                        p[int(max(y1 - ph, 0)):int(min(y2 + ph, mh)), int(max(x1 - pw, 0)):int(min(x2 + pw, mw))] = False
+            if i in fused:
+                fused[i] |= p
+            else:
+                fused[i] = p
+    return fused
+
+
+def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, quiet: bool = False) -> dict:
+    """Yaymayı seviye + işaretli izler değişmediyse önbellekten okur."""
+    sig = hashlib.sha256(json.dumps(sorted((t, bool(v.get("fragment")), v["reasons"][0] if v.get("fragment") else "")
+                                           for t, v in flagged.items())).encode()).hexdigest()[:16]
+    cache = work / f"prop_{level}.pkl"
+    shape = tuple(analysis["mask_size"][::-1])
+    if cache.exists():
+        data = pickle.loads(cache.read_bytes())
+        if data.get("sig") == sig:
+            prop = {k: {i: (np.unpackbits(m)[:shape[0] * shape[1]].reshape(shape).astype(bool), c)
+                        for i, (m, c) in v.items()} for k, v in data["prop"].items()}
+            return fill_masks(analysis, flagged, masks, prop)
+    prop = propagate(analysis, flagged, masks, analysis["source"], quiet)
+    packed = {k: {i: (np.packbits(m), c) for i, (m, c) in v.items()} for k, v in prop.items()}  # 8× küçük
+    cache.write_bytes(pickle.dumps({"sig": sig, "prop": packed}))
+    return fill_masks(analysis, flagged, masks, prop)
