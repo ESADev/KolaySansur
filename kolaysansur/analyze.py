@@ -69,9 +69,14 @@ class Analyzer:
 
     # ------------------------------------------------------------------ ucuz
     def segment(self, img_bgr: np.ndarray) -> list[Character]:
-        chars = [Character(box=i.box.tolist(), score=i.score, mask=i.mask) for i in self.ins(img_bgr)]
+        return self.segment_ex(img_bgr)[0]
+
+    def segment_ex(self, img_bgr: np.ndarray):
+        """(karakterler, zayıf adaylar) — zayıf adaylar kaybolan izleri sürdürmek için."""
+        inst, weak = self.ins.detect(img_bgr)
+        chars = [Character(box=i.box.tolist(), score=i.score, mask=i.mask) for i in inst]
         if not chars:
-            return chars
+            return chars, weak
         for hb, _, _ in detect_heads(_rgb(img_bgr), model_name=HEAD_MODEL):
             hb = list(map(float, hb))
             best, best_ov = None, 0.2       # kafayı en çok örtüştüğü karaktere ata
@@ -81,7 +86,7 @@ class Analyzer:
                     best, best_ov = ch, ov
             if best is not None:
                 best.heads.append(hb)
-        return chars
+        return chars, weak
 
     # ------------------------------------------------------------------ pahalı
     def tag(self, img: Image.Image) -> dict[str, float]:

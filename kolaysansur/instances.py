@@ -159,19 +159,8 @@ class AnimeInsSeg:
         return np.stack(out)
 
     # ------------------------------------------------------------------ public
-    def __call__(self, img_bgr: np.ndarray) -> list[Instance]:
+    def _masks(self, img_bgr, outs, kernels, priors, scale) -> np.ndarray:
         h, w = img_bgr.shape[:2]
-        x, scale = self._preprocess(img_bgr)
-        outs = dict(zip(self.out_names, self.det.run(None, {"input": x})))
-        boxes, scores, kernels, priors = self._decode(outs)
-        if len(scores) == 0:
-            return []
-        keep = _nms(boxes, scores, 0.6)[:100]
-        keep = keep[scores[keep] > self.score_thr]
-        if len(keep) == 0:
-            return []
-        boxes, scores, kernels, priors = boxes[keep], scores[keep], kernels[keep], priors[keep]
-
         logits = self._mask_logits(outs["mask_proto"][0], kernels, priors)        # (n, 80, 80)
         nh, nw = int(h * scale + 0.5), int(w * scale + 0.5)
         masks = []
@@ -181,8 +170,45 @@ class AnimeInsSeg:
         masks = np.stack(masks)
         if self.refiner is not None:
             masks = self._refine(img_bgr, masks)
+        return masks
 
-        boxes = boxes / scale
-        boxes[:, [0, 2]] = boxes[:, [0, 2]].clip(0, w)
-        boxes[:, [1, 3]] = boxes[:, [1, 3]].clip(0, h)
-        return [Instance(b, float(s), m) for b, s, m in zip(boxes, scores, masks)]
+    def detect(self, img_bgr: np.ndarray, weak_thr: float = 0.04) -> tuple[list[Instance], "WeakCandidates"]:
+        """Güçlü örnekler (score > score_thr, maskeli) + zayıf adaylar (weak_thr..score_thr, maske
+        istenince hesaplanır). Zayıf aday tek başına güvenilmez; yalnız kaybolan bir izin devamı
+        olarak kullanılır (bkz. video.analyze_video)."""
+        h, w = img_bgr.shape[:2]
+        x, scale = self._preprocess(img_bgr)
+        outs = dict(zip(self.out_names, self.det.run(None, {"input": x})))
+        boxes, scores, kernels, priors = self._decode(outs)
+        empty = WeakCandidates(self, img_bgr, outs, scale, np.zeros((0, 4)), np.zeros(0), None, None)
+        if len(scores) == 0:
+            return [], empty
+        keep = _nms(boxes, scores, 0.6)[:100]
+        boxes, scores, kernels, priors = boxes[keep], scores[keep], kernels[keep], priors[keep]
+        sb = boxes / scale
+        sb[:, [0, 2]] = sb[:, [0, 2]].clip(0, w)
+        sb[:, [1, 3]] = sb[:, [1, 3]].clip(0, h)
+        strong, weak = scores > self.score_thr, (scores >= weak_thr) & (scores <= self.score_thr)
+        cand = WeakCandidates(self, img_bgr, outs, scale, sb[weak], scores[weak], kernels[weak], priors[weak])
+        if not strong.any():
+            return [], cand
+        masks = self._masks(img_bgr, outs, kernels[strong], priors[strong], scale)
+        return [Instance(b, float(s), m) for b, s, m in zip(sb[strong], scores[strong], masks)], cand
+
+    def __call__(self, img_bgr: np.ndarray) -> list[Instance]:
+        return self.detect(img_bgr)[0]
+
+
+@dataclass
+class WeakCandidates:
+    seg: "AnimeInsSeg"
+    img: np.ndarray
+    outs: dict
+    scale: float
+    boxes: np.ndarray        # (n, 4) orijinal koordinat
+    scores: np.ndarray
+    kernels: np.ndarray | None
+    priors: np.ndarray | None
+
+    def masks(self, idx: list[int]) -> np.ndarray:
+        return self.seg._masks(self.img, self.outs, self.kernels[idx], self.priors[idx], self.scale)

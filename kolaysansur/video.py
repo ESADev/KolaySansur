@@ -26,7 +26,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .analyze import Analyzer
+from imgutils.metrics import ccip_difference, ccip_extract_feature
+
+from .analyze import Analyzer, Character
 from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
 from .render import black_out, blur_frame, body_mask
 from .rules import CHILD_MIN, SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
@@ -35,6 +37,12 @@ SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sah
 DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
 MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
 TRACK_IOU = 0.3
+FALSE_CUT_HIST = 0.7  # yanlış kesme: renk histogramı korelasyonu en az
+FALSE_CUT_IOU = 0.3   # ...bir karakterin maskesi önceki karedekiyle en az bu kadar örtüşmeli
+FALSE_CUT_CCIP = 0.15 # ...ve CCIP farkı en fazla (varsayılan eşik 0.178; temkinli)
+WEAK_MAX_GAP = 12     # kaybolan iz, bu kadar kare içinde zayıf adayla sürdürülebilir
+WEAK_BOX_IOU = 0.3    # zayıf adayın kutusu izin son kutusuyla bu kadar örtüşmeli (maske hesabından önce eleme)
+HEAD_FILL = 2         # kafa dedektörünün kaçırdığı kare: ±bu kadar karedeki kafa kullanılır
 GAP_FILL = 8          # işaretli izde bu kadar karelik boşluk son maskeyle doldurulur
 # Segmentasyon bazen tek karakteri birkaç kareliğine parçalara böler; parçalar yeni (işaretsiz) iz
 # olur ve kapalı bölge bir anlığına açılır. İki önlem:
@@ -60,6 +68,43 @@ def _iou(a: np.ndarray, b: np.ndarray) -> float:
     return float(inter / (np.logical_or(a, b).sum() + 1e-6))
 
 
+def _color_hist(img: np.ndarray) -> np.ndarray:
+    hsv = cv2.cvtColor(cv2.resize(img, (160, 90), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2HSV)
+    h = cv2.calcHist([hsv], [0, 1], None, [30, 16], [0, 180, 0, 256])
+    return cv2.normalize(h, h).flatten()
+
+
+def _false_cut(prev, img, smalls, chars) -> bool:
+    """Kesme dedektörü hızlı harekette yanılıyor (KNY S3E04 07:13 dövüşte her 2 karede bir 'kesme').
+    Kesme yok sayılır: renk dağılımı benzer VE bir karakter aynı yerde VE CCIP aynı kişi diyor.
+    Klipte ölçüldü: farklı karakterler arası gerçek kesmeler CCIP 0.23 (Tengen→yaşlı adam,
+    Tanjiro→Tengen), yanlış kesmeler çoğunlukla < 0.1."""
+    p_img, p_chars, p_smalls = prev
+    if not p_chars or not chars:
+        return False
+    if cv2.compareHist(_color_hist(p_img), _color_hist(img), cv2.HISTCMP_CORREL) < FALSE_CUT_HIST:
+        return False
+    best, pair = FALSE_CUT_IOU, None
+    for a, sa in enumerate(smalls):
+        for b, sb in enumerate(p_smalls):
+            v = _iou(sa, sb)
+            if v >= best:
+                best, pair = v, (a, b)
+    if pair is None:
+        return False
+    a, b = pair
+    fa = ccip_extract_feature(Analyzer.character_crop(None, img, chars[a]))
+    fb = ccip_extract_feature(Analyzer.character_crop(None, p_img, p_chars[b]))
+    return float(ccip_difference(fa, fb)) <= FALSE_CUT_CCIP
+
+
+def _box_iou(a, b) -> float:
+    x1, y1, x2, y2 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    i = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+    u = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - i
+    return i / u if u > 0 else 0.0
+
+
 def _log(msg: str) -> None:
     print(msg, file=sys.stderr, flush=True)
 
@@ -79,7 +124,7 @@ def _progress(label: str, done: int, total: int, t0: float, extra: str = "") -> 
 def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6):
     """Kare okuma + sahne kesimi + segmentasyonu ayrı iş parçacığında yürütür: ana döngü bir karenin
     karakterlerini etiketlerken (GPU) sıradaki kareler segmentlenir. Sonuç sırası ve içeriği seri
-    çalışmayla aynıdır. Yield: (img, new_shot, dup, chars, smalls)."""
+    çalışmayla aynıdır. Yield: (img, new_shot, dup, chars, smalls, weak)."""
     q: queue.Queue = queue.Queue(maxsize=depth)
     stop = threading.Event()
 
@@ -95,13 +140,13 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6):
                 prev_small = small
                 new_shot = diff > SHOT_CUT
                 if not new_shot and diff < DUP_EPS and have_unique:
-                    q.put((None, False, True, None, None))
+                    q.put((None, False, True, None, None, None))
                     continue
                 have_unique = True
-                chars = analyzer.segment(img)
+                chars, weak = analyzer.segment_ex(img)
                 smalls = [cv2.resize(c.mask.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST)
                           .astype(bool) for c in chars]
-                q.put((img, new_shot, False, chars, smalls))
+                q.put((img, new_shot, False, chars, smalls, weak))
         except BaseException as e:   # hata ana iş parçacığında yeniden fırlatılır
             q.put(e)
             return
@@ -148,8 +193,14 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
     next_tid, t0, idx = 0, time.time(), -1
     best_h: dict[int, float] = {}                  # iz → CCIP alınmış en büyük boy
 
-    for img, new_shot, dup, chars, smalls in _segment_stream(cap, analyzer, mw, mh):
+    last_seen: dict[int, tuple[int, list]] = {}   # iz → (son görüldüğü kare, kutusu)
+    n_weak = n_false_cut = 0
+    prev_unique = None                              # (görüntü, karakterler, küçük maskeler) son farklı kare
+    for img, new_shot, dup, chars, smalls, weak in _segment_stream(cap, analyzer, mw, mh):
         idx += 1
+        if new_shot and not dup and prev_unique is not None and _false_cut(prev_unique, img, smalls, chars):
+            new_shot = False          # hızlı hareket: kesme dedektörü yanıldı, takip sürsün
+            n_false_cut += 1
         if new_shot:
             if shots:
                 shots[-1][1] = idx - 1
@@ -180,7 +231,38 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
             used.add(best)
             tracks[best]["last"] = idx
             ids.append(best)
-        active = list(zip(ids, smalls)) + [(t, m) for t, m in active if t not in used]
+        # Kaybolan izi zayıf adayla sürdür (ByteTrack fikri): kuşakla parçalanan / örtülen karakteri
+        # model düşük skorla görmeye devam ediyor (KNY S3E04 07:13 Daki 0.05-0.12). Zayıf aday tek
+        # başına kabul edilmez; yalnız aynı sahnede az önce görülen izin maskesiyle örtüşürse.
+        weak_chars, weak_ids, weak_smalls = [], [], []
+        lost = [(t, m) for t, m in active if t not in used and idx - last_seen[t][0] <= WEAK_MAX_GAP]
+        if lost and weak is not None and len(weak.scores):
+            taken = np.zeros((mh, mw), bool)
+            for sm in smalls:
+                taken |= sm
+            for t, prev in lost:
+                cand = [j for j in range(len(weak.scores)) if _box_iou(weak.boxes[j], last_seen[t][1]) >= WEAK_BOX_IOU]
+                if not cand:
+                    continue
+                best, best_iou = None, TRACK_IOU
+                for j, m in zip(cand, weak.masks(cand)):
+                    sm = cv2.resize(m.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool) & ~taken
+                    v = _iou(sm, prev)
+                    if v > best_iou:
+                        best, best_iou = (j, m, sm), v
+                if best is None:
+                    continue
+                j, m, sm = best
+                taken |= sm
+                weak_chars.append(Character(box=weak.boxes[j].tolist(), score=float(weak.scores[j]), mask=m))
+                weak_ids.append(t)
+                weak_smalls.append(sm)
+                tracks[t]["last"] = idx
+                n_weak += 1
+        for t, ch in zip(ids + weak_ids, chars + weak_chars):
+            last_seen[t] = (idx, ch.box)
+        active = (list(zip(ids, smalls)) + list(zip(weak_ids, weak_smalls))
+                  + [(t, m) for t, m in active if t not in used and t not in weak_ids])
 
         new_track = any(tracks[t]["first"] == idx for t in ids)
         if new_shot or new_track or idx - last_classified >= sample_every:
@@ -202,16 +284,18 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
                 tracks[tid]["samples"].append(smp)
 
         entry = {"chars": [{"track": tid, "heads": [[round(v, 1) for v in hb] for hb in ch.heads]}
-                           for tid, ch in zip(ids, chars)]}
-        if chars:
+                           for tid, ch in zip(ids, chars)]
+                          + [{"track": tid, "heads": [], "weak": True} for tid in weak_ids]}
+        if chars or weak_chars:
             label = np.zeros((mh, mw), np.uint8)
-            for k, sm in enumerate(smalls):
+            for k, sm in enumerate(smalls + weak_smalls):
                 label[sm] = k + 1
             cv2.imwrite(str(work / "masks" / f"{idx:06d}.png"), label)
         frames.append(entry)
+        prev_unique = (img, chars, smalls)
 
         if idx % 25 == 0:
-            _progress("analiz", idx, total, t0, f"sahne {len(shots)}  karakter izi {len(tracks)}")
+            _progress("analiz", idx, total, t0, f"sahne {len(shots)}  karakter izi {len(tracks)}  zayıf {n_weak}  yanlış kesme {n_false_cut}")
 
     cap.release()
     analysis = {
@@ -660,6 +744,32 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
 
     cap = cv2.VideoCapture(src)
     masks = _Masks(work)
+    frames_ = analysis["frames"]
+
+    def heads_at(i):
+        if not 0 <= i < len(frames_):
+            return []
+        f = frames_[frames_[i]["dup"]] if "dup" in frames_[i] else frames_[i]
+        return [hb for c in f.get("chars", []) for hb in c["heads"]]
+
+    shot_of = np.zeros(len(frames_), int)
+    for n_, (a_, b_) in enumerate(analysis["shots"]):
+        shot_of[a_:b_ + 1] = n_
+
+    def frame_heads(i):
+        """Karedeki tüm kafalar + dedektörün kaçırdığı kafa: aynı sahnede hem önceki hem sonraki
+        ±HEAD_FILL karede aynı yerde (IoU ≥ 0.5) görülüp bu karede örtüşeni olmayan. İki yanda
+        da görülme şartı: hızlı harekette eski kafa kutusu bedenin üstüne düşüp orayı açmasın."""
+        hs = list(heads_at(i))
+        side = lambda rng: [hb for j in rng if 0 <= j < len(frames_) and shot_of[j] == shot_of[i]  # noqa: E731
+                            for hb in heads_at(j)]
+        before = side(range(i - HEAD_FILL, i))
+        after = side(range(i + 1, i + HEAD_FILL + 1))
+        for hb in before:
+            if any(_box_iou(hb, o) >= 0.5 for o in after) and all(_box_iou(hb, o) < 0.3 for o in hs):
+                hs.append(hb)
+        return hs
+
     t0, idx, written = time.time(), -1, 0
     while True:
         ok, img = cap.read()
@@ -670,10 +780,14 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             continue
         if idx in plan:
             region = np.zeros((h, w), bool)
-            for mode, cur, nb, heads in plan[idx]:
+            for mode, cur, nb, _ in plan[idx]:
                 m = _plan_mask(masks, mode, cur, nb)
                 m = cv2.resize(m.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
-                region |= body_mask(m, heads)
+                region |= body_mask(m, [])
+            # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
+            # izden ötekine atanıyor, öteki izin maskesi yüzü kapatıyordu (KNY S3E04 4:31 Daki)
+            for x1, y1, x2, y2 in frame_heads(idx):
+                region[int(max(y1, 0)):int(min(y2, h)), int(max(x1, 0)):int(min(x2, w))] = False
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
