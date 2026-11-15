@@ -211,6 +211,8 @@ class Level:
         "cleavage": 0.4, "no_bra": 0.6, "underwear": 0.45, "panties": 0.45, "leotard": 0.5,
         "torn_clothes": 0.6, "nipples": 0.5, "breast_focus": 0.6, "covered_nipples": 0.55,
         "sexually_suggestive": 0.6,
+        # Haikyuu S4E9: otobüsteki emniyet kemeri 0.44-0.47 (kıyafet kapalı)
+        "strap_between_breasts": 0.6,
     })
     # Erkekte üstsüzlük `nude`/`groin`'i düşük skorla tetikliyor (Sanji, Mahito, Veldora)
     male_overrides: dict = field(default_factory=lambda: {
@@ -264,6 +266,11 @@ def all_tags() -> set:
                   "male_focus", "no_humans"}
 
 
+# 'torn_clothes' ancak ten görünüyorsa: ağaç gölgesinin benekleri kıyafeti yırtık gösteriyor
+# (Haikyuu S4E9 Shimizu 0.92; ten etiketi yalnız 1/29 örnekte, MHA'da gerçek yırtıklarda 58/81)
+TORN_SKIN = ("cleavage", "midriff", "navel", "bare_shoulders", "bare_legs", "thighs", "bare_arms",
+             "collarbone", "underwear", "bra", "nipples", "stomach", "bare_back")
+TORN_SKIN_MIN = 0.35
 SYNTHETIC = {"kisa_etek", "kisa_havlu"}   # etiketleyicide yok, decide üretir
 
 

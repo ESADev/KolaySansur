@@ -453,6 +453,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
     # Karakter kararları
     flagged = {}
     frames_ = analysis["frames"]
+    track_long = _track_long(analysis)
     for tid, tr in analysis["tracks"].items():
         raw, genders, hits, hits_other, sample_genders = [], set(), 0, 0, []
         never_head = not any(c["heads"] for f in range(tr["first"], tr["last"] + 1) if "dup" not in frames_[f]
@@ -463,6 +464,11 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
                        if c["track"] == int(tid))
             per.append((character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head),
                         gender(smp["tags"])))
+        if track_long[tid] >= TRACK_LONG_SKIRT:
+            # Etek iz içinde kısalmaz: bir karede (ya da çekimin tam karesinde) net uzun görünüyorsa diğer
+            # karelerdeki 'kısa etek' / çorap etiketleyici gürültüsüdür (Haikyuu S4E9 Shimizu: aynı izde
+            # long_skirt 0 ile 0.83 arasında gidip geliyor; 3:40 uzun paltonun altındaki çorap)
+            per = [([x for x in r if x.split(":")[0] not in LEG_REASONS], g) for r, g in per]
         if sum(g == "male" for _, g in per) * 2 > len(per):
             # Çoğunluğu erkek iz: belirsiz örneklere uygulanan kadın kuralları (kolsuz, etek) sayılmaz
             # (Haikyuu S4E9: forma giyen erkek oyuncu 44 erkek / 5 kadın örnekle 'sleeveless' aldı,
@@ -498,6 +504,29 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> d
     return {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
 
 
+TRACK_LONG_SKIRT = 0.5   # izin herhangi bir örneğinde uzun etek/elbise bu skoru geçerse iz 'kisa_etek' almaz
+LEG_REASONS = {"kisa_etek", "pantyhose", "thighhighs"}   # uzun etek altında görünmez
+LONG_NEAR = 120          # sn: aynı karakterin uzun etekli izi bu kadar yakındaysa bacak sebepleri düşer
+
+
+def _long(tags: dict) -> float:
+    return max(tags.get("long_skirt", 0), tags.get("long_dress", 0))
+
+
+def _track_long(analysis: dict) -> dict[str, float]:
+    """İz → etek uzunluğu kanıtı: izin örnekleri ve çekiminin tam kare örnekleri (kişi kırpımı alttan
+    kesik olunca etek boyu yalnız tam karede görünür)."""
+    starts = [a for a, _ in analysis["shots"]]
+    shot_long = defaultdict(float)
+    for s in analysis["scene_samples"]:
+        shot_long[s["shot"]] = max(shot_long[s["shot"]], _long(s["tags"]))
+    out = {}
+    for tid, tr in analysis["tracks"].items():
+        own = max((_long(s["tags"]) for s in tr["samples"]), default=0)
+        out[tid] = max(own, shot_long[bisect_right(starts, tr["first"]) - 1])
+    return out
+
+
 IDENTITY_MIN_TRACKS = 2   # karakter en az bu kadar ayrı izde sansürlendiyse diğer izleri de karartılır
 # Küçük/bulanık kırpımın CCIP vektörü herkese benziyor (MHA klibi: 21-28 px kafalı uzak öğrenciler
 # Jirou/Mandalay ile eşleşti, fark 0.15-0.18 — doğru eşleşmelerle aynı aralık).
@@ -520,7 +549,9 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
                      for hb in c["heads"]]
             return heads and max(hb[3] - hb[1] for hb in heads) / H >= IDENTITY_MIN_HEAD
         cands = [s for s in tr["samples"] if "ccip" in s and s.get("h", 0) >= IDENTITY_MIN_H and head_ok(s)]
-        if cands:
+        # Tek renkli kırpım (fansub kartındaki gri siluetler): CCIP rengi kullanır, eşleşme güvenilmez
+        # (Haikyuu S4E9 0:00 kartı, renkli karakterlerin 53 izini işaretliyordu)
+        if cands and np.median([s["tags"].get("monochrome", 0) for s in tr["samples"]]) < 0.5:
             rep[tid] = max(cands, key=lambda s: s.get("h", 0))["ccip"]
             g = [gender(s["tags"]) for s in tr["samples"]]
             major[tid] = "female" if g.count("female") * 2 >= len(g) else "male"
@@ -535,6 +566,20 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
     def in_skip(t):
         tr = analysis["tracks"][t]
         return any(a <= tr["first"] and tr["last"] <= b for a, b in skips)
+    # Yalnız bacak sebebiyle işaretli iz, aynı karakter yakında net uzun etekle görülüyorsa yanlış alarm
+    # (Haikyuu S4E9 Shimizu: uzun etek kırpımı alttan kesik izlerde 'kısa etek' sanılıyordu)
+    fps, track_long = analysis["fps"], _track_long(analysis)
+    for i, tid in enumerate(tids):
+        v = flagged.get(tid)
+        if not v or v.get("fragment") or not all(r.split(":")[0] in LEG_REASONS for r in v["reasons"]):
+            continue
+        tr = analysis["tracks"][tid]
+        for j in np.flatnonzero(same[i]):
+            o = analysis["tracks"][tids[j]]
+            if (major[tids[j]] == major[tid] and track_long[tids[j]] >= TRACK_LONG_SKIRT
+                    and abs(o["first"] - tr["first"]) <= LONG_NEAR * fps):
+                del flagged[tid]
+                break
     is_flag = np.array([t in flagged and not in_skip(t) for t in tids])
     for i, tid in enumerate(tids):
         if is_flag[i]:

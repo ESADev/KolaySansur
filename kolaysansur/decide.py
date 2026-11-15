@@ -1,7 +1,7 @@
 """Ham analiz skorları + seviye → sansür kararı. Model çalıştırmaz, ucuzdur."""
 from __future__ import annotations
 
-from .rules import (ACTION_ORDER, CATEGORY_ACTION, CHILD_MIN, SCENE_CATEGORY, SHORT_TOWEL_LEGS, SKIRT_FOCUS,
+from .rules import (ACTION_ORDER, CATEGORY_ACTION, CHILD_MIN, SCENE_CATEGORY, SHORT_TOWEL_LEGS, SKIRT_FOCUS, TORN_SKIN, TORN_SKIN_MIN,
                     WOMAN_MIN, Level)
 
 
@@ -43,6 +43,8 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         long_ = max(tags.get("long_skirt", 0), tags.get("long_dress", 0), tags.get("pants", 0))
         if sk >= 0.5 and long_ < 0.3:
             tags["kisa_etek"] = sk
+    if max(tags.get(t, 0) for t in TORN_SKIN) < TORN_SKIN_MIN:
+        tags.pop("torn_clothes", None)
     if g == "male" and tags.get("topless_male", 0) < 0.3:
         # Giyinik erkekte havlu: alında ıslak havlu, boyunda havlu (MHA S3E02 Kota bayılmış, 0.80)
         tags.pop("towel", None)
