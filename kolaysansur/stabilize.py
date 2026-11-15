@@ -219,7 +219,7 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
 
 def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, quiet: bool = False) -> dict:
     """Yaymayı seviye + işaretli izler değişmediyse önbellekten okur."""
-    sig = hashlib.sha256(json.dumps(sorted((t, bool(v.get("fragment")), v["reasons"][0] if v.get("fragment") else "")
+    sig = hashlib.sha256(json.dumps(["kafa-v2"] + sorted((t, bool(v.get("fragment")), v["reasons"][0] if v.get("fragment") else "")
                                            for t, v in flagged.items())).encode()).hexdigest()[:16]
     cache = work / f"prop_{level}.pkl"
     shape = tuple(analysis["mask_size"][::-1])

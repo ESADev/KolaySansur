@@ -57,6 +57,11 @@ GROW_KEEP = 25        # ani büyümede komşu maskelerin bu kadar (küçük mask
 CLEAN_OPEN = 5        # küçük maskede bu boyutta açma: tek piksellik seyrek halkalar (üst üste binen iz sınırı) silinir
 CLEAN_MIN_AREA = 150  # bundan küçük kırıntı bileşenleri silinir (küçük maske pikseli)
 TEMPORAL_WIN = 2      # sınır yumuşatma: aynı sahnede ±bu kadar kare
+HOLD_MAX = 8          # çizim düzeyi doldurma: önceki/sonraki farklı çizim en fazla bu kadar kare ötede
+OSC_SAME = 0.9        # salınım: bu IoU ve üstü aynı şekil sayılır
+OSC_SWITCHES = 3      # iki şekil arasında en az bu kadar geçiş = salınım
+OSC_NEST = 0.95       # ...ve küçük şeklin en az bu kadarı büyüğün içinde
+OSC_HEAD_PAD = 0.5    # salınım birleşimi kafa kutusunun bu oranda genişletilmişine eklenmez
 TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapalı (kapatma yönlü oylama)
 BATH_LINK = 10.0    # sn
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
@@ -347,8 +352,37 @@ def _dedupe(reasons) -> list[str]:
     return [f"{k}:{v:.2f}" for k, v in sorted(best.items(), key=lambda x: -x[1])]
 
 
+BODY_FOCUS = ("breast_focus", "ass_focus", "hip_focus")
+BODY_FOCUS_MIN = 0.4
+BODY_FOCUS_HOF = 0.5   # head_out_of_frame
+
+
+def _drop_body_heads(analysis: dict) -> None:
+    """Vücut yakın planında kafa dedektörünün 'kafa' dediği kutuyu siler (yerinde, tekrar güvenli).
+    Haikyuu S4E9 18:34: göğüs yakın planında kutu tüm kareyi kapladı (1125x719); yüz koruması
+    göğsü açık bıraktı. İzin en yakın örneği kafa kadraj dışında + göğüs/kalça odaklı diyorsa o
+    karedeki kafa sahte sayılır. Gerçek yüz yakın planlarında (MHA S3E02 10:22) breast_focus 0."""
+    frames = analysis["frames"]
+    for tid, tr in analysis["tracks"].items():
+        smp = sorted(tr["samples"], key=lambda s: s["frame"])
+        if not any(s["tags"].get("head_out_of_frame", 0) >= BODY_FOCUS_HOF
+                   and max(s["tags"].get(t, 0) for t in BODY_FOCUS) >= BODY_FOCUS_MIN for s in smp):
+            continue
+        keys = [s["frame"] for s in smp]
+        for f in range(tr["first"], tr["last"] + 1):
+            j = bisect_right(keys, f)
+            near = min(smp[max(0, j - 1):j + 1], key=lambda s: abs(s["frame"] - f))["tags"]
+            if near.get("head_out_of_frame", 0) < BODY_FOCUS_HOF or max(near.get(t, 0) for t in BODY_FOCUS) < BODY_FOCUS_MIN:
+                continue
+            for c in frames[f].get("chars", []):
+                if c["track"] == int(tid):
+                    c["heads"] = []
+                    c["body_focus"] = True   # render'daki canlı kafa araması da yeniden bulmasın
+
+
 def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None) -> dict:
     """ccip: analiz klasöründeki ccip.npy (örnek["ccip"] indeksleri); varsa aynı karakter hatırlanır."""
+    _drop_body_heads(analysis)
     level = get_level(level_name)
     fps = analysis["fps"]
 
@@ -581,6 +615,14 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
                 del flagged[tid]
                 break
     is_flag = np.array([t in flagged and not in_skip(t) for t in tids])
+    # Hedefin etek boyu: kendisi ya da aynı karakterin LONG_NEAR içindeki izleri. Belden yukarı çekimde
+    # etek görünmez, aynı sahnede birkaç saniye önce uzun etekle görülmüştür (Haikyuu S4E9 4:17-6:07 Shimizu)
+    near_long = {}
+    for i, tid in enumerate(tids):
+        f0 = analysis["tracks"][tid]["first"]
+        near_long[tid] = max([track_long[tid]] + [track_long[tids[j]] for j in np.flatnonzero(same[i])
+                              if major[tids[j]] == major[tid]
+                              and abs(analysis["tracks"][tids[j]]["first"] - f0) <= LONG_NEAR * fps])
     for i, tid in enumerate(tids):
         if is_flag[i]:
             continue
@@ -590,12 +632,55 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
         # (Haikyuu S4E9 0:00 fansub kartındaki siluetler, montlu Saeko'yu bölüm boyu karartıyordu)
         firsts = sorted(analysis["tracks"][t]["first"] for t in matches)
         spread = firsts[-1] - firsts[0] >= IDENTITY_SPREAD * analysis["fps"] if firsts else False
-        if len(matches) >= IDENTITY_MIN_TRACKS and spread:
-            tr = analysis["tracks"][tid]
-            src = flagged[matches[0]]
-            flagged[tid] = {"reasons": [f"ayni_karakter:{','.join(matches[:3])}"] + src["reasons"][:2],
-                            "gender": src["gender"], "first": tr["first"], "last": tr["last"],
-                            "propagated": True}
+        if len(matches) < IDENTITY_MIN_TRACKS or not spread:
+            continue
+        # Kıyafet sebebi, hedef izin kendi kıyafeti onu yalanlıyorsa taşınmaz: yayma vücudu görünmeyen
+        # yakın planlar içindir, görünen uzun kol/etek doğrudan gözlemdir. Her kaynak ayrı tartılır
+        # (CCIP farklı kişileri karıştırınca sebepleri birleştirmek başkasının göğsünü taşır). Haikyuu
+        # S4E9: montlu, uzun etekli Shimizu kolsuz Niiyama oyuncularıyla eşleşip karartılıyordu.
+        tr = analysis["tracks"][tid]
+        support = {m: r for m in matches if (r := _uncontradicted(tr, near_long[tid], flagged[m]["reasons"]))}
+        firsts = sorted(analysis["tracks"][t]["first"] for t in support)
+        if len(support) < IDENTITY_MIN_TRACKS or firsts[-1] - firsts[0] < IDENTITY_SPREAD * analysis["fps"]:
+            continue
+        src_id = next(iter(support))
+        flagged[tid] = {"reasons": [f"ayni_karakter:{','.join(list(support)[:3])}"] + support[src_id][:2],
+                        "gender": flagged[src_id]["gender"], "first": tr["first"], "last": tr["last"],
+                        "propagated": True}
+
+
+UPPER_REASONS = {"sleeveless", "bare_shoulders", "bare_arms", "clothing_cutout", "bodysuit", "strapless",
+                 "off_shoulder", "tank_top", "crop_top", "midriff", "navel"}
+UPPER_COVER = ("long_sleeves", "jacket", "coat", "sweater", "cardigan", "blazer", "track_jacket")
+LEG_COVER = ("pants", "track_suit")
+LEG_HIDDEN = {"short_shorts", "panties", "bare_legs", "thighs", "pantyshot"}   # uzun etek/pantolon altında görünmez
+COVER_MIN = 0.5
+TORSO_SHOT = ("upper_body", "cowboy_shot", "full_body")
+SIZE_REASONS = {"large_breasts", "huge_breasts"}
+SIZE_ABSENT = 0.2
+
+
+def _uncontradicted(tr: dict, long_: float, reasons: list[str]) -> list[str]:
+    """Kaynak sebeplerinden hedef izin kendi örneklerinin yalanlamadıkları (en yüksek skorlu önce, tekil)."""
+    top = lambda keys: max((s["tags"].get(k, 0) for s in tr["samples"] for k in keys), default=0)
+    upper_cov = top(UPPER_COVER) >= COVER_MIN
+    leg_cov = long_ >= TRACK_LONG_SKIRT or top(LEG_COVER) >= COVER_MIN
+    # Göğüs ölçüsü kıyafetle değişmez ama görünürlüğü değişir: hedefin kendi üst gövdesi görünüyor ve
+    # etiketleyici orada iri göğüs görmüyorsa taşınmaz (Haikyuu S4E9 10:23 eşofmanlı Shimizu, CCIP'te
+    # iri göğüslü Niiyama oyuncusuyla eşleşmişti)
+    torso = top(TORSO_SHOT) >= COVER_MIN
+    best: dict[str, str] = {}
+    for r in reasons:
+        name = r.rsplit(":", 1)[0]
+        if name in ("ayni_karakter", "parca", "oran"):
+            continue
+        if (upper_cov and name in UPPER_REASONS) or (leg_cov and name in LEG_REASONS | LEG_HIDDEN):
+            continue
+        if torso and name in SIZE_REASONS and top((name,)) < SIZE_ABSENT:
+            continue
+        if name not in best or float(r.rsplit(":", 1)[1]) > float(best[name].rsplit(":", 1)[1]):
+            best[name] = r
+    return sorted(best.values(), key=lambda r: -float(r.rsplit(":", 1)[1]))
 
 
 def to_guvenli_izle(decision: dict) -> list[dict]:
@@ -791,7 +876,10 @@ class _Regions:
         for n, (a, b) in enumerate(analysis["shots"]):
             self.shot[a:b + 1] = n
         self.temporal = temporal
+        self.shots = analysis["shots"]
+        self.size = (analysis["width"], analysis["height"])
         self._raw = {}
+        self._osc = {}
 
     def raw(self, i):
         if i not in self._raw:
@@ -815,7 +903,97 @@ class _Regions:
         if len(win) < TEMPORAL_MIN:
             return self.raw(i)
         votes = sum(self.raw(j).astype(np.uint8) for j in win)
-        return _clean(votes >= TEMPORAL_MIN)   # oylama kenarda yeni seyrek pikseller bırakabiliyor
+        out = votes >= TEMPORAL_MIN
+        # Çizim düzeyi boşluk doldurma: animede bir çizim 2-6 kare sürer, ±TEMPORAL_WIN aynı çizimin
+        # içinde kalır. Önceki ve sonraki FARKLI çizimde kapalı olan piksel burada da kapalı: A-B-A
+        # dönüşümünde segmenter B'de bir parçayı yanındaki işaretsiz karaktere verince karartma yarım
+        # saniyede bir gidip geliyordu (MHA S3E02 3:56, Deku el sallarken Uraraka ve arkadaki kişi)
+        prev, nxt = self._other_drawing(i, -1), self._other_drawing(i, 1)
+        if prev is not None and nxt is not None:
+            out |= self.raw(prev) & self.raw(nxt)
+        # Salınım: çekimde karartma aynı iki (ya da daha çok) şekil arasında tekrar tekrar gidip
+        # geliyorsa (segmenter A çiziminde bir parçayı bu karaktere, B çiziminde yanındakine veriyor;
+        # döngüsel el sallama) o şekillerin birleşimi karartılır (kullanıcı, 2026-11-15: "aynı kişi bi
+        # üçgen bi kare sansür olup duruyorsa orda bi sıkıntı vardır"; MHA S3E02 3:56 Uraraka)
+        src = self.frames[i].get("dup", i)
+        extra = self._oscillation(self.shot[i]).get(src)
+        if extra is not None:
+            # Birleşim yüz çevresine leke taşımasın: segmenter saç kenarında kafa kutusunun dışına
+            # kırpıntı bırakıyor, birleşim onu kalıcı yapıyordu (Haikyuu S4E9 17:27 Kanoka)
+            extra = extra & ~self.raw(i)
+            sx, sy = self.shape[1] / self.size[0], self.shape[0] / self.size[1]
+            for c in self.frames[src].get("chars", []):
+                for x1, y1, x2, y2 in c["heads"]:
+                    pw, ph = (x2 - x1) * OSC_HEAD_PAD, (y2 - y1) * OSC_HEAD_PAD
+                    extra[max(0, int((y1 - ph) * sy)):int((y2 + ph) * sy) + 1,
+                          max(0, int((x1 - pw) * sx)):int((x2 + pw) * sx) + 1] = False
+            out |= extra
+        return _clean(out)   # oylama kenarda yeni seyrek pikseller bırakabiliyor
+
+    def _oscillation(self, sh):
+        """Çekim → {çizim kaynağı: eklenecek birleşim maskesi} (salınan şekil grupları için)."""
+        if sh in self._osc:
+            return self._osc[sh]
+        if len(self._osc) > 4:
+            self._osc.clear()
+        a, b = self.shots[sh]
+        srcs = [i for i in range(a, b + 1) if "dup" not in self.frames[i]]
+        protos, labels = [], []
+        for i in srcs:
+            r = self.raw(i)[::4, ::4]
+            k = -1
+            if r.any():   # yalnız son birkaç şekle bakılır: salınım yereldir, uzun çekimde O(n²) olmasın
+                k = next((n for n in range(len(protos) - 1, max(-1, len(protos) - 7), -1)
+                          if _iou(r, protos[n]) >= OSC_SAME), None)
+                if k is None:
+                    protos.append(r)
+                    k = len(protos) - 1
+            labels.append(k)
+        seq = [x for n, x in enumerate(labels) if n == 0 or x != labels[n - 1]]
+        switches = defaultdict(int)
+        for x, y in zip(seq, seq[1:]):
+            if x >= 0 and y >= 0:
+                switches[frozenset((x, y))] += 1
+        parent = {}
+        def root(x):
+            while parent.get(x, x) != x:
+                x = parent[x]
+            return x
+        # Yalnız iç içe şekiller: küçüğü büyüğün içinde (segmenter bir parçayı bazen veriyor bazen
+        # vermiyor). Konuşma/baş sallama gibi gerçek döngüsel harekette her şeklin kendine ait kısmı
+        # olur; birleşim karakterin öbür konumunu da karartıp saç/yüz kenarına leke bırakıyordu
+        # (Haikyuu S4E9 17:27 Kanoka)
+        def nested(x, y):
+            p, q = protos[x], protos[y]
+            small = min(p.sum(), q.sum())
+            return small > 0 and (p & q).sum() / small >= OSC_NEST
+        osc = {pr for pr, n in switches.items() if n >= OSC_SWITCHES and nested(*tuple(pr))}
+        for pr in osc:
+            x, y = tuple(pr)
+            parent[root(x)] = root(y)
+        members_of = {z for pr in osc for z in pr}
+        out = {}
+        groups = defaultdict(list)
+        for i, k in zip(srcs, labels):
+            if k in members_of:
+                groups[root(k)].append(i)
+        for members in groups.values():
+            u = np.zeros(self.shape, bool)
+            for i in members:
+                u |= self.raw(i)
+            for i in members:
+                out[i] = u
+        self._osc[sh] = out
+        return out
+
+    def _other_drawing(self, i, step):
+        src = self.frames[i].get("dup", i)
+        for j in range(i + step, i + step * (HOLD_MAX + 1), step):
+            if not 0 <= j < len(self.frames) or self.shot[j] != self.shot[i]:
+                return None
+            if self.frames[j].get("dup", j) != src:
+                return j
+        return None
 
 
 def _has_audio(src: str) -> bool:
@@ -921,7 +1099,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         yalnız zayıf izi olup hiç kafası olmayan karelerde kafa dedektörü render sırasında çalışır."""
         src_ = frames_[i].get("dup", i)
         chars_ = frames_[src_].get("chars", [])
-        if not any(c.get("weak") for c in chars_) or any(c["heads"] for c in chars_):
+        if (not any(c.get("weak") for c in chars_) or any(c["heads"] for c in chars_)
+                or any(c.get("body_focus") for c in chars_)):
             return []
         if src_ not in live_cache:
             from imgutils.detect.head import detect_heads
