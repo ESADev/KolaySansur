@@ -32,6 +32,7 @@ def main() -> None:
     r.add_argument("work")
     r.add_argument("-l", "--level", choices=CHOICES, default="orta")
     r.add_argument("-o", "--out", required=True)
+    r.add_argument("--only", help="Yalnız bu kare aralıkları: 7428-7521,14435-14502 (odak render)")
     r.add_argument("--yaymasiz", action="store_true", help="Maske yaymayı (Cutie, GPU) kapat: daha hızlı, daha çok titreme")
 
     i = sub.add_parser("image", help="Tek görseli analiz et ve sansürle")
@@ -50,7 +51,8 @@ def main() -> None:
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video
         ensure_ffmpeg()
-        render_video(args.work, args.level, args.out, propagate=not args.yaymasiz)
+        only = [tuple(map(int, x.split("-"))) for x in args.only.split(",")] if args.only else None
+        render_video(args.work, args.level, args.out, propagate=not args.yaymasiz, only=only)
 
     elif args.cmd == "image":
         import cv2

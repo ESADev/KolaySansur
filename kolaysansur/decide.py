@@ -5,6 +5,10 @@ from .rules import (ACTION_ORDER, CATEGORY_ACTION, CHILD_MIN, SCENE_CATEGORY, SH
                     WOMAN_MIN, Level)
 
 
+UNIFORM_TAGS = ("school_uniform", "necktie")
+UNIFORM_MIN = 0.7
+
+
 def gender(tags: dict[str, float]) -> str:
     """'male' yalnızca erkek sinyali net baskınsa; belirsizse kadın kuralları (daha katı)."""
     girl = max(tags.get("1girl", 0), tags.get("multiple_girls", 0), tags.get("otoko_no_ko", 0))
@@ -45,6 +49,10 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
             tags["kisa_etek"] = sk
     if max(tags.get(t, 0) for t in TORN_SKIN) < TORN_SKIN_MIN:
         tags.pop("torn_clothes", None)
+    if max(tags.get(t, 0) for t in UNIFORM_TAGS) >= UNIFORM_MIN:
+        # Gömlek + kravatlı üniformada 'bodysuit' yanlış (MHA S3E02 5:10 otobüs, Yaoyorozu 0.55);
+        # kahraman kostümünde kravat/okul üniforması çıkmıyor
+        tags.pop("bodysuit", None)
     if g == "male" and tags.get("topless_male", 0) < 0.3:
         # Giyinik erkekte havlu: alında ıslak havlu, boyunda havlu (MHA S3E02 Kota bayılmış, 0.80)
         tags.pop("towel", None)

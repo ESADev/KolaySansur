@@ -26,11 +26,13 @@ import cv2
 import numpy as np
 
 CHUNK = 60          # uzun sahnede her bu kadar tespitli karede bir başlangıç (çapa) karesi
-SPAN_PAD = 8        # grubun ilk/son tespitinden bu kadar kare öteye de yay
+SPAN_PAD = 24       # grubun ilk/son tespitinden bu kadar benzersiz kare öteye de yay (8 iken Haikyuu S4E9
+                    # 16:55 kızın son ~1 sn'si dedektörsüz kalıp açılıyordu)
 MATCH_IOU = 0.5
 PROP_CONF = 0.8     # Cutie: sağlam izde 0.94+, kayıpta < 0.6
 AREA_MAX = 1.3
 HEAD_PAD = 0.3
+OTHER_SAME = 0.5   # p, işaretsiz izin maskesinin en az bu kadarını kaplıyorsa aynı kişidir
 CLIP_PX = 30        # küçük maske (960x540) pikseli
 
 
@@ -103,7 +105,7 @@ def anchors(det: dict) -> list[int]:
     return picks or [ks[int(np.argmax(area))]]
 
 
-def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False) -> dict:
+def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False, shots_keep=None) -> dict:
     """(sahne, grup) → (Packed{kare: yayılan maske küçük bool}, {kare: güven}). Video bir kez sırayla okunur."""
     from .prop_cutie import CutiePropagator
     frames, shots = analysis["frames"], analysis["shots"]
@@ -111,6 +113,8 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
     gps = groups_per_shot(analysis, flagged, masks)
     jobs = []  # (span, key)
     for (shot, g), det in gps.items():
+        if shots_keep is not None and shot not in shots_keep:
+            continue
         a, b = shots[shot]
         uniq = [i for i in range(a, b + 1) if "dup" not in frames[i]]
         lo, hi = uniq.index(min(det)), uniq.index(max(det))
@@ -119,6 +123,9 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
     P = CutiePropagator()
     cap = cv2.VideoCapture(video)
     buf, pos = {}, -1   # kare → görüntü (yalnız henüz işlenmemiş işlerin ihtiyacı)
+    if jobs and jobs[0][0][0] > 0:
+        pos = jobs[0][0][0] - 1
+        cap.set(cv2.CAP_PROP_POS_FRAMES, pos + 1)
     res, t0, done = {}, time.time(), 0
     for n, (span, key) in enumerate(jobs):
         while pos < span[-1]:
@@ -126,6 +133,11 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
             if not ok:
                 break
             pos += 1
+            if pos < span[0]:
+                # İşler başlangıca göre sıralı: bu kareye artık hiçbir iş ihtiyaç duymaz. Saklanırsa odak
+                # render'da (ilk iş bölümün ortasında) bölüm başından itibaren ~20 bin kare birikip bellek
+                # taşıyordu (2026-11-16: 9 GB + 21 GB swap, oomd tüm oturumu öldürdü)
+                continue
             # Cutie zaten kısa kenarı 480'e indiriyor; tam çözünürlük tutmak uzun sahnede GB'larca bellek
             h, w = img.shape[:2]
             buf[pos] = cv2.resize(img, (round(w * 480 / h), 480), interpolation=cv2.INTER_AREA) if h > 480 else img
@@ -192,11 +204,21 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
                     continue
                 # Dedektör bu karede kişiyi işaretsiz başka bir iz olarak bulmuşsa karar ona aittir;
                 # yayma onu (kafasıyla birlikte) karartmasın (KNY klip 8-24: arkası dönük kadın)
-                other = [k + 1 for k, c in enumerate(frames[i].get("chars", [])) if str(c["track"]) not in flagged]
-                if other:
-                    om = np.isin(masks(i), other)
-                    if (p & om).sum() > 0.5 * p.sum():
+                # Öteki iz kişinin kendisi olmalı, birkaç kişinin birleşmiş maskesi değil: p o izin
+                # anlamlı bir kısmını kaplamıyorsa segmenter kişiyi başkasıyla birleştirmiştir (Haikyuu
+                # S4E9 16:55: kız Nishinoya'nın kare boyu maskesine katılınca sansür gidip geliyordu)
+                lab = masks(i) if frames[i].get("chars") else None
+                same = False
+                for k, c in enumerate(frames[i].get("chars", [])):
+                    if str(c["track"]) in flagged:
                         continue
+                    om = lab == k + 1
+                    ov = (p & om).sum()
+                    if ov > 0.5 * p.sum() and ov >= OTHER_SAME * om.sum():
+                        same = True
+                        break
+                if same:
+                    continue
                 # Kafa: en yakın KAFALI tespit karesindeki kafa, grubun kutusuna göre göreli konumuyla bu
                 # karedeki yayılan maskenin kutusuna taşınır (kamera yaklaşıp uzaklaşınca mutlak kutu
                 # yanlış yere düşüyordu; KNY klip 6-24: arkası dönük kadının kafası kararıyordu)
@@ -217,9 +239,11 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
     return fused
 
 
-def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, quiet: bool = False) -> dict:
-    """Yaymayı seviye + işaretli izler değişmediyse önbellekten okur."""
-    sig = hashlib.sha256(json.dumps(["kafa-v2"] + sorted((t, bool(v.get("fragment")), v["reasons"][0] if v.get("fragment") else "")
+def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, quiet: bool = False,
+                shots_keep=None) -> dict:
+    """Yaymayı seviye + işaretli izler değişmediyse önbellekten okur. shots_keep verilirse (odak render)
+    yalnız o sahneler yayılır; tam önbellek varsa ondan okunur, yoksa önbellek yazılmaz."""
+    sig = hashlib.sha256(json.dumps(["kafa-v2", SPAN_PAD] + sorted((t, bool(v.get("fragment")), v["reasons"][0] if v.get("fragment") else "")
                                            for t, v in flagged.items())).encode()).hexdigest()[:16]
     cache = work / f"prop_{level}.pkl"
     shape = tuple(analysis["mask_size"][::-1])
@@ -232,7 +256,9 @@ def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, qu
                 dict.update(pm, {i: m for i, (m, _) in v.items()})
                 prop[k] = (pm, {i: c for i, (_, c) in v.items()})
             return fill_masks(analysis, flagged, masks, prop)
-    prop = propagate(analysis, flagged, masks, analysis["source"], quiet)
+    prop = propagate(analysis, flagged, masks, analysis["source"], quiet, shots_keep)
+    if shots_keep is not None:
+        return fill_masks(analysis, flagged, masks, prop)
     packed = {k: {i: (dict.__getitem__(pm, i), c) for i, c in confs.items()} for k, (pm, confs) in prop.items()}
     cache.write_bytes(pickle.dumps({"sig": sig, "prop": packed}))
     return fill_masks(analysis, flagged, masks, prop)

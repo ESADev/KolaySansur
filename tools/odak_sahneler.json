@@ -1,0 +1,14 @@
+[
+ {"work": "out/mha/e0302", "frames": [5658], "label": "MHA 3:56 Uraraka/Deku titreme"},
+ {"work": "out/mha/e0302", "frames": [6075, 6164], "label": "MHA 4:13 Mina arka plan sizmasi"},
+ {"work": "out/mha/e0302", "frames": [7435], "label": "MHA 5:05 otobus ortasi"},
+ {"work": "out/mha/e0302", "frames": [8380, 8399], "label": "MHA 5:50 kedi kostumlu kadin kafa kutusu"},
+ {"work": "out/mha/e0302", "range": [8900, 8990], "label": "MHA 6:06 yuz+kol yakin plan"},
+ {"work": "out/mha/e0302", "frames": [14460], "label": "MHA 10:02 orman Deku kafasi / Momo bacagi"},
+ {"work": "out/mha/e0302", "frames": [19342], "label": "MHA 13:13 dovus"},
+ {"work": "out/mha/e0302", "frames": [21300], "label": "MHA 14:46 yemek"},
+ {"work": "out/haikyu/s4e09", "frames": [6953], "label": "Haikyuu 4:50 Shimizu"},
+ {"work": "out/haikyu/s4e09", "frames": [26632, 26718], "label": "Haikyuu 16:55 kiz gidip geliyor + gogus yakin plani"},
+ {"work": "out/haikyu/s4e09", "frames": [27399], "label": "Haikyuu 17:27 Kanoka"},
+ {"work": "out/test/odak", "all": true, "label": "KNY odak klibi"}
+]

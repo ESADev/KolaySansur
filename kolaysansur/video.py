@@ -651,13 +651,20 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
 
 UPPER_REASONS = {"sleeveless", "bare_shoulders", "bare_arms", "clothing_cutout", "bodysuit", "strapless",
                  "off_shoulder", "tank_top", "crop_top", "midriff", "navel"}
-UPPER_COVER = ("long_sleeves", "jacket", "coat", "sweater", "cardigan", "blazer", "track_jacket")
+# Gömlek + kravatlı okul üniforması da üst gövdeyi örter (MHA S3E02 5:10 otobüs: üniformalı kızlara
+# eşofmanlı sahneden 'bodysuit', başka kızdan 'sleeveless' taşınıyordu)
+UPPER_COVER = ("long_sleeves", "jacket", "coat", "sweater", "cardigan", "blazer", "track_jacket",
+               "school_uniform", "necktie", "collared_shirt")
 LEG_COVER = ("pants", "track_suit")
 LEG_HIDDEN = {"short_shorts", "panties", "bare_legs", "thighs", "pantyshot"}   # uzun etek/pantolon altında görünmez
 COVER_MIN = 0.5
 TORSO_SHOT = ("upper_body", "cowboy_shot", "full_body")
 SIZE_REASONS = {"large_breasts", "huge_breasts"}
 SIZE_ABSENT = 0.2
+LEGS_SEEN = ("skirt", "pleated_skirt", "miniskirt", "legs", "thighs", "bare_legs", "full_body", "cowboy_shot",
+             "lower_body", "pantyhose", "thighhighs", "kneehighs", "socks", "feet", "shoes", "zettai_ryouiki")
+TORSO_SEEN = ("upper_body", "cowboy_shot", "full_body", "breasts", "large_breasts", "cleavage", "collarbone")
+SEEN_MIN = 0.35
 
 
 def _uncontradicted(tr: dict, long_: float, reasons: list[str]) -> list[str]:
@@ -669,6 +676,11 @@ def _uncontradicted(tr: dict, long_: float, reasons: list[str]) -> list[str]:
     # etiketleyici orada iri göğüs görmüyorsa taşınmaz (Haikyuu S4E9 10:23 eşofmanlı Shimizu, CCIP'te
     # iri göğüslü Niiyama oyuncusuyla eşleşmişti)
     torso = top(TORSO_SHOT) >= COVER_MIN
+    # Görünmeyen yer karartılmaz: yayılan bacak/göğüs sebebi ancak hedefte o bölgenin göründüğüne dair
+    # pozitif kanıt varsa taşınır (kullanıcı, 2026-11-16: "sadece yüzü gözüküyorsa sansürlemeyiz";
+    # MHA S3E02 5:10 otobüste oturan kızlar, 6:13 yüz+kol yakın planı tüm kareyi karartıyordu)
+    legs_seen = top(LEGS_SEEN) >= SEEN_MIN
+    torso_seen = top(TORSO_SEEN) >= SEEN_MIN
     best: dict[str, str] = {}
     for r in reasons:
         name = r.rsplit(":", 1)[0]
@@ -677,6 +689,8 @@ def _uncontradicted(tr: dict, long_: float, reasons: list[str]) -> list[str]:
         if (upper_cov and name in UPPER_REASONS) or (leg_cov and name in LEG_REASONS | LEG_HIDDEN):
             continue
         if torso and name in SIZE_REASONS and top((name,)) < SIZE_ABSENT:
+            continue
+        if (name in LEG_REASONS | LEG_HIDDEN and not legs_seen) or (name in SIZE_REASONS and not torso_seen):
             continue
         if name not in best or float(r.rsplit(":", 1)[1]) > float(best[name].rsplit(":", 1)[1]):
             best[name] = r
@@ -697,6 +711,9 @@ def to_guvenli_izle(decision: dict) -> list[dict]:
 
 
 # ============================================================================ render
+OWN_HEAD_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+
+
 class _Masks:
     """Küçük etiket haritaları, önbellekli."""
     def __init__(self, work: Path):
@@ -1003,7 +1020,9 @@ def _has_audio(src: str) -> bool:
 
 
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
-                 propagate: bool = True, temporal: bool = True) -> dict:
+                 propagate: bool = True, temporal: bool = True, only: list | None = None) -> dict:
+    """only: [(ilk kare, son kare), ...] verilirse yalnız bu aralıklar yazılır (odak render; kararlar yine
+    tüm bölümün analizinden çıkar, kimlik yayması gibi bölüm bağlamı korunur)."""
     work, out = Path(work), Path(out)
     analysis = json.loads((work / "analysis.json").read_text())
     ccip_path = work / "ccip.npy"
@@ -1020,13 +1039,21 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         a = max(0, int(s["start"] * fps))
         b = min(len(skip), int(np.ceil(s["end"] * fps)))
         (skip if s["action"] == "skip" else blur)[a:b] = True
+    shots_keep = None
+    if only:
+        keep = np.zeros_like(skip)
+        for a_, b_ in only:
+            keep[a_:b_ + 1] = True
+        skip |= ~keep
+        shots_keep = {n_ for n_, (a_, b_) in enumerate(analysis["shots"]) if keep[a_:b_ + 1].any()}
     _absorb_fragments(analysis, decision["flagged_tracks"], work)
+    flagged = decision["flagged_tracks"]
     (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
     plan = _frame_plan(analysis, decision["flagged_tracks"], work)
     fill = {}
     if propagate:  # maske yayma ile doldurma (kolaysansur/stabilize.py)
         from .stabilize import cached_fill
-        fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet)
+        fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet, shots_keep)
 
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):
@@ -1072,7 +1099,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         if not 0 <= i < len(frames_):
             return []
         f = frames_[frames_[i]["dup"]] if "dup" in frames_[i] else frames_[i]
-        return [hb for c in f.get("chars", []) for hb in c["heads"]]
+        return [(hb, str(c["track"])) for c in f.get("chars", []) for hb in c["heads"]]
 
     shot_of = np.zeros(len(frames_), int)
     for n_, (a_, b_) in enumerate(analysis["shots"]):
@@ -1087,9 +1114,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                             for hb in heads_at(j)]
         before = side(range(i - HEAD_FILL, i))
         after = side(range(i + 1, i + HEAD_FILL + 1))
-        for hb in before:
-            if any(_box_iou(hb, o) >= 0.5 for o in after) and all(_box_iou(hb, o) < 0.3 for o in hs):
-                hs.append(hb)
+        for hb, t in before:
+            if any(_box_iou(hb, o) >= 0.5 for o, _ in after) and all(_box_iou(hb, o) < 0.3 for o, _ in hs):
+                hs.append((hb, t))
         return hs
 
     live_cache = {}
@@ -1113,7 +1140,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
 
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
     t0, idx, written = time.time(), -1, 0
-    while True:
+    last = len(skip)
+    if only:
+        idx = min(a_ for a_, _ in only) - 1
+        last = max(b_ for _, b_ in only)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, idx + 1)
+    while idx < last:
         ok, img = cap.read()
         if not ok:
             break
@@ -1125,8 +1157,22 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
             # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
             # izden ötekine atanıyor, öteki izin maskesi yüzü kapatıyordu (KNY S3E04 4:31 Daki)
-            for x1, y1, x2, y2 in frame_heads(idx) + live_heads(idx, img):
-                region[int(max(y1, 0)):int(min(y2, h)), int(max(x1, 0)):int(min(x2, w))] = False
+            src_i = frames_[idx].get("dup", idx)
+            labels = None
+            for (x1, y1, x2, y2), t in frame_heads(idx) + [(hb, None) for hb in live_heads(idx, img)]:
+                ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
+                if t is None or t in flagged:
+                    region[ys, xs] = False
+                    continue
+                # İşaretsiz karakterin kafa kutusu yalnız kendi piksellerini açar: kutu işaretli birinin
+                # bedenine taşınca orayı açıyordu (MHA S3E02 10:02 orman: Deku'nun kafası Momo'nun bacağını)
+                ks = [k + 1 for k, c in enumerate(frames_[src_i].get("chars", [])) if str(c["track"]) == t]
+                if not ks:
+                    continue
+                if labels is None:
+                    labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+                own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
+                region[ys, xs] &= ~own
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
