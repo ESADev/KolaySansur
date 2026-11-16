@@ -10,5 +10,8 @@
  {"work": "out/haikyu/s4e09", "frames": [6953], "label": "Haikyuu 4:50 Shimizu"},
  {"work": "out/haikyu/s4e09", "frames": [26632, 26718], "label": "Haikyuu 16:55 kiz gidip geliyor + gogus yakin plani"},
  {"work": "out/haikyu/s4e09", "frames": [27399], "label": "Haikyuu 17:27 Kanoka"},
- {"work": "out/test/odak", "all": true, "label": "KNY odak klibi"}
+ {"work": "out/kny/s3e04_clip", "range": [0, 191], "label": "KNY klip 0:00 arkasi donuk kadin"},
+ {"work": "out/kny/s3e04_clip", "range": [6282, 6569], "label": "KNY klip 4:22 Tanjiro Daki'yi ilk goruyor"},
+ {"work": "out/kny/s3e04_clip", "range": [7300, 7408], "label": "KNY klip 5:04 Daki"},
+ {"work": "out/kny/s3e04_clip", "range": [10310, 10549], "label": "KNY klip 7:10 Daki"}
 ]
