@@ -1020,7 +1020,8 @@ def _has_audio(src: str) -> bool:
 
 
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
-                 propagate: bool = True, temporal: bool = True, only: list | None = None) -> dict:
+                 propagate: bool = True, temporal: bool = True, only: list | None = None,
+                 hardsub: str = "auto") -> dict:
     """only: [(ilk kare, son kare), ...] verilirse yalnız bu aralıklar yazılır (odak render; kararlar yine
     tüm bölümün analizinden çıkar, kimlik yayması gibi bölüm bağlamı korunur)."""
     work, out = Path(work), Path(out)
@@ -1139,6 +1140,15 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         return live_cache[src_]
 
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
+    # Gömlü altyazı karartmanın üstüne geri çizilir (kolaysansur/subs.py). auto: başta örnek karelerle
+    # aranır, yoksa katman hiç çalışmaz.
+    guard = None
+    if hardsub != "off":
+        from .subs import HardsubGuard, scan
+        if hardsub == "on" or scan(src, analysis["frames_total"]):
+            guard = HardsubGuard()
+        if not quiet:
+            print(f"  gömülü altyazı koruması: {'açık' if guard else 'kapalı (altyazı bulunamadı)'}", file=sys.stderr)
     t0, idx, written = time.time(), -1, 0
     last = len(skip)
     if only:
@@ -1152,6 +1162,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         idx += 1
         if idx >= len(skip) or skip[idx]:
             continue
+        subm = guard.mask(img) if guard is not None else None
+        orig = img
         small = regions.at(idx)
         if small.any():
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
@@ -1176,6 +1188,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
+        if subm is not None and img is not orig and subm.any():
+            img[subm] = orig[subm]
         proc.stdin.write(img.tobytes())
         written += 1
         if idx % 50 == 0:
@@ -1186,6 +1200,11 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     proc.stdin.close()
     if proc.wait() != 0:
         raise RuntimeError("ffmpeg hata verdi")
+    # Ayrı altyazı (softsub/yan dosya) varsa zamanı kaydırılıp ayrı katman olarak eklenir
+    from .softsub import mux
+    n_subs = mux(src, out, skip_spans)
+    if n_subs and not quiet:
+        print(f"  {n_subs} altyazı katmanı eklendi", file=sys.stderr)
 
     summary = {
         "level": level_name, "output": str(out), "frames_in": len(skip), "frames_out": written,
