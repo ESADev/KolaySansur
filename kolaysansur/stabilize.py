@@ -63,13 +63,19 @@ def _group_of(flagged: dict) -> dict:
     return {t: (v["reasons"][0].split(":")[1] if v.get("fragment") else t) for t, v in flagged.items()}
 
 
-def groups_per_shot(analysis: dict, flagged: dict, masks) -> dict:
-    """(sahne, grup) → {benzersiz kare: dedektör maskesi (küçük, bool)}"""
+def groups_per_shot(analysis: dict, flagged: dict, masks, shots_keep=None) -> dict:
+    """(sahne, grup) → {benzersiz kare: dedektör maskesi (küçük, bool)}. shots_keep: yalnız bu çekimler
+    (odak render'da bölümün tüm maskelerini okumak sahne başına ~20 sn sürüyordu)."""
     group = _group_of(flagged)
     starts = [s[0] for s in analysis["shots"]]
     shape = tuple(analysis["mask_size"][::-1])
     out = defaultdict(lambda: Packed(shape))
-    for i, f in enumerate(analysis["frames"]):
+    if shots_keep is None:
+        idx = range(len(analysis["frames"]))
+    else:
+        idx = (i for n in sorted(shots_keep) for i in range(analysis["shots"][n][0], analysis["shots"][n][1] + 1))
+    for i in idx:
+        f = analysis["frames"][i]
         if "dup" in f:
             continue
         labs = defaultdict(list)
@@ -105,28 +111,56 @@ def anchors(det: dict) -> list[int]:
     return picks or [ks[int(np.argmax(area))]]
 
 
-def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False, shots_keep=None) -> dict:
-    """(sahne, grup) → (Packed{kare: yayılan maske küçük bool}, {kare: güven}). Video bir kez sırayla okunur."""
+PROP_VERSION = "cutie-v1"
+
+
+def _job_key(shot: int, det: "Packed") -> str:
+    """Yayma sonucu yalnız çekime ve dedektör maskelerine bağlı: içerik özeti önbellek anahtarıdır."""
+    h = hashlib.sha256(f"{PROP_VERSION}|{SPAN_PAD}|{shot}".encode())
+    for i in sorted(det):
+        h.update(str(i).encode())
+        h.update(dict.__getitem__(det, i).tobytes())
+    return h.hexdigest()[:24]
+
+
+def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False, shots_keep=None,
+              cache: dict | None = None) -> dict:
+    """(sahne, grup) → (Packed{kare: yayılan maske küçük bool}, {kare: güven}). Video bir kez sırayla okunur.
+    cache: {içerik anahtarı: ({kare: paketli maske}, {kare: güven})}; bulunan grup yeniden hesaplanmaz,
+    hesaplanan eklenir (yerinde)."""
     from .prop_cutie import CutiePropagator
     frames, shots = analysis["frames"], analysis["shots"]
     mw, mh = analysis["mask_size"]
-    gps = groups_per_shot(analysis, flagged, masks)
+    gps = groups_per_shot(analysis, flagged, masks, shots_keep)
     jobs = []  # (span, key)
+    res = {}
+    shape = tuple(analysis["mask_size"][::-1])
+    ckeys = {}
     for (shot, g), det in gps.items():
         if shots_keep is not None and shot not in shots_keep:
+            continue
+        ck = ckeys[(shot, g)] = _job_key(shot, det)
+        if cache is not None and ck in cache:
+            pm = Packed(shape)
+            dict.update(pm, cache[ck][0])
+            res[(shot, g)] = (pm, dict(cache[ck][1]))
             continue
         a, b = shots[shot]
         uniq = [i for i in range(a, b + 1) if "dup" not in frames[i]]
         lo, hi = uniq.index(min(det)), uniq.index(max(det))
         jobs.append((uniq[max(0, lo - SPAN_PAD):hi + SPAN_PAD + 1], (shot, g)))
     jobs.sort(key=lambda j: j[0][0])
+    if not quiet:
+        print(f"  yayma: {len(res)} grup önbellekten, {len(jobs)} grup hesaplanacak", file=sys.stderr)
+    if not jobs:
+        return res
     P = CutiePropagator()
     cap = cv2.VideoCapture(video)
     buf, pos = {}, -1   # kare → görüntü (yalnız henüz işlenmemiş işlerin ihtiyacı)
     if jobs and jobs[0][0][0] > 0:
         pos = jobs[0][0][0] - 1
         cap.set(cv2.CAP_PROP_POS_FRAMES, pos + 1)
-    res, t0, done = {}, time.time(), 0
+    t0, done = time.time(), 0
     for n, (span, key) in enumerate(jobs):
         while pos < span[-1]:
             ok, img = cap.read()
@@ -155,6 +189,8 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
                     bm[i] = cv2.resize(m.astype(np.uint8), (mw, mh), interpolation=cv2.INTER_NEAREST).astype(bool)
                     best[i] = (d, float(conf))
         res[key] = (bm, {i: c for i, (_, c) in best.items()})
+        if cache is not None:
+            cache[ckeys[key]] = ({i: dict.__getitem__(bm, i) for i in bm}, res[key][1])
         done += len(span)
         if need_from is None:
             buf.clear()
@@ -170,13 +206,13 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
     return res
 
 
-def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np.ndarray]:
+def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None) -> dict[int, np.ndarray]:
     """Benzersiz kare → dedektör bölgesine EKLENECEK yayılan maske (küçük, bool; kafalar render'da düşülür)."""
     frames = analysis["frames"]
     mw, mh = analysis["mask_size"]
     sx, sy = mw / analysis["width"], mh / analysis["height"]
     group = _group_of(flagged)
-    gps = groups_per_shot(analysis, flagged, masks)
+    gps = groups_per_shot(analysis, flagged, masks, shots_keep)
     heads_of = defaultdict(list)
     for i, f in enumerate(frames):
         for c in f.get("chars", []):
@@ -241,24 +277,21 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict) -> dict[int, np
 
 def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, quiet: bool = False,
                 shots_keep=None) -> dict:
-    """Yaymayı seviye + işaretli izler değişmediyse önbellekten okur. shots_keep verilirse (odak render)
-    yalnız o sahneler yayılır; tam önbellek varsa ondan okunur, yoksa önbellek yazılmaz."""
-    sig = hashlib.sha256(json.dumps(["kafa-v2", SPAN_PAD] + sorted((t, bool(v.get("fragment")), v["reasons"][0] if v.get("fragment") else "")
-                                           for t, v in flagged.items())).encode()).hexdigest()[:16]
-    cache = work / f"prop_{level}.pkl"
-    shape = tuple(analysis["mask_size"][::-1])
-    if cache.exists():
-        data = pickle.loads(cache.read_bytes())
-        if data.get("sig") == sig:
-            prop = {}
-            for k, v in data["prop"].items():
-                pm = Packed(shape)
-                dict.update(pm, {i: m for i, (m, _) in v.items()})
-                prop[k] = (pm, {i: c for i, (_, c) in v.items()})
-            return fill_masks(analysis, flagged, masks, prop)
-    prop = propagate(analysis, flagged, masks, analysis["source"], quiet, shots_keep)
-    if shots_keep is not None:
-        return fill_masks(analysis, flagged, masks, prop)
-    packed = {k: {i: (dict.__getitem__(pm, i), c) for i, c in confs.items()} for k, (pm, confs) in prop.items()}
-    cache.write_bytes(pickle.dumps({"sig": sig, "prop": packed}))
-    return fill_masks(analysis, flagged, masks, prop)
+    """Yayma, (çekim, dedektör maskeleri) içerik anahtarıyla work/prop_groups.pkl'de önbelleklenir: kural
+    değişince yalnız işareti değişen grupların takibi yeniden hesaplanır, odak render da önbelleğe yazar.
+    Eskiden anahtar bölümdeki tüm işaretli izlerdi: tek iz değişince bütün bölüm yeniden yayılıyordu
+    (51 sahnelik odak render ~1 saat sürdü, 2026-11-17)."""
+    path = work / "prop_groups.pkl"
+    cache = {}
+    if path.exists():
+        try:
+            cache = pickle.loads(path.read_bytes())
+        except Exception:
+            cache = {}
+    n0 = len(cache)
+    prop = propagate(analysis, flagged, masks, analysis["source"], quiet, shots_keep, cache)
+    if len(cache) != n0:
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(pickle.dumps(cache))
+        tmp.replace(path)
+    return fill_masks(analysis, flagged, masks, prop, shots_keep)

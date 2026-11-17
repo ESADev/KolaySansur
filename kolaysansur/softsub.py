@@ -139,7 +139,12 @@ def mux(src: str, video: Path, skips: list[tuple[float, float]]) -> int:
         text = raw.read_text(encoding="utf-8-sig", errors="replace")
         is_srt = raw.suffix.lower() == ".srt"
         fixed = tmp / f"{n}_kaydirilmis{'.srt' if is_srt else '.ass'}"
-        fixed.write_text(retime_srt(text, skips) if is_srt else retime_ass(text, skips), encoding="utf-8")
+        body = retime_srt(text, skips) if is_srt else retime_ass(text, skips)
+        # Korunan aralıkta hiç satır kalmadıysa katman eklenmez: boş dosya ffmpeg'de akış olarak açılmıyor,
+        # birleştirme hata veriyordu (odak render, 1 sn'lik sahne)
+        if ("-->" not in body) if is_srt else ("\nDialogue:" not in "\n" + body):
+            continue
+        fixed.write_text(body, encoding="utf-8")
         files.append((fixed, lang))
     if not files:
         return 0

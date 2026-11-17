@@ -47,6 +47,7 @@ HEAD_FILL = 2         # kafa dedektörünün kaçırdığı kare: ±bu kadar kar
 FACE_PAD_X, FACE_PAD_UP, FACE_PAD_DOWN = 0.15, 0.35, 0.05   # yüz kutusu payı (alın/saç üstü)
 HEAD_TOP_SHARE = 0.75   # yüz bulunamazsa kafa kutusunun üstten bu kadarına iç teğet elips açılır
 HEAD_EXPOSE_CLS = {"boob", "sideb", "ass", "butt", "nopan", "sprd", "vsprd"}   # kafa kutusuna giremeyecek bölgeler
+FACE_IN_HEAD = 0.3      # yüz kutusunun bu kadarı kafa kutusundaysa o kafanın yüzü sayılır
 HEAD_VERIFY_WIN = 24   # kare: kafa doğrulamasında bakılan örnek penceresi
 HEAD_EXPOSE_OV = 0.15   # booru kutusunun bu kadarı kafa kutusunda ise kafa doğrulanmamış
 GAP_FILL = 8          # işaretli izde bu kadar karelik boşluk son maskeyle doldurulur
@@ -170,7 +171,7 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6):
     stop = threading.Event()
 
     def work():
-        prev_small, have_unique = None, False
+        prev_small, uniq_small, have_unique = None, None, False
         try:
             while not stop.is_set():
                 ok, img = cap.read()
@@ -180,10 +181,13 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6):
                 diff = 255.0 if prev_small is None else float(np.abs(small - prev_small).mean())
                 prev_small = small
                 new_shot = diff > SHOT_CUT
-                if not new_shot and diff < DUP_EPS and have_unique:
+                # Kopya kararı son BENZERSİZ kareye göre: önceki kareye göre verilince yavaş kaydırmada her adım
+                # eşiğin altında kalıyor, kayma birikip maske saniyelerce eski yerde duruyordu (Haikyuu S4E9 17:52)
+                d_uniq = 255.0 if uniq_small is None else float(np.abs(small - uniq_small).mean())
+                if not new_shot and d_uniq < DUP_EPS and have_unique:
                     q.put((None, False, True, None, None, None))
                     continue
-                have_unique = True
+                have_unique, uniq_small = True, small
                 chars, weak = analyzer.segment_ex(img)
                 if weak is not None:
                     weak.heads = getattr(analyzer, "last_heads", [])
@@ -1209,6 +1213,73 @@ class _Regions:
         return None
 
 
+MOTION_W = 256          # kayma tahmini çözünürlüğü (genişlik)
+MOTION_MIN_RESP = 0.2   # faz korelasyonu güveni: altında kayma uygulanmaz (sahne içi hareket, belirsiz)
+MOTION_MIN_PX = 0.5     # tahmin çözünürlüğünde en küçük kayma
+MOTION_GAIN = 0.8       # kaydırılmış kaynak, kaydırılmamışa göre en az %20 daha iyi oturmalı
+MOTION_PART_MIN = 40    # tahmin çözünürlüğünde parça başına kayma ölçülecek en küçük alan (piksel)
+MOTION_PART_PAD = 0.2   # parça kutusuna eklenen pay (hareketin kendisi kutunun dışına taşabilir)
+
+
+def _motion_gray(img: np.ndarray) -> np.ndarray:
+    h, w = img.shape[:2]
+    g = cv2.cvtColor(cv2.resize(img, (MOTION_W, max(1, round(h * MOTION_W / w))), interpolation=cv2.INTER_AREA),
+                     cv2.COLOR_BGR2GRAY)
+    return g.astype(np.float32)
+
+
+def _phase_shift(ref: np.ndarray, cur: np.ndarray) -> tuple[float, float] | None:
+    """ref → cur kayması; güvensizse ya da kaydırılmış ref cur'a daha iyi oturmuyorsa None."""
+    if min(ref.shape) < 8:
+        return None
+    win = cv2.createHanningWindow(ref.shape[::-1], cv2.CV_32F)
+    (dx, dy), resp = cv2.phaseCorrelate(ref, cur, win)
+    if resp < MOTION_MIN_RESP or max(abs(dx), abs(dy)) < MOTION_MIN_PX:
+        return None
+    m = np.float32([[1, 0, dx], [0, 1, dy]])
+    moved = cv2.warpAffine(ref, m, ref.shape[::-1], borderMode=cv2.BORDER_REPLICATE)
+    if np.abs(moved - cur).mean() > MOTION_GAIN * np.abs(ref - cur).mean():
+        return None
+    return dx, dy
+
+
+def _translate(mask: np.ndarray, dx: float, dy: float) -> np.ndarray:
+    m = np.float32([[1, 0, dx], [0, 1, dy]])
+    return cv2.warpAffine(mask.astype(np.uint8), m, mask.shape[::-1], flags=cv2.INTER_NEAREST).astype(bool)
+
+
+def _shift_mask(region: np.ndarray, ref: np.ndarray, cur: np.ndarray) -> np.ndarray:
+    """Kopya kare maskesini kaynağından bu kareye taşır. Önce genel (kamera) kayma, sonra karartılan her parçanın
+    kendi çevresindeki kayma: kopya zincirinde kamera sabitken karakter yürüyebiliyor (Haikyuu S4E9 Kanoka
+    kareye kayarak giriyor, maske ilk konumda kalıp yüzün yarısını kapatıyordu)."""
+    k = region.shape[1] / ref.shape[1]
+    g = _phase_shift(ref, cur)
+    if g is not None:
+        region = _translate(region, g[0] * k, g[1] * k)
+        ref = cv2.warpAffine(ref, np.float32([[1, 0, g[0]], [0, 1, g[1]]]), ref.shape[::-1],
+                             borderMode=cv2.BORDER_REPLICATE)
+    small = cv2.resize(region.astype(np.uint8), ref.shape[::-1], interpolation=cv2.INTER_NEAREST)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(small, connectivity=8)
+    if n <= 1:
+        return region
+    out = region.copy()
+    big = cv2.resize(lab.astype(np.int32).astype(np.float32), region.shape[::-1], interpolation=cv2.INTER_NEAREST).astype(int)
+    H, W = ref.shape
+    for c in range(1, n):
+        x, y, w_, h_, area = stats[c]
+        if area < MOTION_PART_MIN:
+            continue
+        px, py = int(w_ * MOTION_PART_PAD) + 4, int(h_ * MOTION_PART_PAD) + 4
+        x0, y0, x1, y1 = max(0, x - px), max(0, y - py), min(W, x + w_ + px), min(H, y + h_ + py)
+        sh = _phase_shift(ref[y0:y1, x0:x1], cur[y0:y1, x0:x1])
+        if sh is None:
+            continue
+        part = big == c
+        out &= ~part
+        out |= _translate(part, sh[0] * k, sh[1] * k)
+    return out
+
+
 def _audio_streams(src: str) -> list[str]:
     """Ses akışlarının dilleri (sırayla); dil etiketi yoksa 'und'."""
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
@@ -1219,15 +1290,26 @@ def _audio_streams(src: str) -> list[str]:
         return []
 
 
+_RENDER_MEMO: dict = {}
+
+
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
                  propagate: bool = True, temporal: bool = True, only: list | None = None,
                  hardsub: str = "auto") -> dict:
     """only: [(ilk kare, son kare), ...] verilirse yalnız bu aralıklar yazılır (odak render; kararlar yine
     tüm bölümün analizinden çıkar, kimlik yayması gibi bölüm bağlamı korunur)."""
     work, out = Path(work), Path(out)
-    analysis = json.loads((work / "analysis.json").read_text())
-    ccip_path = work / "ccip.npy"
-    decision = decide(analysis, level_name, np.load(ccip_path) if ccip_path.exists() else None, work)
+    # Aynı süreçte aynı bölümün ikinci render'ı (odak: bölüm başına birçok sahne) kararı, parça birleştirmeyi
+    # ve kare planını yeniden hesaplamaz: sahne başına ~15 sn saf Python tekrarlanıyordu
+    memo_key = (str(work.resolve()), level_name, (work / "analysis.json").stat().st_mtime)
+    memo = _RENDER_MEMO.get(memo_key)
+    if memo is None:
+        _RENDER_MEMO.clear()
+        analysis = json.loads((work / "analysis.json").read_text())
+        ccip_path = work / "ccip.npy"
+        decision = decide(analysis, level_name, np.load(ccip_path) if ccip_path.exists() else None, work)
+    else:
+        analysis, decision, plan = memo
     (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
     (work / f"censors_{level_name}.json").write_text(
         json.dumps(to_guvenli_izle(decision), ensure_ascii=False, indent=1))
@@ -1247,10 +1329,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             keep[a_:b_ + 1] = True
         skip |= ~keep
         shots_keep = {n_ for n_, (a_, b_) in enumerate(analysis["shots"]) if keep[a_:b_ + 1].any()}
-    _absorb_fragments(analysis, decision["flagged_tracks"], work)
+    if memo is None:
+        _absorb_fragments(analysis, decision["flagged_tracks"], work)
+        (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
+        plan = _frame_plan(analysis, decision["flagged_tracks"], work)
+        _RENDER_MEMO[memo_key] = (analysis, decision, plan)
     flagged = decision["flagged_tracks"]
-    (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
-    plan = _frame_plan(analysis, decision["flagged_tracks"], work)
     fill = {}
     if propagate:  # maske yayma ile doldurma (kolaysansur/stabilize.py)
         from .stabilize import cached_fill
@@ -1370,10 +1454,14 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         found = False
         for fx1, fy1, fx2, fy2 in face_cache[src_i]:
             cx, cy = (fx1 + fx2) / 2, (fy1 + fy2) / 2
-            if x1 <= cx <= x2 and y1 <= cy <= y2:
+            # Yüz kafa kutusuna aitse açılır: merkezi içinde ya da kutusunun yeterli kısmı içinde. Yakın planda
+            # kafa kutusu kareden kareye oynuyor, merkez dışarı taşınca yüzün yarısı kararıyordu (Haikyuu S4E9 Kanoka)
+            if (x1 <= cx <= x2 and y1 <= cy <= y2) or _overlap_box((fx1, fy1, fx2, fy2), box) >= FACE_IN_HEAD:
                 fw, fh = fx2 - fx1, fy2 - fy1
-                r = (max(fx1 - FACE_PAD_X * fw, x1), max(fy1 - FACE_PAD_UP * fh, y1),
-                     min(fx2 + FACE_PAD_X * fw, x2), min(fy2 + FACE_PAD_DOWN * fh, y2))
+                # Saç ve kulak da açılır: kafa kutusunun yüzün alt sınırına kadarki kısmı. Göğüs yüzün altında
+                # kaldığından kapalı kalır (yalnız yüz kutusu açılınca yakın planda saç kararıp yüz yarım görünüyordu)
+                r = (max(min(fx1 - FACE_PAD_X * fw, x1), 0), y1,
+                     max(fx2 + FACE_PAD_X * fw, x2), min(fy2 + FACE_PAD_DOWN * fh, y2))
                 cv2.rectangle(m, (int(r[0]), int(r[1])), (int(r[2]), int(r[3])), 1, -1)
                 found = True
         if not found:
@@ -1397,7 +1485,18 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     guard = None
     if hardsub != "off":
         from .subs import HardsubGuard, scan
-        if hardsub == "on" or scan(src, analysis["frames_total"]):
+        # Tarama sonucu bölüm başına bir kez (kaynak dosya değişmedikçe): her odak sahnesinde ~20 sn sürüyordu
+        sc_path = work / "hardsub_scan.json"
+        sc_key = [str(src), Path(src).stat().st_mtime]
+        found = None
+        if sc_path.exists():
+            d_ = json.loads(sc_path.read_text())
+            found = d_["found"] if d_.get("key") == sc_key else None
+        if found is None and hardsub != "on":
+            found = scan(src, analysis["frames_total"])
+            found = bool(found)
+            sc_path.write_text(json.dumps({"key": sc_key, "found": found}))
+        if hardsub == "on" or found:
             guard = HardsubGuard()
         if not quiet:
             print(f"  gömülü altyazı koruması: {'açık' if guard else 'kapalı (altyazı bulunamadı)'}", file=sys.stderr)
@@ -1407,11 +1506,17 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         idx = min(a_ for a_, _ in only) - 1
         last = max(b_ for _, b_ in only)
         cap.set(cv2.CAP_PROP_POS_FRAMES, idx + 1)
+    mot_ref = None
     while idx < last:
         ok, img = cap.read()
         if not ok:
             break
         idx += 1
+        # Kamera kayması: kopya kare maskesini kaynağından alır; eski analizlerde yavaş kaydırmada kopya zinciri
+        # saniyelerce sürüyor. Kaynak ile bu kare arasındaki genel kayma (faz korelasyonu) kadar maske kaydırılır.
+        dup_src = frames_[idx].get("dup", idx) if idx < len(frames_) else idx
+        if dup_src == idx:
+            mot_ref = (idx, _motion_gray(img))
         if idx >= len(skip) or skip[idx]:
             continue
         subm = guard.mask(img) if guard is not None else None
@@ -1437,6 +1542,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
                 region[ys, xs] &= ~own
+            if dup_src != idx and mot_ref is not None and mot_ref[0] == dup_src:
+                region = _shift_mask(region, mot_ref[1], _motion_gray(img))
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
@@ -1454,7 +1561,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         raise RuntimeError("ffmpeg hata verdi")
     # Ayrı altyazı (softsub/yan dosya) varsa zamanı kaydırılıp ayrı katman olarak eklenir
     from .softsub import mux
-    n_subs = mux(src, out, skip_spans)
+    # Hiç kare yazılmadıysa (aralığın tamamı atlandı) altyazı eklenecek görüntü yok
+    n_subs = mux(src, out, skip_spans) if written else 0
     if n_subs and not quiet:
         print(f"  {n_subs} altyazı katmanı eklendi", file=sys.stderr)
 

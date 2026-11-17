@@ -44,7 +44,13 @@ for work, items in by_work.items():
     for n, rng in items:
         out = tmp / f"{n:02d}.mp4"
         if not out.exists():
-            render_video(work, args.level, tmp / f"{n:02d}.part.mp4", only=[rng], quiet=True)
+            summ = render_video(work, args.level, tmp / f"{n:02d}.part.mp4", only=[rng], quiet=True)
+            if summ["frames_out"] == 0:
+                # Sahnenin tamamı atlandı: numarası kaybolmasın diye 2 sn'lik kart
+                subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=1280x720:d=2:r=24000/1001",
+                                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2", "-vf",
+                                "drawtext=text='SAHNE TAMAMEN ATLANDI':x=(w-tw)/2:y=(h-th)/2:fontsize=48:fontcolor=white",
+                                "-c:v", "libx264", "-c:a", "aac", str(tmp / f"{n:02d}.part.mp4")], check=True)
             (tmp / f"{n:02d}.part.mp4").rename(out)
         parts[n] = out
 
