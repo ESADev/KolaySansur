@@ -1,0 +1,51 @@
+"""fp16 doğrulaması: aynı klibi eski ayarla (KS_FP16 boş) ve verilen fp16 ayarıyla analiz + orta render eder,
+kare kare karşılaştırır. "Açılma" = eski çıktıda karartılmış, yenide açık piksel (kaynak karede zaten
+siyah olanlar hariç). Kullanım: python tools/fp16_ab.py <klip> <iş kökü> <KS_FP16 değeri> [etiket]"""
+import os, subprocess, sys, time
+from pathlib import Path
+import numpy as np, cv2
+
+clip, root, fp, tag = sys.argv[1], Path(sys.argv[2]), sys.argv[3], (sys.argv[4] if len(sys.argv) > 4 else sys.argv[3])
+
+def run(name, val):
+    w = root / name
+    out = root / f"{name}.mp4"
+    if out.exists():
+        return out, 0.0
+    env = dict(os.environ, KS_FP16=val)
+    t = time.time()
+    subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w)], env=env, check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    ta = time.time() - t
+    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", "orta", "-o", str(out), "--altyazi", "off"],
+                   env=dict(os.environ, KS_FP16=""), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return out, ta
+
+base, ta0 = run("eski", "")
+new, ta1 = run(f"yeni_{tag}", fp)
+if ta0: print(f"analiz eski {ta0:.0f} sn")
+if ta1: print(f"analiz yeni({fp}) {ta1:.0f} sn")
+
+ca, cb, cs = cv2.VideoCapture(str(base)), cv2.VideoCapture(str(new)), cv2.VideoCapture(clip)
+acil, kapan, blk_a, n, worst = [], [], 0, 0, []
+while True:
+    oa, a = ca.read(); ob, b = cb.read(); os_, s = cs.read()
+    if not (oa and ob and os_):
+        break
+    src_dark = s.max(2) < 30
+    ka = (a.max(2) < 12) & ~src_dark          # eski çıktıda karartılmış
+    kb = (b.max(2) < 12) & ~src_dark
+    A = ka.sum()
+    open_ = (ka & ~kb).sum(); close = (kb & ~ka).sum()
+    blk_a += A
+    acil.append(open_); kapan.append(close)
+    if A > 2000:
+        worst.append((open_ / A, n))
+    n += 1
+acil, kapan = np.array(acil), np.array(kapan)
+px = 1 if n == 0 else blk_a
+print(f"{n} kare | eski karartılmış toplam {blk_a} px | açılma {acil.sum()} px (%{100*acil.sum()/max(px,1):.3f}) | "
+      f"fazladan karartma {kapan.sum()} px (%{100*kapan.sum()/max(px,1):.3f})")
+worst.sort(reverse=True)
+print("en çok açılan kareler (oran, kare):", [(round(r, 3), f) for r, f in worst[:8]])
+print("açılması %1'i geçen kare sayısı:", sum(1 for r, _ in worst if r > 0.01))

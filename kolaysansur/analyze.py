@@ -21,6 +21,9 @@ from imgutils.tagging.wd14 import get_wd14_tags
 from imgutils.validate.dbrating import anime_dbrating_score
 
 from .instances import AnimeInsSeg
+from . import gpu
+
+gpu.install()
 
 TAGGER = "EVA02_Large"                 # SmilingWolf/wd-eva02-large-tagger-v3
 HEAD_MODEL = "head_detect_v2.0_m_yv11"

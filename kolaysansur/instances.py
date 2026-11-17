@@ -41,11 +41,6 @@ class Instance:
     mask: np.ndarray  # (H, W) bool
 
 
-def _providers() -> list:
-    avail = ort.get_available_providers()
-    return [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in avail]
-
-
 def _sigmoid(x: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-x))
 
@@ -68,8 +63,10 @@ class AnimeInsSeg:
 
         opts = ort.SessionOptions()
         opts.log_severity_level = 3
-        self.det = ort.InferenceSession(get(DET_FILE), opts, providers=_providers())
-        self.refiner = ort.InferenceSession(get(REFINE_FILE), opts, providers=_providers()) if refine else None
+        from .gpu import providers
+        det, ref = get(DET_FILE), get(REFINE_FILE)
+        self.det = ort.InferenceSession(det, opts, providers=providers(det))
+        self.refiner = ort.InferenceSession(ref, opts, providers=providers(ref)) if refine else None
         self.score_thr = score_thr
         self.mask_thr = mask_thr
         self.out_names = [o.name for o in self.det.get_outputs()]

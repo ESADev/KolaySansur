@@ -1013,10 +1013,14 @@ class _Regions:
         return None
 
 
-def _has_audio(src: str) -> bool:
-    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
-                        "-of", "csv=p=0", src], capture_output=True, text=True)
-    return bool(r.stdout.strip())
+def _audio_streams(src: str) -> list[str]:
+    """Ses akışlarının dilleri (sırayla); dil etiketi yoksa 'und'."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+                        "stream=index:stream_tags=language", "-of", "json", src], capture_output=True, text=True)
+    try:
+        return [st.get("tags", {}).get("language", "und") for st in json.loads(r.stdout).get("streams", [])]
+    except json.JSONDecodeError:
+        return []
 
 
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
@@ -1075,7 +1079,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
 
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
            "-r", f"{fps}", "-i", "-"]
-    if _has_audio(src):
+    langs = _audio_streams(src)
+    if langs:
+        # Tüm ses akışları dil etiketleriyle taşınır, Japonca varsa varsayılan o olur (BD paketlerinde
+        # ilk akış çoğu zaman İngilizce dublaj; MHA S1 AnimeRG)
         cmd += ["-i", src]
         filt = []
         if mute_spans:
@@ -1084,11 +1091,18 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         if skip_spans:
             expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in skip_spans)
             filt += [f"aselect='not({expr})'", "asetpts=N/SR/TB"]
+        order = sorted(range(len(langs)), key=lambda i: langs[i] != "jpn")
+        cmd += ["-map", "0:v"]
         if filt:
-            cmd += ["-filter_complex", f"[1:a:0]{','.join(filt)}[a]", "-map", "0:v", "-map", "[a]"]
+            cmd += ["-filter_complex", ";".join(f"[1:a:{i}]{','.join(filt)}[a{i}]" for i in order)]
+            for i in order:
+                cmd += ["-map", f"[a{i}]"]
         else:
-            cmd += ["-map", "0:v", "-map", "1:a:0"]
-        cmd += ["-c:a", "aac", "-b:a", "192k"]
+            for i in order:
+                cmd += ["-map", f"1:a:{i}"]
+        for n, i in enumerate(order):
+            cmd += [f"-metadata:s:a:{n}", f"language={langs[i]}"]
+        cmd += ["-disposition:a:0", "default", "-c:a", "aac", "-b:a", "192k"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 

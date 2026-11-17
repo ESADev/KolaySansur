@@ -13,6 +13,10 @@ dependencies = [
     "questionary",
 ]
 
+[project.optional-dependencies]
+# Etiket modelini TensorRT fp16 ile çalıştırır (analiz 1.3-2.2 kat hızlı); yoksa düz CUDA kullanılır
+hiz = ["tensorrt-cu13>=10,<11"]
+
 [project.scripts]
 kolaysansur = "kolaysansur.__main__:main"
 

@@ -12,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 SIDE_EXT = (".ass", ".ssa", ".srt")
+IMAGE_CODECS = ("hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle")   # resim altyazı (BD/DVD)
 
 
 def sources(src: str) -> list[tuple[str, str]]:
@@ -23,8 +24,11 @@ def sources(src: str) -> list[tuple[str, str]]:
              "stream=index,codec_name:stream_tags=language", "-of", "json", src],
             capture_output=True, text=True, check=True).stdout)
         for n, st in enumerate(probe.get("streams", [])):
+            lang = st.get("tags", {}).get("language", "und")
             if st.get("codec_name") in ("ass", "ssa", "subrip", "srt", "mov_text", "webvtt"):
-                out.append((f"akış:{n}", st.get("tags", {}).get("language", "und")))
+                out.append((f"akış:{n}", lang))
+            elif st.get("codec_name") in IMAGE_CODECS:
+                out.append((f"resim:{n}", lang))
     except (subprocess.CalledProcessError, json.JSONDecodeError):
         pass
     p = Path(src)
@@ -113,7 +117,17 @@ def mux(src: str, video: Path, skips: list[tuple[float, float]]) -> int:
         return 0
     tmp = Path(tempfile.mkdtemp(prefix="softsub_"))
     files = []
+    mkv = video.suffix.lower() == ".mkv"
     for n, (s, lang) in enumerate(subs):
+        if s.startswith("resim:"):
+            # Resim altyazı metin gibi kaydırılamaz: korunan her aralık kesilip uç uca eklenir.
+            # mp4 resim altyazı taşıyamaz, o durumda atlanır.
+            if not mkv:
+                continue
+            f = _cut_image_sub(src, int(s.split(":")[1]), skips, tmp / f"{n}_resim.mkv")
+            if f is not None:
+                files.append((f, lang))
+            continue
         if s.startswith("akış:"):
             i = int(s.split(":")[1])
             raw = tmp / f"{n}.ass"
@@ -130,16 +144,43 @@ def mux(src: str, video: Path, skips: list[tuple[float, float]]) -> int:
     if not files:
         return 0
     out = video.with_name(video.stem + ".altyazili" + video.suffix)
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(video)]
+    # -copyts: ffmpeg eklenen altyazıyı ilk satırı 0 sn olacak şekilde kaydırıyordu (.sup 72.8 sn → 0)
+    cmd = ["ffmpeg", "-y", "-v", "error", "-copyts", "-i", str(video)]
     for f, _ in files:
         cmd += ["-i", str(f)]
     cmd += ["-map", "0:v", "-map", "0:a?"]
     for n in range(len(files)):
         cmd += ["-map", f"{n + 1}:0"]
     # mp4 yalnız mov_text taşır (ASS biçimlendirmesi düşer); mkv'de ASS olduğu gibi kalır
-    cmd += ["-c:v", "copy", "-c:a", "copy", "-c:s", "mov_text" if video.suffix.lower() == ".mp4" else "copy"]
+    cmd += ["-c:v", "copy", "-c:a", "copy", "-c:s", "copy" if mkv else "mov_text"]
     for n, (_, lang) in enumerate(files):
         cmd += [f"-metadata:s:s:{n}", f"language={lang}"]
     subprocess.run(cmd + [str(out)], check=True)
     out.replace(video)
     return len(files)
+
+
+def _cut_image_sub(src: str, i: int, skips: list[tuple[float, float]], out: Path) -> Path | None:
+    """Resim altyazı (PGS) akışını .sup olarak çıkarıp her parçanın zaman damgasını kaydırır.
+    Kesip birleştirme (concat) zamanlamayı bozuyordu (MHA S1E1: 225 sn kayma); .sup başlığındaki
+    pts/dts doğrudan yeniden yazılır. Atlanan aralığa düşen parça aralığın başına yapışır."""
+    raw = out.with_suffix(".ham.sup")
+    r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-map", f"0:s:{i}", "-c", "copy", str(raw)])
+    if r.returncode != 0 or not raw.exists():
+        return None
+    data, mp = bytearray(raw.read_bytes()), _Map(skips)
+    k = 0
+    while k + 13 <= len(data):
+        if data[k:k + 2] != b"PG":
+            return None   # .sup değil
+        pts = int.from_bytes(data[k + 2:k + 6], "big")
+        dts = int.from_bytes(data[k + 6:k + 10], "big")
+        size = int.from_bytes(data[k + 11:k + 13], "big")
+        new = max(0, int(round(mp(pts / 90000) * 90000)))
+        data[k + 2:k + 6] = new.to_bytes(4, "big")
+        if dts:
+            data[k + 6:k + 10] = max(0, new - (pts - dts)).to_bytes(4, "big")
+        k += 13 + size
+    out = out.with_suffix(".sup")
+    out.write_bytes(bytes(data))
+    return out

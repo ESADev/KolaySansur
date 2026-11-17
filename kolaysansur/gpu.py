@@ -1,0 +1,95 @@
+"""ONNX oturumlarının çalıştırma ayarı: hangi model TensorRT fp16 ile, hangisi düz CUDA ile çalışır.
+
+Ölçüm (RTX 4070 Laptop, MHA S6E5 klibi, model başına tek çağrı):
+  etiket (EVA02-L)  CUDA 83 ms  → TRT fp16 18 ms
+  inceltme (ISNet)  CUDA 30 ms  → TRT fp16 25 ms
+  tespit (RTMDet)   CUDA 21 ms  → TRT fp16 11 ms
+  kafa (YOLO)       CUDA 15 ms  → TRT fp16  6 ms
+TRT fp32 kazanç getirmedi (bazı modellerde daha yavaş), o yüzden seçenek yalnız fp16.
+fp16 çıktıyı biraz oynatır; hangi modelin açılacağı KS_FP16 ile seçilir ve kararlara etkisi
+tools/fp16_ab.py ile eski ayarla karşılaştırılarak doğrulanır.
+
+KS_FP16: virgüllü anahtar listesi (etiket, inceltme, tespit, kafa, booru, ccip, rating), "hepsi" ya da boş
+(boş = hepsi CUDA). Tanımlı değilse DEFAULT geçerli.
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+from pathlib import Path
+
+import onnxruntime as ort
+
+# anahtar → model dosya yolunda geçen parça
+MODELS = {
+    "etiket": "wd-eva02",
+    "inceltme": "mask_refiner",
+    "tespit": "anime_segmentor",
+    "kafa": "head_detect",
+    "booru": "yolov8s_aa11",
+    "ccip": "ccip",
+    "rating": "dbrating",
+}
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kolaysansur" / "trt"
+
+
+# Varsayılan: yalnız etiket modeli. MHA ve CSM kliplerinde render çıktısı eski ayarla piksel piksel aynı
+# çıktı (tools/fp16_ab.py), analiz 1.3-2.2 kat hızlandı. Maske üreten modeller (tespit, inceltme) fp16'da
+# kenarı birkaç piksel oynatıyor; tam bölüm doğrulaması (tools/fp16_full.py) bitmeden varsayılana alınmaz.
+DEFAULT = "etiket"
+
+
+def _wanted() -> set[str]:
+    raw = os.environ.get("KS_FP16", DEFAULT).strip()
+    if raw == "hepsi":
+        return set(MODELS)
+    return {k.strip() for k in raw.split(",") if k.strip()}
+
+
+FP16 = _wanted()
+_trt_ok: bool | None = None
+
+
+def _load_trt() -> bool:
+    """pip'le gelen TensorRT kütüphanelerini yükler (CUDA kütüphaneleri önceden yüklenmiş olmalı)."""
+    global _trt_ok
+    if _trt_ok is None:
+        try:
+            import tensorrt_libs
+            d = Path(tensorrt_libs.__file__).parent
+            for f in ("libnvinfer.so.10", "libnvinfer_plugin.so.10", "libnvonnxparser.so.10"):
+                ctypes.CDLL(str(d / f), mode=ctypes.RTLD_GLOBAL)
+            _trt_ok = "TensorrtExecutionProvider" in ort.get_available_providers()
+        except Exception:
+            _trt_ok = False
+    return _trt_ok
+
+
+def providers(model_path: str) -> list:
+    base = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
+    key = next((k for k, part in MODELS.items() if part in str(model_path)), None)
+    if key in FP16 and _load_trt():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        trt = ("TensorrtExecutionProvider", {
+            "trt_fp16_enable": True,
+            "trt_engine_cache_enable": True, "trt_engine_cache_path": str(CACHE),
+            "trt_timing_cache_enable": True, "trt_timing_cache_path": str(CACHE),
+        })
+        return [trt] + base
+    return base
+
+
+def install() -> None:
+    """imgutils'in oturum açıcısını bizim seçimimize yönlendir."""
+    try:
+        from imgutils.utils import onnxruntime as iu
+    except Exception:
+        return
+
+    def _open(ckpt: str, provider: str, use_cpu: bool = True):
+        opts = ort.SessionOptions()
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        opts.log_severity_level = 3
+        return ort.InferenceSession(ckpt, opts, providers=providers(ckpt))
+
+    iu._open_onnx_model = _open
