@@ -112,6 +112,17 @@ def anchors(det: dict) -> list[int]:
 
 
 PROP_VERSION = "cutie-v1"
+_CUTIE = None
+
+
+def _cutie():
+    """Süreç başına tek Cutie oturumu: her çağrıda yenisi açılınca GPU belleği birikip odak render'ı
+    37. sahnede tükeniyordu (2026-11-17, BFCArena)."""
+    global _CUTIE
+    if _CUTIE is None:
+        from .prop_cutie import CutiePropagator
+        _CUTIE = CutiePropagator()
+    return _CUTIE
 
 
 def _job_key(shot: int, det: "Packed") -> str:
@@ -154,7 +165,7 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
         print(f"  yayma: {len(res)} grup önbellekten, {len(jobs)} grup hesaplanacak", file=sys.stderr)
     if not jobs:
         return res
-    P = CutiePropagator()
+    P = _cutie()
     cap = cv2.VideoCapture(video)
     buf, pos = {}, -1   # kare → görüntü (yalnız henüz işlenmemiş işlerin ihtiyacı)
     if jobs and jobs[0][0][0] > 0:
