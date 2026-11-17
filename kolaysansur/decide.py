@@ -7,6 +7,49 @@ from .rules import (ACTION_ORDER, CATEGORY_ACTION, CHILD_MIN, SCENE_CATEGORY, SH
 
 UNIFORM_TAGS = ("school_uniform", "necktie")
 UNIFORM_MIN = 0.7
+BOTH_SURE = 0.9
+KISS_STRONG = 0.85   # tek örnekte destek aramadan yeter (S6E5 1103 sn Shigaraki yüzüne 0.82, MHA S3E02 243 sn yüze 0.84)
+
+# Bacak görünürlüğü: kısa etek/şort ancak bacakların karede göründüğüne dair kanıt varsa bacak açık
+# demektir. Etek etiketi tek başına kanıt değil: belden yukarı kalabalık planında 'skirt' 0.7 çıkıyor
+# (MHA S1E1 4:14 hayranlar) — görünmeyen yer karartılmaz.
+LEG_EVIDENCE = ("legs", "thighs", "bare_legs", "full_body", "lower_body", "cowboy_shot", "pantyhose", "thighhighs",
+                "kneehighs", "socks", "feet", "barefoot", "shoes", "boots", "high_heels", "loafers", "sandals",
+                "zettai_ryouiki", "knees", "kneepits")
+# Çerçeve belden yukarıysa geometri (kafa/beden oranı, maske altı) bacak kanıtı sayılmaz
+UPPER_FRAME = ("upper_body", "portrait", "close-up")
+UPPER_FRAME_MAX = 0.5
+LEG_EVIDENCE_MIN = 0.25
+SHORTS = ("shorts", "denim_shorts", "short_shorts")
+SHORTS_GIRL = 0.7
+SHORT_BOTTOMS = ("skirt", "pleated_skirt", "miniskirt", "dress", "shorts", "denim_shorts", "short_shorts")
+LONG_BOTTOMS = ("long_skirt", "long_dress", "pants", "bike_shorts", "track_pants", "habit", "traditional_nun", "robe",
+                "long_coat", "kimono", "hakama", "hakama_skirt")
+# Göğüs ölçüsü tek başına sebep değil, niteleyicidir: hatları belli olmalı (kullanıcı 2026-11-17: giyinik
+# teyze large_breasts 0.41 "sorun olmaz"; "dar giysiyle ya da göğüs odaklı etiketlerle birlikte"). 'breasts'
+# hat bilgisi değil (göğüs görünüyor demek; large 0.35-0.6 örneklerin %85-100'ünde ≥0.6). Gövde de görünmeli.
+SIZE_SHAPE = ("skin_tight", "tight_clothes", "tight_shirt", "tight_dress", "taut_shirt", "taut_clothes",
+              "impossible_clothes", "covered_nipples", "breast_press", "cleavage", "bodysuit", "breast_focus",
+              "sweater_lift", "shirt_lift")
+SIZE_SHAPE_MIN = 0.3
+
+# Karışık kırpım (birden çok kişi): sebebin sahibi belli değil. Yalnız kadına özgü giysi sebepleri sayılır
+# (anne + çocuk kırpımında annenin eteği: MHA S1E1 13:31). Unisex sebepler (bodysuit, kolsuz) erkek
+# kahraman + kızlar kırpımında yanlış kişiye düşüyordu (S6E5 12:18 Bakugo; S1E1 171 sn).
+FEMALE_SPECIFIC = {"kisa_etek", "miniskirt", "pantyhose", "thighhighs", "leotard", "highleg_leotard", "highleg",
+                   "bikini", "micro_bikini", "swimsuit", "one-piece_swimsuit", "school_swimsuit", "bra", "lingerie",
+                   "cleavage", "sideboob", "underboob", "large_breasts", "huge_breasts", "garter_straps",
+                   "playboy_bunny", "dress", "strapless"}
+
+
+def mixed_crop(tags: dict[str, float], n_heads: int = 1) -> bool:
+    return (n_heads >= 2 or tags.get("multiple_girls", 0) >= 0.5 or tags.get("multiple_boys", 0) >= 0.5
+            or min(tags.get("1girl", 0), tags.get("1boy", 0)) >= 0.5)
+
+
+def size_shaped(tags: dict[str, float]) -> bool:
+    return (max(tags.get(t, 0) for t in SIZE_SHAPE) >= SIZE_SHAPE_MIN
+            and max(tags.get(t, 0) for t in UPPER_FRAME[1:]) < UPPER_FRAME_MAX)
 
 
 def gender(tags: dict[str, float]) -> str:
@@ -16,6 +59,10 @@ def gender(tags: dict[str, float]) -> str:
     # Üstsüz erkek kırpımda 1boy zayıf kalabiliyor (Kimetsu'da kadın+nude sanıldı)
     if tags.get("topless_male", 0) >= 0.4 and girl < 0.5:
         return "male"
+    # Kırpımda iki kişi (anne + çocuk: MHA S1E1 13:31, 1girl 0.99 + 1boy 0.99): kadın kuralları
+    # geçerli; erkek sayılınca kadının eteği hiç değerlendirilmiyordu
+    if girl >= BOTH_SURE and boy >= BOTH_SURE:
+        return "female"
     return "male" if boy >= 0.35 and boy > girl else "female"
 
 
@@ -32,7 +79,8 @@ def is_person(tags: dict[str, float], level: Level) -> bool:
 
 
 def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
-                      rel_height: float = 1.0, has_head: bool = True, allow_body: bool = True) -> list[str]:
+                      rel_height: float = 1.0, has_head: bool = True, allow_body: bool = True,
+                      feet_in_frame=None) -> list[str]:
     """Karakteri tetikleyen sebepler; boşsa karakter temiz.
     rel_height: karakter kutusunun yüksekliği / kare yüksekliği."""
     if rel_height < level.min_char_height or not is_person(tags, level):
@@ -43,9 +91,21 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     if g == "female" and "kisa_etek" in wanted:
         # Etek/elbise var ama uzun değil → bacağın çoğu açık (okul eteği: skirt 0.84-0.95,
         # miniskirt yalnız 0.1-0.3 çıkıyor; MHA S3E02). Pantolon/şort varsa etek değildir.
-        sk = max(tags.get("skirt", 0), tags.get("pleated_skirt", 0), tags.get("dress", 0))
-        long_ = max(tags.get("long_skirt", 0), tags.get("long_dress", 0), tags.get("pants", 0))
-        if sk >= 0.5 and long_ < 0.3:
+        # Şort da sayılır: 'shorts' hiçbir kurala girmiyordu (CSM E5 Power, shorts 0.79, bacaklar açık)
+        sk = max(tags.get(t, 0) for t in SHORT_BOTTOMS if t not in SHORTS)
+        girl_ = max(tags.get("1girl", 0), tags.get("multiple_girls", 0))
+        if has_head and girl_ >= SHORTS_GIRL and girl_ - max(tags.get("1boy", 0), tags.get("multiple_boys", 0)) >= 0.3:
+            # Şort erkekte de giyiliyor; kafasız bacak kırpımında etiketleyici erkeğe de 1girl 0.9 diyor, voleybolcu
+            # erkekler karartılıyordu (Haikyuu S4E9): yalnız açıkça kadınsa
+            sk = max([sk] + [tags.get(t, 0) for t in SHORTS])
+        long_ = max(tags.get(t, 0) for t in LONG_BOTTOMS)
+        legs = max(tags.get(t, 0) for t in LEG_EVIDENCE)
+        # Etiket tam boy karede de 'full_body' demeyebiliyor (oturan anne, uzak kızlar): karakterin
+        # maskesi kare altına değmiyorsa ayakları kadrajda, bacakları görünür (feet_in_frame: çağıranın
+        # maske ölçümü, pahalı olduğu için yalnız gerektiğinde çağrılır)
+        geo = (feet_in_frame is not None and max(tags.get(t, 0) for t in UPPER_FRAME) < UPPER_FRAME_MAX
+               and feet_in_frame())
+        if sk >= 0.5 and long_ < 0.3 and (legs >= LEG_EVIDENCE_MIN or geo):
             tags["kisa_etek"] = sk
     if max(tags.get(t, 0) for t in TORN_SKIN) < TORN_SKIN_MIN:
         tags.pop("torn_clothes", None)
@@ -53,6 +113,9 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         # Gömlek + kravatlı üniformada 'bodysuit' yanlış (MHA S3E02 5:10 otobüs, Yaoyorozu 0.55);
         # kahraman kostümünde kravat/okul üniforması çıkmıyor
         tags.pop("bodysuit", None)
+    if not size_shaped(tags):
+        tags.pop("large_breasts", None)
+        tags.pop("huge_breasts", None)
     if g == "male" and tags.get("topless_male", 0) < 0.3:
         # Giyinik erkekte havlu: alında ıslak havlu, boyunda havlu (MHA S3E02 Kota bayılmış, 0.80)
         tags.pop("towel", None)
@@ -125,7 +188,10 @@ def scene_reasons(rating: dict[str, float], scene_tags: dict[str, float], level:
     # gösteren tek kırpım (pair_signal). Tek yüze, kayalığa 'kiss' dendi (MHA S3E02).
     # pair: bu koşul sağlandı mı (None: bilinmiyor, eleme yok).
     if pair is False:
-        out = [(c, r) for c, r in out if c not in ("yakinlasma", "temas")]
+        # Çok güçlü öpüşme kişi tespitinden bağımsız: segmentasyon yakın planda kişi bulamayabiliyor
+        # (CSM E5 304 sn kiss 0.90, 0 iz)
+        out = [(c, r) for c, r in out if c not in ("yakinlasma", "temas")
+               or (c == "yakinlasma" and float(r.rsplit(":", 1)[1]) >= KISS_STRONG)]
     if top in level.ratings and female_present and rating[top] >= level.rating_min.get(top, 0):
         out.append((f"rating:{top}", f"rating:{top}:{rating[top]:.2f}"))
     return out

@@ -143,7 +143,8 @@ CATEGORY_ACTION = {
     # çıplaklık görünmesin diye ikinci kilit).
     "ciplaklik": ("skip", False),
     "sekans": ("skip", False),
-    "etek_odak": ("skip", False),   # banyo/çıplaklık sekansının aradaki çekimleri (video.decide)
+    "etek_odak": ("skip", False),
+    "sahipsiz": ("skip", False),     # karakter bulunamayan karede açık teşhir (video.decide)   # banyo/çıplaklık sekansının aradaki çekimleri (video.decide)
 }
 NUDITY_TAGS = {"nipples", "nude", "completely_nude", "bottomless", "naked_towel", "topless",
                "breasts_out", "nipple_slip", "areola_slip", "underwear_only"}

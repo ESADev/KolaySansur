@@ -13,6 +13,10 @@ work, out_video, img_dir = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 img_dir.mkdir(parents=True, exist_ok=True)
 a = json.loads((work / "analysis.json").read_text())
 d = json.loads((work / "decision_orta.json").read_text())
+# Karar iz bölmeyle yeni iz numaraları üretir (video._split_identity_switch): aynısını burada da uygula
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kolaysansur.video import _split_identity_switch  # noqa: E402
+_split_identity_switch(a, np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None)
 fps, frames, tracks = a["fps"], a["frames"], a["tracks"]
 flag = d["flagged_tracks"]
 shot_starts = [s for s, _ in a["shots"]]
