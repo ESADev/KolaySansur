@@ -551,7 +551,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     own_hits: dict[int, list] = defaultdict(list)
     for s in analysis["scene_samples"]:
         f_ = s["frame"]
-        if analysis["frames"][analysis["frames"][f_].get("dup", f_)].get("chars"):
+        # Sahibi yok: karede karakter yok ya da çekimde kadın bulunmuyor (kenarda kalan kadını segmentasyon
+        # bulamadı, yalnız erkek bulundu: MHA S6E5 10:26 Fat Gum + kare kenarında Mt. Lady, ass_focus 0.93)
+        if (analysis["frames"][analysis["frames"][f_].get("dup", f_)].get("chars")
+                and "female" in shot_genders[s["shot"]]):
             continue
         t_ = s["tags"]
         if max(t_.get("1girl", 0), t_.get("multiple_girls", 0)) < 0.5 or t_.get("no_humans", 0) >= 0.3:
@@ -843,7 +846,7 @@ HINT_MIN = 0.2   # 0.1 saklama tabanı: her saklanan iz kanıt sayılıyordu (CS
 TRANSIENT = {"panties", "pantyshot", "panty_peek", "underwear", "wardrobe_malfunction", "skirt_lift", "dress_lift",
              "shirt_lift", "clothes_lift", "wet_clothes", "wet_shirt", "torn_clothes", "spread_legs", "ass_focus",
              "breast_focus", "hip_focus", "upskirt", "cameltoe", "wedgie", "strap_slip", "sexually_suggestive", "nude",
-             "completely_nude", "topless", "nipples", "kadin", "kisa_havlu", "towel", "naked_towel"}
+             "completely_nude", "topless", "nipples", "kadin", "kisa_havlu", "dar_popo", "towel", "naked_towel"}
 PERSON_SURE = 0.5          # hedef izin kişi güveni (örnek medyanı): etiketleyici kişi diyemiyorsa CCIP de güvenilmez
 TORSO_SEEN = ("upper_body", "cowboy_shot", "full_body", "breasts", "large_breasts", "cleavage", "collarbone")
 SEEN_MIN = 0.35

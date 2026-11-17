@@ -8,6 +8,8 @@ from .rules import (ACTION_ORDER, CATEGORY_ACTION, CHILD_MIN, SCENE_CATEGORY, SH
 UNIFORM_TAGS = ("school_uniform", "necktie")
 UNIFORM_MIN = 0.7
 BOTH_SURE = 0.9
+TIGHT_SUIT = ("bodysuit", "skin_tight", "leotard", "latex", "tight_pants", "plugsuit", "pilot_suit")
+TIGHT_ASS, TIGHT_SUIT_MIN = 0.8, 0.3
 KISS_STRONG = 0.85   # tek örnekte destek aramadan yeter (S6E5 1103 sn Shigaraki yüzüne 0.82, MHA S3E02 243 sn yüze 0.84)
 
 # Bacak görünürlüğü: kısa etek/şort ancak bacakların karede göründüğüne dair kanıt varsa bacak açık
@@ -143,6 +145,13 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     body = allow_body and rel_height >= HEADLESS_BODY_H and max(tags.get("1girl", 0), tags.get("1boy", 0)) >= HEADLESS_BODY_PERSON
     if not has_head and not body:
         reasons = [r for r in reasons if float(r.rsplit(":", 1)[1]) >= level.headless_min]
+    # Dar kostümde vurgulu popo: kostüm etiketi tek başına zayıf kalsa da (koşu, bulanık, kafasız kısa iz) 'ass'
+    # güçlüyse beden hatları açıkça görünüyor demek. MHA S6E5 4:57 Lady Nagant koşarken: bodysuit 0.40-0.72,
+    # ass 0.85-0.91, her iz 5-10 kare ve kafasız. Kesin erkek kırpımında uygulanmaz.
+    tight = max(tags.get(k, 0) for k in TIGHT_SUIT)
+    if (tags.get("ass", 0) >= TIGHT_ASS and tight >= TIGHT_SUIT_MIN
+            and not (tags.get("1boy", 0) >= 0.8 and tags.get("1girl", 0) < 0.3)):
+        reasons.append(f"dar_popo:{tags['ass']:.2f}")
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
                 if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
                 # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste
