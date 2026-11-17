@@ -38,10 +38,11 @@ SIZE_SHAPE_MIN = 0.3
 # Karışık kırpım (birden çok kişi): sebebin sahibi belli değil. Yalnız kadına özgü giysi sebepleri sayılır
 # (anne + çocuk kırpımında annenin eteği: MHA S1E1 13:31). Unisex sebepler (bodysuit, kolsuz) erkek
 # kahraman + kızlar kırpımında yanlış kişiye düşüyordu (S6E5 12:18 Bakugo; S1E1 171 sn).
+BREAST_MIN = 0.6
 FEMALE_SPECIFIC = {"kisa_etek", "miniskirt", "pantyhose", "thighhighs", "leotard", "highleg_leotard", "highleg",
                    "bikini", "micro_bikini", "swimsuit", "one-piece_swimsuit", "school_swimsuit", "bra", "lingerie",
                    "cleavage", "sideboob", "underboob", "large_breasts", "huge_breasts", "garter_straps",
-                   "playboy_bunny", "dress", "strapless"}
+                   "playboy_bunny", "dress", "strapless", "midriff", "crop_top", "gogus"}
 
 
 def mixed_crop(tags: dict[str, float], n_heads: int = 1) -> bool:
@@ -152,6 +153,12 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     if (tags.get("ass", 0) >= TIGHT_ASS and tight >= TIGHT_SUIT_MIN
             and not (tags.get("1boy", 0) >= 0.8 and tags.get("1girl", 0) < 0.3)):
         reasons.append(f"dar_popo:{tags['ass']:.2f}")
+    # Belirgin göğüs: giyimli ama göğüs hatları vurgulu çizilmiş kadın (MHA S6E5 Burnin: breasts 0.72-0.81,
+    # large_breasts 0.2'de kalıyor). Tek etiket gürültülü, booru göğüs bölgesi kutusu da şart.
+    br = max(tags.get("breasts", 0), tags.get("large_breasts", 0) * 1.3)
+    if (br >= BREAST_MIN and tags.get("1girl", 0) >= 0.9 and tags.get("1boy", 0) < 0.5
+            and any(b["cls"] == "bust" and b["score"] >= 0.6 for b in booru)):
+        reasons.append(f"gogus:{br:.2f}")
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
                 if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
                 # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste

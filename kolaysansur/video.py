@@ -45,7 +45,7 @@ WEAK_MAX_GAP = 12     # kaybolan iz, bu kadar kare içinde zayıf adayla sürdü
 WEAK_BOX_IOU = 0.3    # zayıf adayın kutusu izin son kutusuyla bu kadar örtüşmeli (maske hesabından önce eleme)
 HEAD_FILL = 2         # kafa dedektörünün kaçırdığı kare: ±bu kadar karedeki kafa kullanılır
 FACE_PAD_X, FACE_PAD_UP, FACE_PAD_DOWN = 0.15, 0.35, 0.05   # yüz kutusu payı (alın/saç üstü)
-HEAD_TOP_SHARE = 0.75   # yüz bulunamazsa kafa kutusunun üstten bu kadarına iç teğet elips açılır
+HEAD_TOP_SHARE = 0.85   # yüz bulunamazsa doğrulanmış kafa kutusunun üstten bu kadarı açılır
 HEAD_EXPOSE_CLS = {"boob", "sideb", "ass", "butt", "nopan", "sprd", "vsprd"}   # kafa kutusuna giremeyecek bölgeler
 FACE_IN_HEAD = 0.3      # yüz kutusunun bu kadarı kafa kutusundaysa o kafanın yüzü sayılır
 HEAD_VERIFY_WIN = 24   # kare: kafa doğrulamasında bakılan örnek penceresi
@@ -73,6 +73,9 @@ TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapa
 BATH_LINK = 10.0    # sn
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 OWNERLESS_MIN, OWNERLESS_STRONG = 0.7, 0.85
+BIG_FOCUS = {"ass_focus", "breast_focus", "dar_popo", "ass", "butt", "boob", "sideb", "huge_ass", "huge_breasts"}
+BIG_FOCUS_MIN = 0.7   # beden odaklı sebebin en düşük skoru
+BIG_AREA = 0.5        # karartmanın kare içindeki payı (çekimdeki örneklerin medyanı)
 YAKIN_SUPPORT = 0.3   # yakınlaşma desteği sayılan en düşük skor
 YAKIN_EVENT = 5.0     # sn: destek aranan olay penceresi
 YAKIN_GAP = 10.0    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
@@ -702,6 +705,34 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     if ccip is not None and len(ccip):
         skips = [(x["start_frame"], x["end_frame"]) for x in scenes if x["action"] == "skip"]
         _propagate_identity(analysis, flagged, ccip, skips)
+    # Kareyi dolduran beden odağı: karartma kareyi büyük ölçüde kaplıyor ve sebep beden odaklı teşhirse çekim atlanır.
+    # Kare zaten izlenemez, maske bir an kaçınca da açılma oluyordu (MHA S1E1 5:36 dev Mt. Lady, Haikyuu S4E9 16:55).
+    if masks_ is not None:
+        have = {(x["start_frame"], x["end_frame"]) for x in scenes if x["action"] == "skip"}
+        for tid, v in flagged.items():
+            foc = [r for r in v["reasons"] if r.rsplit(":", 1)[0].removeprefix("yolo:") in BIG_FOCUS
+                   and float(r.rsplit(":", 1)[1]) >= BIG_FOCUS_MIN]
+            if not foc or tid not in analysis["tracks"]:
+                continue
+            per_shot = defaultdict(list)
+            for smp in analysis["tracks"][tid]["samples"]:
+                f_ = smp["frame"]
+                fu = frames_[f_].get("dup", f_)
+                ks = [k + 1 for k, c in enumerate(frames_[fu].get("chars", [])) if str(c["track"]) == tid]
+                if ks:
+                    per_shot[bisect_right(starts, f_) - 1].append(float(np.isin(masks_(fu), ks).mean()))
+            for shot_no, areas in per_shot.items():
+                a_, b_ = analysis["shots"][shot_no]
+                if np.median(areas) < BIG_AREA or (a_, b_) in have:
+                    continue
+                have.add((a_, b_))
+                scenes.append({
+                    "shot": shot_no, "start_frame": a_, "end_frame": b_,
+                    "start": round(max(0.0, a_ / fps - SCENE_PAD), 3), "end": round((b_ + 1) / fps + SCENE_PAD, 3),
+                    "action": "skip", "mute": False, "categories": ["buyuk_odak"],
+                    "reasons": [f"buyuk_odak:{tid}:{np.median(areas):.2f}"] + foc[:2],
+                })
+        scenes.sort(key=lambda s: s["start"])
     return {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
 
 
@@ -1228,6 +1259,35 @@ def _motion_gray(img: np.ndarray) -> np.ndarray:
     return g.astype(np.float32)
 
 
+MOVE_DIFF = 25        # gri seviye farkı (0-255): bu kadar değişen piksel "kımıldamış"
+MOVE_BOX_PAD = 0.5    # karartmanın kutusu her yana bu oranda büyütülüp değişim orada aranır
+MOVE_MAX_SHARE = 0.5  # kutunun bundan fazlası değiştiyse genel hareket (kaydırma) sayılır, ekleme yapılmaz
+
+
+def _cover_moved(region: np.ndarray, ref: np.ndarray, cur: np.ndarray) -> np.ndarray:
+    """Kopya karede karakter kımıldadıysa (arka plan sabit, yalnız o bölge değişiyor) kaynak maskesi geride kalır
+    (MHA S3E02 13:13 Pixie-Bob koşarken 5 karenin 4'ü kopya sayılmış). Karartma kutusunun çevresinde kaynağa göre
+    değişen pikseller de karartılır: eski yer zaten kara, yeni yer değişim olarak görünür."""
+    if not region.any():
+        return region
+    H, W = region.shape
+    diff = (np.abs(cur - ref) > MOVE_DIFF).astype(np.uint8)
+    if not diff.any():
+        return region
+    h, w = diff.shape
+    ys, xs = np.nonzero(region)
+    y1, y2, x1, x2 = ys.min() * h / H, ys.max() * h / H, xs.min() * w / W, xs.max() * w / W
+    py, px = (y2 - y1) * MOVE_BOX_PAD + 2, (x2 - x1) * MOVE_BOX_PAD + 2
+    y1, y2 = int(max(0, y1 - py)), int(min(h, y2 + py + 1))
+    x1, x2 = int(max(0, x1 - px)), int(min(w, x2 + px + 1))
+    box = np.zeros_like(diff)
+    box[y1:y2, x1:x2] = diff[y1:y2, x1:x2]
+    if box[y1:y2, x1:x2].mean() > MOVE_MAX_SHARE:
+        return region
+    box = cv2.dilate(box, np.ones((5, 5), np.uint8))
+    return region | cv2.resize(box, (W, H), interpolation=cv2.INTER_NEAREST).astype(bool)
+
+
 def _phase_shift(ref: np.ndarray, cur: np.ndarray) -> tuple[float, float] | None:
     """ref → cur kayması; güvensizse ya da kaydırılmış ref cur'a daha iyi oturmuyorsa None."""
     if min(ref.shape) < 8:
@@ -1474,9 +1534,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                       for x in near for b_ in x.get("booru", []))
             verified = focus < BODY_FOCUS_MIN and not hit
             if verified:
-                hh = HEAD_TOP_SHARE * (y2 - y1)
-                cv2.ellipse(m, (int((x1 + x2) / 2), int(y1 + hh / 2)), (max(1, int((x2 - x1) / 2)), max(1, int(hh / 2))),
-                            0, 0, 360, 1, -1)
+                # Dikdörtgen (kullanıcı, 2026-11-17: oval yüzü kesiyor, garip duruyor). Göğsü doğrulama korur:
+                # kafa kutusunda booru teşhir kutusu ya da yüksek beden odağı varsa hiç açılmaz.
+                cv2.rectangle(m, (int(x1), int(y1)), (int(x2), int(y1 + HEAD_TOP_SHARE * (y2 - y1))), 1, -1)
         return m.astype(bool)
 
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
@@ -1507,6 +1567,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         last = max(b_ for _, b_ in only)
         cap.set(cv2.CAP_PROP_POS_FRAMES, idx + 1)
     mot_ref = None
+    ref_cap = None
     while idx < last:
         ok, img = cap.read()
         if not ok:
@@ -1517,6 +1578,15 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         dup_src = frames_[idx].get("dup", idx) if idx < len(frames_) else idx
         if dup_src == idx:
             mot_ref = (idx, _motion_gray(img))
+        elif (mot_ref is None or mot_ref[0] != dup_src) and not (idx >= len(skip) or skip[idx]):
+            # Aralık kopya zincirinin ortasında başladı (odak render): kaynak kare okunmadı, ayrı okuyucuyla al
+            # (Haikyuu S4E9 17:52: 108 karelik kaydırma tek kaynağa bağlı, aralık kaynaktan sonra başlıyor).
+            if ref_cap is None:
+                ref_cap = cv2.VideoCapture(str(src))
+            ref_cap.set(cv2.CAP_PROP_POS_FRAMES, dup_src)
+            ok_, ref_img = ref_cap.read()
+            if ok_:
+                mot_ref = (dup_src, _motion_gray(ref_img))
         if idx >= len(skip) or skip[idx]:
             continue
         subm = guard.mask(img) if guard is not None else None
@@ -1543,7 +1613,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
                 region[ys, xs] &= ~own
             if dup_src != idx and mot_ref is not None and mot_ref[0] == dup_src:
-                region = _shift_mask(region, mot_ref[1], _motion_gray(img))
+                cur_g = _motion_gray(img)
+                region = _shift_mask(region, mot_ref[1], cur_g)
+                region = _cover_moved(region, mot_ref[1], cur_g)
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
@@ -1557,7 +1629,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     _progress("video", len(skip), len(skip), t0)
     print(file=sys.stderr)
     proc.stdin.close()
-    if proc.wait() != 0:
+    if proc.wait() != 0 and written:   # hiç kare yoksa ffmpeg boş çıktıda hata verir; çağıran frames_out=0'a bakar
         raise RuntimeError("ffmpeg hata verdi")
     # Ayrı altyazı (softsub/yan dosya) varsa zamanı kaydırılıp ayrı katman olarak eklenir
     from .softsub import mux

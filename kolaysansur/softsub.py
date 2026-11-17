@@ -8,6 +8,7 @@ import bisect
 import json
 import re
 import subprocess
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -116,6 +117,14 @@ def mux(src: str, video: Path, skips: list[tuple[float, float]]) -> int:
     if not subs:
         return 0
     tmp = Path(tempfile.mkdtemp(prefix="softsub_"))
+    try:
+        return _mux(src, video, skips, subs, tmp)
+    finally:
+        # Geçici klasör her çağrıda 100+ MB (resim altyazı); silinmeyince odak render /tmp'yi dolduruyordu
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tmp: Path) -> int:
     files = []
     mkv = video.suffix.lower() == ".mkv"
     for n, (s, lang) in enumerate(subs):
