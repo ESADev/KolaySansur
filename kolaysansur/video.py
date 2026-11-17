@@ -1260,14 +1260,15 @@ def _motion_gray(img: np.ndarray) -> np.ndarray:
 
 
 MOVE_DIFF = 25        # gri seviye farkı (0-255): bu kadar değişen piksel "kımıldamış"
-MOVE_BOX_PAD = 0.5    # karartmanın kutusu her yana bu oranda büyütülüp değişim orada aranır
-MOVE_MAX_SHARE = 0.5  # kutunun bundan fazlası değiştiyse genel hareket (kaydırma) sayılır, ekleme yapılmaz
+MOVE_RING = 0.1       # değişim parçası karartmanın bu kadar (boyun oranı) yakınında başlamalı
+MOVE_REACH = 0.6      # eklenen değişim karartmadan en çok boyun bu oranı kadar uzanır
+MOVE_MAX_SHARE = 0.3  # yakın halkanın bundan fazlası değiştiyse genel hareket sayılır, ekleme yapılmaz
 
 
 def _cover_moved(region: np.ndarray, ref: np.ndarray, cur: np.ndarray) -> np.ndarray:
     """Kopya karede karakter kımıldadıysa (arka plan sabit, yalnız o bölge değişiyor) kaynak maskesi geride kalır
-    (MHA S3E02 13:13 Pixie-Bob koşarken 5 karenin 4'ü kopya sayılmış). Karartma kutusunun çevresinde kaynağa göre
-    değişen pikseller de karartılır: eski yer zaten kara, yeni yer değişim olarak görünür."""
+    (MHA S3E02 13:13 Pixie-Bob koşarken 5 karenin 4'ü kopya sayılmış). Karartmaya bitişik (yakın halkada başlayan)
+    değişim parçaları eklenir; başka karakterlerin kımıldaması (bitişik değil) ve genel hareket eklenmez."""
     if not region.any():
         return region
     H, W = region.shape
@@ -1275,17 +1276,29 @@ def _cover_moved(region: np.ndarray, ref: np.ndarray, cur: np.ndarray) -> np.nda
     if not diff.any():
         return region
     h, w = diff.shape
-    ys, xs = np.nonzero(region)
-    y1, y2, x1, x2 = ys.min() * h / H, ys.max() * h / H, xs.min() * w / W, xs.max() * w / W
-    py, px = (y2 - y1) * MOVE_BOX_PAD + 2, (x2 - x1) * MOVE_BOX_PAD + 2
-    y1, y2 = int(max(0, y1 - py)), int(min(h, y2 + py + 1))
-    x1, x2 = int(max(0, x1 - px)), int(min(w, x2 + px + 1))
-    box = np.zeros_like(diff)
-    box[y1:y2, x1:x2] = diff[y1:y2, x1:x2]
-    if box[y1:y2, x1:x2].mean() > MOVE_MAX_SHARE:
+    reg = cv2.resize(region.astype(np.uint8), (w, h), interpolation=cv2.INTER_AREA) > 0
+    ys, xs = np.nonzero(reg)
+    if not len(ys):
         return region
-    box = cv2.dilate(box, np.ones((5, 5), np.uint8))
-    return region | cv2.resize(box, (W, H), interpolation=cv2.INTER_NEAREST).astype(bool)
+    size = max(ys.max() - ys.min(), xs.max() - xs.min()) + 1
+    k = max(3, int(size * MOVE_RING) | 1)
+    ring = cv2.dilate(reg.astype(np.uint8), np.ones((k, k), np.uint8)).astype(bool)
+    if diff[ring].mean() > MOVE_MAX_SHARE:      # karartmanın çevresi baştan sona değişiyor: kamera hareketi
+        return region
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(diff, connectivity=8)
+    touch = np.unique(lab[ring & (diff > 0)])
+    touch = touch[touch > 0]
+    if not len(touch):
+        return region
+    add = np.isin(lab, touch) & ring_limit(reg, size)
+    add = cv2.dilate(add.astype(np.uint8), np.ones((3, 3), np.uint8))
+    return region | cv2.resize(add, (W, H), interpolation=cv2.INTER_NEAREST).astype(bool)
+
+
+def ring_limit(reg: np.ndarray, size: int) -> np.ndarray:
+    """Eklenecek değişim karartmadan en çok karakter boyunun MOVE_REACH katı kadar uzağa gidebilir."""
+    k = max(3, int(size * MOVE_REACH) | 1)
+    return cv2.dilate(reg.astype(np.uint8), np.ones((k, k), np.uint8)).astype(bool)
 
 
 def _phase_shift(ref: np.ndarray, cur: np.ndarray) -> tuple[float, float] | None:
