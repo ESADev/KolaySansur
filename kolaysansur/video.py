@@ -1259,6 +1259,7 @@ def _motion_gray(img: np.ndarray) -> np.ndarray:
     return g.astype(np.float32)
 
 
+MOVE_COVER = False    # kapalı: üst üste binen karakterlerde komşuyu da karartıyordu (MHA S6E5 12:29 Bakugo)
 MOVE_DIFF = 25        # gri seviye farkı (0-255): bu kadar değişen piksel "kımıldamış"
 MOVE_RING = 0.1       # değişim parçası karartmanın bu kadar (boyun oranı) yakınında başlamalı
 MOVE_REACH = 0.6      # eklenen değişim karartmadan en çok boyun bu oranı kadar uzanır
@@ -1628,7 +1629,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             if dup_src != idx and mot_ref is not None and mot_ref[0] == dup_src:
                 cur_g = _motion_gray(img)
                 region = _shift_mask(region, mot_ref[1], cur_g)
-                region = _cover_moved(region, mot_ref[1], cur_g)
+                if MOVE_COVER:
+                    region = _cover_moved(region, mot_ref[1], cur_g)
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
