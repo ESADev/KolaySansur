@@ -39,10 +39,11 @@ SIZE_SHAPE_MIN = 0.3
 # (anne + çocuk kırpımında annenin eteği: MHA S1E1 13:31). Unisex sebepler (bodysuit, kolsuz) erkek
 # kahraman + kızlar kırpımında yanlış kişiye düşüyordu (S6E5 12:18 Bakugo; S1E1 171 sn).
 BREAST_MIN = 0.6
+CLOSE_BREAST = 0.75
 FEMALE_SPECIFIC = {"kisa_etek", "miniskirt", "pantyhose", "thighhighs", "leotard", "highleg_leotard", "highleg",
                    "bikini", "micro_bikini", "swimsuit", "one-piece_swimsuit", "school_swimsuit", "bra", "lingerie",
                    "cleavage", "sideboob", "underboob", "large_breasts", "huge_breasts", "garter_straps",
-                   "playboy_bunny", "dress", "strapless", "midriff", "crop_top", "gogus"}
+                   "playboy_bunny", "dress", "strapless", "midriff", "crop_top", "gogus", "gogus_yakin"}
 
 
 def mixed_crop(tags: dict[str, float], n_heads: int = 1) -> bool:
@@ -55,8 +56,14 @@ def size_shaped(tags: dict[str, float]) -> bool:
             and max(tags.get(t, 0) for t in UPPER_FRAME[1:]) < UPPER_FRAME_MAX)
 
 
-def gender(tags: dict[str, float]) -> str:
-    """'male' yalnızca erkek sinyali net baskınsa; belirsizse kadın kuralları (daha katı)."""
+HEADLESS_MALE_SURE = 0.9   # kafasız kırpımda erkek sayılmak için gereken 1boy
+
+
+def gender(tags: dict[str, float], has_head: bool = True) -> str:
+    """'male' yalnızca erkek sinyali net baskınsa; belirsizse kadın kuralları (daha katı).
+    Kafasız kırpımda etiketleyici gövdeye bakıp tahmin ediyor: göbeği açık kadın gövdesine 1boy 0.8,
+    male_focus 0.93 dedi (Fire Force E3 17:14). Kafasızken erkek ancak 1boy çok yüksekse (kullanıcı:
+    "eminliği düşükse yine de sansürlesin, erkek skoru yüksekse yapmasın")."""
     girl = max(tags.get("1girl", 0), tags.get("multiple_girls", 0), tags.get("otoko_no_ko", 0))
     boy = max(tags.get("1boy", 0), tags.get("multiple_boys", 0))
     # Üstsüz erkek kırpımda 1boy zayıf kalabiliyor (Kimetsu'da kadın+nude sanıldı)
@@ -65,6 +72,8 @@ def gender(tags: dict[str, float]) -> str:
     # Kırpımda iki kişi (anne + çocuk: MHA S1E1 13:31, 1girl 0.99 + 1boy 0.99): kadın kuralları
     # geçerli; erkek sayılınca kadının eteği hiç değerlendirilmiyordu
     if girl >= BOTH_SURE and boy >= BOTH_SURE:
+        return "female"
+    if not has_head and boy < HEADLESS_MALE_SURE and tags.get("topless_male", 0) < 0.4:
         return "female"
     return "male" if boy >= 0.35 and boy > girl else "female"
 
@@ -88,7 +97,10 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     rel_height: karakter kutusunun yüksekliği / kare yüksekliği."""
     if rel_height < level.min_char_height or not is_person(tags, level):
         return []
-    g = gender(tags)
+    g = gender(tags, has_head)
+    # Kafasız ve erkek olduğu kesin değil: kadın kuralları, ama yalnız kadına özgü kıyafet ve açık göbek
+    # sayılır (bodysuit/spread_legs/booru gövde kutusu erkek dövüş planlarında da çıkıyor: MHA S1E1 All Might)
+    unsure_male = g == "female" and gender(tags) == "male"
     wanted = level.male_tags if g == "male" else level.female_tags
     tags = dict(tags)
     if g == "female" and "kisa_etek" in wanted:
@@ -138,6 +150,8 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
         woman = max(tags.get("1girl", 0), tags.get("multiple_girls", 0))
         if woman >= WOMAN_MIN and tags.get("child", 0) < CHILD_MIN:
             reasons.append(f"kadin:{woman:.2f}")
+    if unsure_male:
+        reasons = [r for r in reasons if r.rsplit(":", 1)[0] in FEMALE_SPECIFIC | {"navel"}]
     # Kafasız iz (el, segmentasyon hatası) yalnız çok yüksek skorla tetikler. İstisna: kareyi
     # dolduran ve kesin kişi olan beden (sırtı dönük, yüzü saçla kapalı: KNY S3E04 Daki, yan göğüs
     # 0.83-0.87 elenmişti) normal eşiklerle değerlendirilir. Video kararında yalnız hiçbir karesinde
@@ -159,10 +173,16 @@ def character_reasons(tags: dict[str, float], booru: list[dict], level: Level,
     if (br >= BREAST_MIN and tags.get("1girl", 0) >= 0.9 and tags.get("1boy", 0) < 0.5
             and any(b["cls"] == "bust" and b["score"] >= 0.6 for b in booru)):
         reasons.append(f"gogus:{br:.2f}")
+    # Göğüs yakın planı: kadraj göğse yakın, kişi etiketi zayıf (yüz yarım), booru kutusu çıkmıyor
+    # (MHA S6E5 0:15 Mirko alttan çekim: breasts 0.80, close-up 0.71, 1girl 0.60)
+    # Kafa şart: kafasız kırpımda (forma, gömlek, gökyüzü) etiketleyici göğüs uyduruyor (Haikyuu S4E9 20:34)
+    elif (has_head and tags.get("breasts", 0) >= CLOSE_BREAST and tags.get("close-up", 0) >= 0.5 and g == "female"
+            and tags.get("1girl", 0) >= 0.5 and tags.get("1boy", 0) < 0.3):
+        reasons.append(f"gogus_yakin:{tags['breasts']:.2f}")
     reasons += [f"yolo:{b['cls']}:{b['score']:.2f}" for b in booru
                 if b["cls"] in level.booru_classes and b["score"] >= level.booru_thr(b["cls"])
                 # kadın bölgeleri (göğüs) erkekte tetiklemesin; açık popo/bacak açma herkeste
-                and not (g == "male" and b["cls"] in {"boob", "sideb", "belly", "hip", "butt"})]
+                and not ((g == "male" or unsure_male) and b["cls"] in {"boob", "sideb", "belly", "hip", "butt"})]
     return reasons
 
 

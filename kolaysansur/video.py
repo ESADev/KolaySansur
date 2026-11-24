@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import cv2
@@ -31,7 +31,7 @@ from imgutils.metrics import ccip_difference, ccip_extract_feature
 from .analyze import Analyzer, Character
 from .decide import (FEMALE_SPECIFIC, LEG_EVIDENCE, LEG_EVIDENCE_MIN, KISS_STRONG, character_reasons, mixed_crop,
                      size_shaped, gender, is_person, pair_signal, scene_action, scene_reasons)
-from .render import black_out, blur_frame, body_mask
+from .render import SOFT_BASE, SOFT_FOCUS, black_out, blur_frame, body_mask, soften
 from .rules import FEMALE as _FEMALE_RULES, CHILD_MIN, SCENE_CATEGORY, SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
@@ -667,7 +667,19 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 # (decide.FEMALE_SPECIFIC). Bakugo + arkasındakiler 'bodysuit 0.54' (S6E5 12:18) düşer,
                 # anne + çocuk kırpımında annenin eteği (S1E1 13:31) kalır.
                 r = [x for x in r if x.rsplit(":", 1)[0] in FEMALE_SPECIFIC]
-            per.append((r, gender(smp["tags"])))
+            per.append((r, gender(smp["tags"], head)))
+        if never_head and len(tr["samples"]) >= 2:
+            # Kafası hiç bulunamayan iz (uzak, hızlı hareket): tek örnekte zayıf sebep gürültü, ama aynı sebep
+            # örneklerin yarısında tekrar ediyor ve iz kesin kadınsa gerçek (MHA S6E5 0:05 Mirko tekmesi:
+            # 4 örneğin 3'ünde thighhighs 0.53-0.77, 1girl 0.94-0.99; 0.9 kafasız eşiğine takılıyordu)
+            girl_ = np.median([s_["tags"].get("1girl", 0) for s_ in tr["samples"]])
+            boy_ = np.median([s_["tags"].get("1boy", 0) for s_ in tr["samples"]])
+            if girl_ >= HEADLESS_REPEAT_GIRL and boy_ < 0.3:
+                alt = [character_reasons(s_["tags"], s_["booru"], level, 1.0, True, False) for s_ in tr["samples"]]
+                cnt = Counter(x.rsplit(":", 1)[0] for r in alt for x in set(r))
+                rep = {k for k, c in cnt.items() if c >= max(2, len(alt) / 2)}
+                per = [(r + [x for x in a_ if x.rsplit(":", 1)[0] in rep and x not in r], g)
+                       for (r, g), a_ in zip(per, alt)]
         if track_long[tid] >= TRACK_LONG_SKIRT:
             # Etek iz içinde kısalmaz: bir karede (ya da çekimin tam karesinde) net uzun görünüyorsa diğer
             # karelerdeki 'kısa etek' / çorap etiketleyici gürültüsüdür (Haikyuu S4E9 Shimizu: aynı izde
@@ -705,6 +717,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     if ccip is not None and len(ccip):
         skips = [(x["start_frame"], x["end_frame"]) for x in scenes if x["action"] == "skip"]
         _propagate_identity(analysis, flagged, ccip, skips)
+    if masks_ is not None:
+        _link_continuation(analysis, flagged, masks_)
     # Kareyi dolduran beden odağı: karartma kareyi büyük ölçüde kaplıyor ve sebep beden odaklı teşhirse çekim atlanır.
     # Kare zaten izlenemez, maske bir an kaçınca da açılma oluyordu (MHA S1E1 5:36 dev Mt. Lady, Haikyuu S4E9 16:55).
     if masks_ is not None:
@@ -734,6 +748,74 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 })
         scenes.sort(key=lambda s: s["start"])
     return {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
+
+
+HEADLESS_REPEAT_GIRL = 0.9   # kafasız izde tekrar eden sebep kuralı: örnek medyanı 1girl
+CONT_GAP = 8          # kare: aynı çekimde iz bitip bu kadar kare içinde aynı yerde yenisi başlarsa aynı karakter
+CONT_OVERLAP = 0.3    # sınır karelerindeki maskelerin örtüşmesi (IoU; kaynak maske biraz genişletilmiş)
+CONT_RATIO = (0.4, 2.5)   # yeni izin alanı / kaynağın alanı
+
+
+def _link_continuation(analysis: dict, flagged: dict, masks_) -> None:
+    """Aynı çekimde izi kopan karakter: işaretli iz bitip birkaç kare içinde aynı yerde yeni iz başlıyorsa
+    (hızlı hareket, kafa kaybı, kalabalığa girme) yeni iz de işaretlenir. CCIP kafasız/küçük izi
+    eşleştiremiyordu (MHA S6E5 0:05 Mirko tekmesi: iz 5 tek kare, devamı iz 8 kafasız 19 kare).
+    Kesin erkek iz (kafalı örneklerin çoğu erkek) devam sayılmaz."""
+    frames, tracks = analysis["frames"], analysis["tracks"]
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+
+    def edge_mask(tid, last):
+        tr = tracks[tid]
+        rng = range(tr["last"], tr["first"] - 1, -1) if last else range(tr["first"], tr["last"] + 1)
+        for f in rng:
+            fu = frames[f].get("dup", f)
+            ks = [k + 1 for k, c in enumerate(frames[fu].get("chars", [])) if str(c["track"]) == tid]
+            if ks:
+                return np.isin(masks_(fu), ks)
+        return None
+
+    def male(tid):
+        gs = [gender(x["tags"], any(c["heads"] for c in frames[x["frame"]].get("chars", [])
+                                    if c["track"] == int(tid))) for x in tracks[tid]["samples"]]
+        return gs.count("male") * 2 > len(gs)
+
+    def person(tid):
+        return np.median([max(x["tags"].get(k, 0) for k in ("1girl", "1boy", "solo")) for x in tracks[tid]["samples"]]) >= 0.5
+
+    by_shot = defaultdict(list)
+    for tid, tr in tracks.items():
+        by_shot[tr["shot"]].append(tid)
+    changed = True
+    while changed:
+        changed = False
+        for shot, tids in by_shot.items():
+            # Yalnız kendi kanıtıyla işaretli iz kaynak olur: devam/parça/kimlik zinciri kalabalıkta yürüyordu (Haikyuu S4E9 20:34)
+            src = [t for t in tids if t in flagged and not flagged[t]["reasons"][0].startswith(("devam:", "parca:", "ayni_karakter:"))]
+            for t in tids:
+                if t in flagged or male(t) or not person(t):
+                    continue
+                tr = tracks[t]
+                for F in src:
+                    fr = tracks[F]
+                    if 1 <= tr["first"] - fr["last"] <= CONT_GAP:
+                        a_, b_ = edge_mask(F, True), edge_mask(t, False)
+                    elif 1 <= fr["first"] - tr["last"] <= CONT_GAP:
+                        a_, b_ = edge_mask(F, False), edge_mask(t, True)
+                    else:
+                        continue
+                    if a_ is None or b_ is None or not a_.any() or not b_.any():
+                        continue
+                    # Benzer büyüklükte ve büyük ölçüde aynı yerde: kalabalıkta komşu kişi ya da iri karakterin
+                    # yanındaki parça devam sayılmasın (ilk deneme MHA S1E1 kalabalığında 31 yanlış bağ)
+                    ratio = b_.sum() / a_.sum()
+                    da = cv2.dilate(a_.astype(np.uint8), kernel).astype(bool)
+                    ov = (da & b_).sum() / (da | b_).sum()
+                    if CONT_RATIO[0] <= ratio <= CONT_RATIO[1] and ov >= CONT_OVERLAP:
+                        base = [r for r in flagged[F]["reasons"] if not r.startswith(("devam:", "parca:", "oran:"))]
+                        flagged[t] = {"reasons": [f"devam:{F}:{ov:.2f}"] + base[:3], "gender": flagged[F]["gender"],
+                                      "first": tr["first"], "last": tr["last"]}
+                        changed = True
+                        break
 
 
 TRACK_LONG_SKIRT = 0.5   # izin herhangi bir örneğinde uzun etek/elbise bu skoru geçerse iz 'kisa_etek' almaz
@@ -1244,6 +1326,84 @@ class _Regions:
         return None
 
 
+def _dup_dist(a: np.ndarray, b: np.ndarray) -> float:
+    """İki küçük gri kare arasındaki fark; genel kayma telafi edilerek (kamera kaydırması)."""
+    d = float(np.abs(a - b).mean())
+    sh = _phase_shift(a, b)
+    if sh is not None:
+        moved = cv2.warpAffine(a, np.float32([[1, 0, sh[0]], [0, 1, sh[1]]]), a.shape[::-1],
+                               borderMode=cv2.BORDER_REPLICATE)
+        d = min(d, float(np.abs(moved - b).mean()))
+    return d
+
+
+def _redirect_dups(analysis: dict, work: Path) -> None:
+    """Kopya kareyi içerikçe en yakın gerçek kareye bağlar (analysis["frames"] yerinde değişir).
+    Analiz kareyi bir öncekiyle karşılaştırıp kopya sayıyor; yavaş değişim (karakterler yavaşça beliriyor,
+    uzun yavaş kaydırma) zincir boyunca birikip ilk kaynaktan çok uzaklaşıyor. Haikyuu S4E9 0:04 fansub
+    kartında 88-159 kareleri boş 87'ye bağlıydı, kızlar karartılmadı; 17:52 kaydırmada maske geride kaldı.
+    Zincirdeki her kare önceki kaynak ile sonraki gerçek kareden (aynı çekimde) hangisine yakınsa ona bağlanır.
+    Sonuç bölüm klasöründe önbelleklenir (video bir kez küçük gri okunur)."""
+    frames = analysis["frames"]
+    if not any("dup" in f for f in frames):
+        return
+    cache = work / "dup_yon.json"
+    key = (work / "analysis.json").stat().st_mtime
+    remap = None
+    if cache.exists():
+        c = json.loads(cache.read_text())
+        if c.get("key") == key and c.get("v") == DUP_REDIRECT_V:
+            remap = {int(k): v for k, v in c["remap"].items()}
+    if remap is None:
+        shot = np.zeros(len(frames), int)
+        for n, (a, b) in enumerate(analysis["shots"]):
+            shot[a:b + 1] = n
+        nxt = np.full(len(frames), -1)
+        j = -1
+        for i in range(len(frames) - 1, -1, -1):
+            nxt[i] = j
+            if "dup" not in frames[i]:
+                j = i
+        need = set()
+        for i, f in enumerate(frames):
+            if "dup" in f and nxt[i] >= 0 and shot[nxt[i]] == shot[i]:
+                need |= {i, f["dup"], int(nxt[i])}
+        W = MOTION_W
+        H = max(1, round(analysis["height"] * W / analysis["width"]))
+        proc = subprocess.Popen(["ffmpeg", "-v", "error", "-i", analysis["source"], "-map", "0:v:0",
+                                 "-vf", f"scale={W}:{H}:flags=area,format=gray", "-f", "rawvideo", "-"],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        gray, i = {}, 0
+        while i <= max(need, default=-1):
+            buf = proc.stdout.read(W * H)
+            if len(buf) < W * H:
+                break
+            if i in need:
+                gray[i] = np.frombuffer(buf, np.uint8).reshape(H, W).astype(np.float32)
+            i += 1
+        proc.kill()
+        proc.wait()
+        remap = {}
+        for i, f in enumerate(frames):
+            n_ = int(nxt[i])
+            if "dup" not in f or n_ < 0 or shot[n_] != shot[i] or not {i, f["dup"], n_} <= gray.keys():
+                continue
+            if _dup_dist(gray[n_], gray[i]) < DUP_REDIRECT_GAIN * _dup_dist(gray[f["dup"]], gray[i]):
+                remap[i] = n_
+        cache.write_text(json.dumps({"key": key, "v": DUP_REDIRECT_V, "remap": remap}))
+    for i, n_ in remap.items():
+        frames[i]["dup"] = n_
+
+
+SOFT_FOCUS_REASONS = BIG_FOCUS | {"gogus", "gogus_yakin", "large_breasts", "huge_breasts", "cleavage", "sideboob",
+                                  "underboob", "boob", "sideb"}
+SOFT_EDGES = True     # karartma kenarı yumuşatılır (render.soften); kullanıcı 2026-11-24: "tayt gibi oluyor"
+DUP_REDIRECT_V = 2
+FACE_HOLD = 12        # kare: izde bulunan yüz, dedektör kaçırsa da bu kadar açık tutulur
+FACE_HOLD_IOU = 0.5   # ...kafa kutusu o kareyle bu kadar örtüşüyorsa
+DUP_REDIRECT_GAIN = 0.9   # sonraki kare belirgin biçimde daha yakın olmalı (eşitlikte önceki kaynak kalır)
+
+
 MOTION_W = 256          # kayma tahmini çözünürlüğü (genişlik)
 MOTION_MIN_RESP = 0.2   # faz korelasyonu güveni: altında kayma uygulanmaz (sahne içi hareket, belirsiz)
 MOTION_MIN_PX = 0.5     # tahmin çözünürlüğünde en küçük kayma
@@ -1307,7 +1467,10 @@ def _phase_shift(ref: np.ndarray, cur: np.ndarray) -> tuple[float, float] | None
     if min(ref.shape) < 8:
         return None
     win = cv2.createHanningWindow(ref.shape[::-1], cv2.CV_32F)
-    (dx, dy), resp = cv2.phaseCorrelate(ref, cur, win)
+    # Kopya şart: phaseCorrelate pencereyi girdinin üstüne yazıyor. Kopya zincirinde aynı kaynak gri kare her karede
+    # yeniden kullanılınca ilk kareden sonra bozuk referansla ölçülüyor, maske kaydırmada geride kalıyordu
+    # (Haikyuu S4E9 17:52, CSM E5 7:48 Makima)
+    (dx, dy), resp = cv2.phaseCorrelate(ref.copy(), cur.copy(), win)
     if resp < MOTION_MIN_RESP or max(abs(dx), abs(dy)) < MOTION_MIN_PX:
         return None
     m = np.float32([[1, 0, dx], [0, 1, dy]])
@@ -1404,6 +1567,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         skip |= ~keep
         shots_keep = {n_ for n_, (a_, b_) in enumerate(analysis["shots"]) if keep[a_:b_ + 1].any()}
     if memo is None:
+        _redirect_dups(analysis, work)
         _absorb_fragments(analysis, decision["flagged_tracks"], work)
         (work / f"decision_{level_name}.json").write_text(json.dumps(decision, ensure_ascii=False, indent=1))
         plan = _frame_plan(analysis, decision["flagged_tracks"], work)
@@ -1508,6 +1672,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         return live_cache[src_]
 
     face_cache = {}
+    face_hold = {}   # iz → [(kaynak kare, kafa kutusu, açılan dikdörtgenin kutuya göre konumu)]
 
     def face_open(box, src_i, img, t_):
         """İşaretli karakterin kafa kutusundan açılacak alan (bool maske, kare boyu). Kafa istisnası doğrulanmış
@@ -1538,6 +1703,21 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                      max(fx2 + FACE_PAD_X * fw, x2), min(fy2 + FACE_PAD_DOWN * fh, y2))
                 cv2.rectangle(m, (int(r[0]), int(r[1])), (int(r[2]), int(r[3])), 1, -1)
                 found = True
+                if t_ is not None:
+                    bw, bh = max(x2 - x1, 1), max(y2 - y1, 1)
+                    face_hold.setdefault(t_, []).append(
+                        (src_i, box, ((r[0] - x1) / bw, (r[1] - y1) / bh, (r[2] - x1) / bw, (r[3] - y1) / bh)))
+        if t_ in face_hold:
+            # Yüz kutusunun boyu kareden kareye oynuyor (saç bir girip bir çıkıyor), dedektör ara ara hiç bulamıyor:
+            # yüz yanıp sönüyordu (MHA S1E1 6:58 sınıfta gözlüklü kız). Bu izde son FACE_HOLD karede açılan
+            # alanların birleşimi, kafa kutusu aynı yerdeyse kutuya göre aynı konumda açılır.
+            face_hold[t_] = [e for e in face_hold[t_] if abs(src_i - e[0]) <= FACE_HOLD]
+            bw, bh = x2 - x1, y2 - y1
+            for f0, b0, rel in face_hold[t_]:
+                if _box_iou(b0, box) >= FACE_HOLD_IOU:
+                    cv2.rectangle(m, (int(x1 + rel[0] * bw), int(y1 + rel[1] * bh)),
+                                  (int(x1 + rel[2] * bw), int(y1 + rel[3] * bh)), 1, -1)
+                    found = True
         if not found:
             # Doğrulama izin ±HEAD_VERIFY_WIN karedeki örneklerine bakar: dev yakın planda kafa kutusu bütün
             # kareyi kaplıyor, popo kutusu ancak birkaç kare sonraki örnekte çıkıyor (S1E1 5:36)
@@ -1582,6 +1762,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         cap.set(cv2.CAP_PROP_POS_FRAMES, idx + 1)
     mot_ref = None
     ref_cap = None
+    # Göğüs/popo belirgin karakter: siluet daha güçlü bozulur (render.SOFT_FOCUS)
+    focus_tracks = {t for t, v in flagged.items()
+                    if any(r.rsplit(":", 1)[0].removeprefix("yolo:") in SOFT_FOCUS_REASONS for r in v["reasons"])}
     while idx < last:
         ok, img = cap.read()
         if not ok:
@@ -1608,6 +1791,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         small = regions.at(idx)
         if small.any():
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
+            if SOFT_EDGES:
+                # Siluet bozma yüz açılmadan önce: kafa kesimi en son, yoksa boyun hattı yumuşayıp belli olur
+                region = soften(region, SOFT_FOCUS if any(str(c["track"]) in focus_tracks
+                                                          for c in frames_[frames_[idx].get("dup", idx)].get("chars", [])) else SOFT_BASE)
             # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
             # izden ötekine atanıyor, öteki izin maskesi yüzü kapatıyordu (KNY S3E04 4:31 Daki)
             src_i = frames_[idx].get("dup", idx)

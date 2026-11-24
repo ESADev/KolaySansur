@@ -99,7 +99,7 @@ MALE = {
 # Tüm kare üzerinde. Tetiklenirse sahnenin (shot) tamamına kategorinin aksiyonu uygulanır.
 SCENE = {
     "hafif": [
-        "kiss", "french_kiss", "imminent_kiss", "incoming_kiss", "surprise_kiss", "kissing_neck",
+        "kiss", "french_kiss", "surprise_kiss", "kissing_neck",
         "after_kiss", "groping", "grabbing_another's_breast",
         "grabbing_another's_ass", "straddling", "lying_on_person", "mixed-sex_bathing", "onsen",
         "bathing", "shared_bathing", "same-sex_bathing", "bath", "bathtub", "showering",
@@ -109,6 +109,8 @@ SCENE = {
         "kissing_cheek", "kissing_forehead", "kissing_hand",
     ],
     "kati": [
+        # Öpmek üzere: öpüşme olmadan kesmek gereksiz (kullanıcı, 2026-11-24, CSM E5 15:33)
+        "imminent_kiss", "incoming_kiss",
         "hug", "hetero", "couple",
     ],
 }
