@@ -22,6 +22,12 @@ from .models import fetch
 CROP_MARGIN = 0.08
 KADIN_ESIK = -0.0009   # ham skor; ölçümdeki "eşik 0" (yüzlü kümede iki sınıf medyanının ortası)
 TEXT = Path(__file__).with_name("siglip2_cinsiyet_metin.npz")
+# Kafası hiç görülmeyen iz için (gercek/prep.py): aynı görüntü gömmesinden iki skor daha.
+# kisi: max(kişi cümleleri) − max(kişi-değil: el, nesne, bulanık arka plan, ağaç, kâğıt, kamera, camda yansıma,
+# duvar, kol). Mentalist'te 422 kafasız izde eller/kamera/çiçek −0.01'in altında, kişiler üstünde.
+# sirt: arkadan kadın cümleleri (uzun saç, at kuyruğu, kadın sırtı/omzu) − erkek (kısa saç, erkek sırtı, ceket).
+# Genel kadın skoru yalnız saç görünen kırpımda yanılıyor (arkadan uzun sarı saç −0.016); sirt bunu düzeltiyor.
+TEXT2 = Path(__file__).with_name("siglip2_kisi_sirt_metin.npz")
 
 
 def crop_box(box, w: int, h: int, margin: float = CROP_MARGIN):
@@ -39,6 +45,9 @@ class BodyGender:
         self.sess = ort.InferenceSession(str(fetch("siglip2_vision")), providers=provs)
         t = np.load(TEXT)
         self.w = (t["woman"] - t["man"]).astype(np.float32)
+        t2 = np.load(TEXT2)
+        self.person, self.nonperson = t2["person"], t2["nonperson"]
+        self.w_sirt = (t2["sirt_woman"] - t2["sirt_man"]).astype(np.float32)
 
     @staticmethod
     def _prep(crop_bgr: np.ndarray) -> np.ndarray:
@@ -48,16 +57,19 @@ class BodyGender:
         x = np.asarray(im, np.float32) / 255.0
         return ((x - 0.5) / 0.5).transpose(2, 0, 1)
 
-    def scores(self, crops_bgr: list[np.ndarray], batch: int = 16) -> list[float]:
+    def scores(self, crops_bgr: list[np.ndarray], batch: int = 16) -> list[dict]:
+        """Kırpım başına {'kadin_skor', 'kisi_skor', 'sirt_skor'}."""
         out = []
         for i in range(0, len(crops_bgr), batch):
             x = np.stack([self._prep(c) for c in crops_bgr[i:i + batch]])
             e = self.sess.run(["pooler_output"], {"pixel_values": x})[0].astype(np.float32)
             e /= np.linalg.norm(e, axis=1, keepdims=True) + 1e-9
-            out += [float(v) for v in e @ self.w]
+            kisi = (e @ self.person.T).max(1) - (e @ self.nonperson.T).max(1)
+            out += [{"kadin_skor": round(float(a), 4), "kisi_skor": round(float(b), 4), "sirt_skor": round(float(c), 4)}
+                    for a, b, c in zip(e @ self.w, kisi, e @ self.w_sirt)]
         return out
 
-    def __call__(self, img_bgr: np.ndarray, boxes) -> list[float]:
+    def __call__(self, img_bgr: np.ndarray, boxes) -> list[dict]:
         h, w = img_bgr.shape[:2]
         crops = []
         for b in boxes:

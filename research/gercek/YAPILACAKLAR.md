@@ -24,6 +24,24 @@ analiz `out/gercek/mentalist_klip`, odak listesi `out/gercek/odak/mentalist.json
 - ✅ Eski render'daydı (tek kare explicit 0.91). SCENE_MIN_HITS=2 ile güncel kararda sahne yok. Odak kesitiyle
   doğrulanacak.
 
+## 2b. Yüz maskesi taşması (3:11 profil: saç teli, kenarda arka plan, çene altı)
+- Kök: genişletme (DILATE +0.03) saç/boyun/arka plan çıkarıldıktan SONRA yapılıyordu.
+- ✅ Kullanıcı 4 hali karşılaştırdı (out/gercek/odak/maske_karsilastirma.jpg), "içe çekilmiş az" seçti → DILATE −0.015.
+- Kalan: alna yatan saç teli (model cilt sanıyor).
+
+## 2c. Siluet bozma (render.soften) gerçek modda 0.3 (anime 0.6) — kullanıcı seçti
+- ⏳ DENETİM (kullanıcı: "unutma"): dar giyimli, silueti belirgin (tahrik edici olabilecek) bir karakter ve çekim
+  açısında 0.3'ü kullanıcıya gösterip onaylat. Kötü sahne işiyle birlikte (GoT) uygun sahne seç.
+- Yüz maskesi son hali: DILATE −0.0075 (çekmesiz ile az içe çekilmiş ortası, kullanıcı).
+
+## 2d. Tesettürde kadın kolu ve bacağı (kullanıcı 2026-11-26)
+- "tesettür modunda gerçek görüntülerde kadın kolunu da sansürlesek iyi olur ... patrick jane kadının elini tutuyor.
+  orda sadece kollar gözüküyor ... kolu doğru ayırt edemiyrosak kadın erkek diye, sorun değil" — "bacak kesin
+  sansürlenmeli bu tarz bi durumda".
+- Durum: yalnız el/kol görünen kırpım kişi skorunda "el" → kişi değil (Mentalist 660/661 büyük ihtimalle bu sahne).
+- Plan: SigLIP2'ye "a woman's hand/arm/legs" vs "a man's hand/arm/legs" cümleleriyle ölç; bacak için kaçırmama
+  yönünde eşik. Aynı çekimde kadının kendisi görünüyorsa kol zaten onun maskesinde. Başka çekimle iz bağlama zor.
+
 ## 4. Yüz titremesi (0:31 kalabalık)
 - Kullanıcı önerisi: yüz maskesine de Cutie yayması. Kök: 40-60 px yüzlerde ayrıştırma kareden kareye farklı
   (ardışık IoU çoğu kez < 0.3, ara ara boş), dedektör ara ara kaçırıyor.
@@ -43,6 +61,8 @@ analiz `out/gercek/mentalist_klip`, odak listesi `out/gercek/odak/mentalist.json
 - SigLIP kişi/kişi değil (kadın+erkek ortalaması) ayırmadı, denendi.
 
 ## 4c. v3 odak (out/gercek/odak/mentalist_kadin_v3.mp4) — kendi kontrolüm
+- Kullanıcı: "kişi olmayan parçalar != kafası olmayan parçalar. arkası dönük kadın da sansürlenmeli. ama bunu
+  yapcaz diye diğerlerini bozmayalım".
 - Kaçan: karşı çekimde kadrajın kenarındaki bulanık kadın omzu. 2:45: RTMDet hiç kişi bulmamış. 3:45 (iz 678):
   kafasız, skor −0.004 → "kafasız parça" kuralına takıldı. Çözüm adayı: omuz üstü çekimde karşı çekimin kadını
   (aynı sahnede yüzü görülen kadın + kadraj kenarında kafasız büyük parça) → kadın. ⏳
@@ -51,5 +71,12 @@ analiz `out/gercek/mentalist_klip`, odak listesi `out/gercek/odak/mentalist.json
 - tesettür face_hold birikmesi; Packed zlib; Cutie yaymada uzun çekim (6672 kare) kareleri → PNG/uint8/üreteç;
   yayma önbelleği 10 dk'da bir diske. GoT kuyruğu DUR ile durduruldu, kararlar oturunca yeniden.
 
-## Sonra (kullanıcı: "en son")
-- Kötü +18 sahne atlama ayarı (The Boys vb.), ses analizi.
+## Sonra (kullanıcı: "en son"; şu anki iş bitip kullanıcı onaylayınca)
+- Kullanıcı (2026-11-26): "kötü ve explicit veya erotic veya kısmi popo/meme açık veya dar giyindiği için belli eden
+  kıyafetli veya erotik ses içeren sahneleri ... bi kısmını atlamak ve bi kısmını sansürlemek üzere. GOT render'ı
+  bunun için biçilmiş kaftan." — "yavaş yavaş ve emin adımlarla"; önce mevcut iş bitip teyit edilecek.
+- Kullanıcı (2026-11-26): animede "aşırı explicit'te kullanılmayacak, cinsel organ algılamaya uğraşma" demişti; gerçek
+  dizilerde (GoT) açık meme, açık popo, full frontal ve cinsel organ görünen sahneler beklenenden çok fazla →
+  "bu kısımları özellikle kesinlikle atlamayı iyi yapmamız lazım". Çıplaklık atlaması bu işin en önemli parçası.
+- Plan: GoT S01E01 (analiz hazır) üzerinde atlama/sansür ayrımı, kısmi açıklık + dar kıyafet kuralları, ses
+  analizi (erotik ses modeli; ajan durdurulmuştu). The Boys S01E01 de indirildi.

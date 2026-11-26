@@ -16,6 +16,9 @@ class GercekBackend:
     FALSE_CUT = 0.5
     SCENE_MIN_HITS = 2  # sahne sebebi (rating, öpüşme...) en az bu kadar örnekte görülmeli (video.py)
     SPLIT_SAME = 0.45   # iz bölme: iki parçanın yüzü bu kadar yakınsa aynı kişi (CCIP'te 0.12)
+    # Siluet bozma (render.soften) normal kat sayısı; anime 0.6. Kullanıcı Mentalist odakta 0.6 ile 0.3'ü
+    # karşılaştırıp 0.3'ü seçti (2026-11-26). Dar giyimli, silueti belirgin bir karakterde yeniden denetlenecek.
+    SOFT_BASE = 0.3
 
     def analyzer(self):
         from .analyze import GercekAnalyzer

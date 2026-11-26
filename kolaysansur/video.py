@@ -1878,7 +1878,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             if SOFT_EDGES:
                 # Siluet bozma yüz açılmadan önce: kafa kesimi en son, yoksa boyun hattı yumuşayıp belli olur
                 region = soften(region, SOFT_FOCUS if any(str(c["track"]) in focus_tracks
-                                                          for c in frames_[frames_[idx].get("dup", idx)].get("chars", [])) else SOFT_BASE)
+                                                          for c in frames_[frames_[idx].get("dup", idx)].get("chars", []))
+                                else getattr(_mod.of(analysis), "SOFT_BASE", SOFT_BASE))
             # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
             # izden ötekine atanıyor, öteki izin maskesi yüzü kapatıyordu (KNY S3E04 4:31 Daki)
             src_i = frames_[idx].get("dup", idx)

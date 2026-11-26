@@ -34,7 +34,9 @@ CLIP = 0.12         # maske SCRFD kutusunun her yanda bu oranda genişletilmişi
 # yarıçapı ELL_A, enine yarıçap ELL_B. Alın üstü ~-1.15, çene ucu ~1.7. Eksen boyu kırpma (-1.25..1.85) şakaktaki
 # saç tutamını ve çene altındaki boynu açık bırakıyordu (Mentalist 2:41, kullanıcı).
 ELL_C, ELL_A, ELL_B = 0.28, 1.42, 1.12
-DILATE = 0.03        # genişletme: yüz kutusu uzun kenarının oranı (en az 1 px)
+DILATE = -0.0075     # < 0: içe çekme (yüz kutusu uzun kenarının oranı). Genişletme (+0.03) saç/boyun/arka
+                     # plan çıkarıldıktan sonra yapıldığı için tam oralara taşıyordu (Mentalist 3:11 profil, kullanıcı
+                     # 4 hali karşılaştırıp "içe çekilmiş az" (−0.015) seçti, sonra çekmesiz ile ortası istedi, 2026-11-26)
 MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
 
@@ -120,10 +122,10 @@ class FaceParser:
         # cilt bileşeni saçı çevreleyebilir (arkadan profil: yüz + ense halka olur); doldurma yalnız
         # arka plan sanılan karanlık yüz parçalarını kapatsın, saç/kulak/boyun açılmasın
         m[self._never[lab]] = 0
-        r = max(1, int(round(DILATE * box_side_px * s)))  # kırpım pikselinde
+        r = int(round(abs(DILATE) * box_side_px * s))  # kırpım pikselinde; DILATE < 0 → içe çekme
         if r > 0:
             k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
-            m = cv2.dilate(m, k)
+            m = cv2.dilate(m, k) if DILATE > 0 else cv2.erode(m, k)
         return m * 255
 
     # ------------------------------------------------------------------ ana API

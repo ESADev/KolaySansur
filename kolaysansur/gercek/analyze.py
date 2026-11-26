@@ -94,7 +94,7 @@ class GercekAnalyzer:
         for k, ch in enumerate(chars):
             ch.tags = dict(tags[k + 1])
             ch.booru = [{kk: v for kk, v in b.items() if kk != "nn"} for b in regions if _overlap(b["box"], ch.mask) > 0.3]
-            ch.tags["kadin_skor"] = round(body_g[k], 4)
+            ch.tags.update(body_g[k])
             # Kişinin yüzü: kafalarından birinin içinde kalan en büyük yüz
             mine = [f for f in faces if any(_inside(f[0], hb) >= FACE_IN_HEAD for hb in ch.heads)]
             ch.ccip = None

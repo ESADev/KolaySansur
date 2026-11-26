@@ -1,4 +1,4 @@
-"""Var olan gerçek mod analizine bedenden kadın skoru (tags['kadin_skor']) ekler; analiz yeniden çalışmaz.
+"""Var olan gerçek mod analizine bedenden kadın skoru (tags['kadin_skor']) (ve kisi_skor, sirt_skor) ekler; analiz yeniden çalışmaz.
 
 Kişi kutusu kare maskesinden (masks/NNNNNN.png, değer = karedeki sıra + 1) çıkar, kırpım gercek/gender.py ile
 aynı (%8 pay, ham). analysis.json önce analysis.json.bak'a kopyalanır.
@@ -19,7 +19,7 @@ a = json.loads((work / "analysis.json").read_text())
 want = defaultdict(list)          # kare → [(iz, örnek)]
 for tid, tr in a["tracks"].items():
     for s in tr["samples"]:
-        if "kadin_skor" not in s["tags"]:
+        if "sirt_skor" not in s["tags"]:
             want[s["frame"]].append((tid, s))
 if not want:
     print("hepsi hazır")
@@ -47,7 +47,7 @@ while fi <= last:
             boxes.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
             smps.append(s)
         for s, v in zip(smps, bg(img, boxes)):
-            s["tags"]["kadin_skor"] = round(v, 4)
+            s["tags"].update(v)
             n += 1
         if n and fi % 500 == 0:
             print(f"\r  {fi}/{last} kare, {n} örnek, {time.time() - t0:.0f} sn", end="", file=sys.stderr)
