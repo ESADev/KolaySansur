@@ -2,6 +2,7 @@
 
   kolaysansur                                                      # seçimli arayüz
   python -m kolaysansur analyze BOLUM.mkv -w work/bolum1          # modeller, bir kez (yavaş)
+  python -m kolaysansur analyze FILM.mkv -w work/film --mod gercek # canlı çekim film/dizi modu
   python -m kolaysansur render work/bolum1 -l orta -o bolum1.mp4   # karar + video (hızlı)
   python -m kolaysansur image resim.jpg -l kati                    # tek görsel, hata ayıklama
 """
@@ -27,6 +28,8 @@ def main() -> None:
     a.add_argument("video")
     a.add_argument("-w", "--work", required=True, help="Analiz klasörü")
     a.add_argument("--sample-every", type=int, default=6, help="Kaç karede bir etiketleme (varsayılan 6)")
+    a.add_argument("--mod", choices=("anime", "gercek"), default="anime",
+                   help="anime (varsayılan) ya da gercek: canlı çekim film/dizi modelleri")
 
     r = sub.add_parser("render", help="Seviyeye göre sansürlü video üret")
     r.add_argument("work")
@@ -41,14 +44,15 @@ def main() -> None:
     i.add_argument("image")
     i.add_argument("-l", "--level", choices=CHOICES, default="orta")
     i.add_argument("-o", "--out")
+    i.add_argument("--mod", choices=("anime", "gercek"), default="anime")
 
     args = p.parse_args()
 
     if args.cmd == "analyze":
-        from .analyze import Analyzer
+        from .mod import backend
         from .video import analyze_video, ensure_ffmpeg
         ensure_ffmpeg()
-        analyze_video(args.video, args.work, Analyzer(), sample_every=args.sample_every)
+        analyze_video(args.video, args.work, backend(args.mod).analyzer(), sample_every=args.sample_every)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video
@@ -59,7 +63,7 @@ def main() -> None:
     elif args.cmd == "image":
         import cv2
 
-        from .analyze import Analyzer
+        from .mod import backend
         from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
         from .render import black_out, blur_frame, body_mask
         from .rules import get_level
@@ -68,7 +72,7 @@ def main() -> None:
         if img is None:
             raise SystemExit(f"Görsel okunamadı: {args.image}")
         level = get_level(args.level)
-        scene, chars = Analyzer()(img)
+        scene, chars = backend(args.mod).analyzer()(img)
         out = img
         report = {"rating": scene.rating, "characters": []}
         for ch in chars:

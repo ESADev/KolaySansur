@@ -159,7 +159,8 @@ class CutiePropagator:
                 add = np.concatenate([summ[0, 0, :, :-1] * (area + 1e-4), area], 1)
                 obj_mem = add if obj_mem is None else obj_mem + add
                 last_mem_ti = ti
-            probs.append(prob[lh:lh + H0, lw:lw + W0])
+            # uint8: uzun çekimde float32 olasılıklar GB'larca tutuyordu (GoT 6672 karelik çekim, 2026-11-26)
+            probs.append(np.round(prob[lh:lh + H0, lw:lw + W0] * 255).astype(np.uint8))
         return probs
 
     def propagate(self, frames: list[np.ndarray], seed_idx: int, seed_mask: np.ndarray) -> list[tuple[np.ndarray, float]]:
@@ -169,21 +170,28 @@ class CutiePropagator:
         fh, fw = frames[0].shape[:2]
         sc = self.size / min(fh, fw)
         ph, pw = round(fh * sc), round(fw * sc)
-        small = [cv2.cvtColor(cv2.resize(f, (pw, ph), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
-                 for f in frames]
+        n = len(frames)
+
+        def small(order):
+            # Kare kare dönüştürülür: tüm sahnenin kopyası (uzun çekimde ~8 GB) tutulmaz. frames tembel
+            # dizi olabilir (stabilize: JPEG'den açılan kareler).
+            for i in order:
+                yield cv2.cvtColor(cv2.resize(frames[i], (pw, ph), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+
         seed = cv2.resize(seed_mask.astype(np.float32), (pw, ph), interpolation=cv2.INTER_AREA) > 0.5
 
-        probs: list[np.ndarray | None] = [None] * len(frames)
-        fwd = self._track(small[seed_idx:], seed)
-        probs[seed_idx:] = fwd
+        probs: list[np.ndarray | None] = [None] * n
+        probs[seed_idx:] = self._track(small(range(seed_idx, n)), seed)
         if seed_idx > 0:
-            bwd = self._track(small[seed_idx::-1], seed)
+            bwd = self._track(small(range(seed_idx, -1, -1)), seed)
             for i, p in enumerate(bwd[1:], 1):
                 probs[seed_idx - i] = p
+            del bwd
 
-        out = []
-        for p in probs:
-            big = cv2.resize(p, (fw, fh), interpolation=cv2.INTER_LINEAR)
-            m = big > 0.5
-            out.append((m, float(big[m].mean()) if m.any() else 0.0))
-        return out
+        def gen():
+            for k in range(n):
+                p, probs[k] = probs[k], None
+                big = cv2.resize(p, (fw, fh), interpolation=cv2.INTER_LINEAR)
+                m = big > 127
+                yield m, (float(big[m].mean()) / 255.0 if m.any() else 0.0)
+        return gen()

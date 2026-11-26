@@ -26,7 +26,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from imgutils.metrics import ccip_difference, ccip_extract_feature
+from . import mod as _mod
 
 from .analyze import Analyzer, Character
 from .decide import (FEMALE_SPECIFIC, LEG_EVIDENCE, LEG_EVIDENCE_MIN, KISS_STRONG, character_reasons, mixed_crop,
@@ -73,6 +73,9 @@ TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapa
 BATH_LINK = 10.0    # sn
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 OWNERLESS_MIN, OWNERLESS_STRONG = 0.7, 0.85
+LONE_KEEP = 0.9        # tek örneklik kanıt bu skorun üstündeyse erkek odaklı çekimde de sayılır
+LONE_RATIO = 0.1        # erkek odaklı çekimde kanıtlı örneklerin payı bunun altındaysa seyrek sayılır
+LONE_MALE_FOCUS = 0.3   # çekim örneklerinin male_focus medyanı: bunun üstünde tek örneklik çıplaklık/teşhir sayılmaz
 BIG_FOCUS = {"ass_focus", "breast_focus", "dar_popo", "ass", "butt", "boob", "sideb", "huge_ass", "huge_breasts"}
 BIG_FOCUS_MIN = 0.7   # beden odaklı sebebin en düşük skoru
 BIG_AREA = 0.5        # karartmanın kare içindeki payı (çekimdeki örneklerin medyanı)
@@ -97,7 +100,7 @@ def _color_hist(img: np.ndarray) -> np.ndarray:
     return cv2.normalize(h, h).flatten()
 
 
-def _false_cut(prev, img, smalls, chars) -> bool:
+def _false_cut(prev, img, smalls, chars, be=None) -> bool:
     """Kesme dedektörü hızlı harekette yanılıyor (KNY S3E04 07:13 dövüşte her 2 karede bir 'kesme').
     Kesme yok sayılır: renk dağılımı benzer VE bir karakter aynı yerde VE CCIP aynı kişi diyor.
     Klipte ölçüldü: farklı karakterler arası gerçek kesmeler CCIP 0.23 (Tengen→yaşlı adam,
@@ -116,9 +119,12 @@ def _false_cut(prev, img, smalls, chars) -> bool:
     if pair is None:
         return False
     a, b = pair
-    fa = ccip_extract_feature(Analyzer.character_crop(None, img, chars[a]))
-    fb = ccip_extract_feature(Analyzer.character_crop(None, p_img, p_chars[b]))
-    return float(ccip_difference(fa, fb)) <= FALSE_CUT_CCIP
+    be = be or _mod.backend("anime")
+    fa = be.identity(Analyzer.character_crop(None, img, chars[a]))
+    fb = be.identity(Analyzer.character_crop(None, p_img, p_chars[b]))
+    if fa is None or fb is None:
+        return False
+    return be.identity_diff(fa, fb) <= getattr(be, "FALSE_CUT", FALSE_CUT_CCIP)
 
 
 def _weak_heads(ch, weak, strong) -> list:
@@ -248,7 +254,7 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
     prev_unique = None                              # (görüntü, karakterler, küçük maskeler) son farklı kare
     for img, new_shot, dup, chars, smalls, weak in _segment_stream(cap, analyzer, mw, mh):
         idx += 1
-        if new_shot and not dup and prev_unique is not None and _false_cut(prev_unique, img, smalls, chars):
+        if new_shot and not dup and prev_unique is not None and _false_cut(prev_unique, img, smalls, chars, getattr(analyzer, "backend", None)):
             new_shot = False          # hızlı hareket: kesme dedektörü yanıldı, takip sürsün
             n_false_cut += 1
         if new_shot:
@@ -351,6 +357,7 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
     cap.release()
     analysis = {
         "version": 2,   # 2: tüm etiketler + ccip.npy
+        "mod": getattr(getattr(analyzer, "backend", None), "name", "anime"),   # kolaysansur/mod.py
         "source": str(src.resolve()),
         "fps": fps, "frames_total": len(frames), "width": w, "height": h, "mask_size": [mw, mh],
         "sample_every": sample_every,
@@ -469,12 +476,11 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
         # Kimlik teyidi: iki parçanın yüz vektörü aynı kişi diyorsa bölme (etiketleyici aynı kişiyi arkadan
         # görünüşte ters cinsiyet sanabiliyor; FF 1107↔1618 fark 0.007)
         if ccip is not None and len(ccip):
-            from imgutils.metrics import ccip_batch_differences
             a_ = [x["ccip"] for x in ss[:cut] if "ccip" in x][-3:]
             b_ = [x["ccip"] for x in ss[cut:] if "ccip" in x][:3]
             if a_ and b_:
-                d_ = ccip_batch_differences([ccip[i].astype(np.float32) for i in a_ + b_])
-                if d_[:len(a_), len(a_):].min() < SPLIT_SAME:
+                d_ = _mod.of(analysis).identity_batch([ccip[i].astype(np.float32) for i in a_ + b_])
+                if d_[:len(a_), len(a_):].min() < getattr(_mod.of(analysis), "SPLIT_SAME", SPLIT_SAME):
                     continue
         split = (ss[cut - 1]["frame"] + ss[cut]["frame"]) // 2 + 1
         new = nxt
@@ -499,6 +505,12 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     _split_identity_switch(analysis, ccip)
     level = get_level(level_name)
     fps = analysis["fps"]
+    # Gerçek modda tesettür: sırtı dönük kişi kadın sayılır, kafa dedektörü sırttan kafayı kaçırdığı için kafasız
+    # iz elemesi yok (kolaysansur/gercek/prep.py)
+    head_ok = level.all_women and getattr(_mod.of(analysis), "name", "") == "gercek"
+    if head_ok:
+        from .gercek.prep import prep_tesettur
+        prep_tesettur(analysis)
 
     # Sahne kararları
     frame_genders: dict[int, list] = defaultdict(list)     # örnek kare → karakter cinsiyetleri
@@ -536,6 +548,25 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         per_sample[s["shot"]].append((scene_reasons(s["rating"], s["tags"], level, shot_genders[s["shot"]],
                                                     len(shot_people[s["shot"]]) >= 2 or shot_pair[s["shot"]]), None))
 
+    # Gerçek modda tek örneklik sahne kanıtı gürültü: fotoğraf modelleri geçiş/bulanık karede sapıtıyor
+    # (Mentalist 3:40 geçiş karesi explicit 0.91, komşuları 0.02; 6:48 iki erkeğin ensesi kiss 0.63 tek örnek).
+    # Her kategori çekimde ve ±YAKIN_EVENT sn komşuluğunda en az SCENE_MIN_HITS örnekte görülmeli.
+    min_hits = getattr(_mod.of(analysis), "SCENE_MIN_HITS", 1)
+    if min_hits > 1:
+        cat_frames: dict[str, list] = defaultdict(list)
+        # örnek sırası per_sample ile aynı: yeniden say
+        idx_ = defaultdict(int)
+        for s_ in analysis["scene_samples"]:
+            r_ = per_sample[s_["shot"]][idx_[s_["shot"]]][0]
+            idx_[s_["shot"]] += 1
+            for c_ in {c for c, _ in r_}:
+                cat_frames[c_].append(s_["frame"])
+        for n_, lst in per_sample.items():
+            a_, b_ = analysis["shots"][n_]
+            lo, hi = a_ - YAKIN_EVENT * fps, b_ + YAKIN_EVENT * fps
+            ok_ = {c for c, fs in cat_frames.items() if sum(lo <= f <= hi for f in fs) >= min_hits}
+            lst[:] = [([x for x in r if x[0] in ok_], t) for r, t in lst]
+
     yak_weak = lambda x: any(v >= YAKIN_SUPPORT and SCENE_CATEGORY.get(k) == "yakinlasma"  # noqa: E731
                              for k, v in x["tags"].items())
     for n_, lst in per_sample.items():
@@ -569,7 +600,23 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         top_ = max(((k, v) for k, v in t_.items() if k in OWNERLESS_TAGS), key=lambda kv: kv[1], default=(None, 0))
         if top_[1] >= OWNERLESS_MIN:
             own_hits[s["shot"]].append(f"sahipsiz:{top_[0]}:{top_[1]:.2f}")
+    # Tek örneklik kanıt erkek odaklı çekimde gürültüdür: çekimin geri kalanı erkek odaklı (male_focus medyanı) ve
+    # yalnız bir örnek çıplaklık/teşhir diyorsa kabul edilmez. Haikyuu S1E1 0:19 bulanık uzanan kollar 'nude 0.85'
+    # (5 örnekten 1), S1E5 3:11 eşofmanlı erkekler 'kare_nude 0.82' (37 örnekten 1), 12 sn atlanıyordu.
+    shot_male: dict[int, list] = defaultdict(list)
+    for s in analysis["scene_samples"]:
+        shot_male[s["shot"]].append(s["tags"].get("male_focus", 0))
+    # Çok güçlü tek örnek yine sayılır (CSM E5 19:42 çıplak şeytan, tek örnek 0.91, çekim erkek odaklı).
+    # Seyrek kanıt da öyle: S1E5'te 37+ örnekli çekimde 2 örnek (0.82, 0.63).
+    def lone_in_male_shot(n_: int, scores: list, total: int | None = None) -> bool:
+        m_ = shot_male.get(n_, [])
+        total = total or len(m_)
+        sparse = len(scores) <= 1 or len(scores) / max(total, 1) < LONE_RATIO
+        return (sparse and max(scores, default=0) < LONE_KEEP and len(m_) >= 3
+                and float(np.median(m_)) >= LONE_MALE_FOCUS)
     for n_, hs in own_hits.items():
+        if lone_in_male_shot(n_, [float(h.rsplit(":", 1)[1]) for h in hs]):
+            continue
         if len(hs) >= 2 or max(float(h.rsplit(":", 1)[1]) for h in hs) >= OWNERLESS_STRONG:
             shot_cats[n_] += [("sahipsiz", h) for h in hs]
     for s in analysis["scene_samples"]:
@@ -605,6 +652,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
             nud[s["shot"]].append((v, [f"kare_nude:{v:.2f}"]))
             nsamples[s["shot"]] += 1
     for shot_no, hits in nud.items():
+        if lone_in_male_shot(shot_no, [v for v, _ in hits], nsamples[shot_no]):
+            continue
         strong = max(s for s, _ in hits) >= NUDITY_STRONG
         repeat = len(hits) >= NUDITY_REPEAT or len(hits) / nsamples[shot_no] >= NUDITY_RATIO
         if strong or repeat:
@@ -655,10 +704,11 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         raw, genders, hits, hits_other, sample_genders = [], set(), 0, 0, []
         never_head = not any(c["heads"] for f in range(tr["first"], tr["last"] + 1) if "dup" not in frames_[f]
                              for c in frames_[f]["chars"] if c["track"] == int(tid))
+        never_head = never_head and not head_ok
         per = []
         for smp in tr["samples"]:
-            head = any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
-                       if c["track"] == int(tid))
+            head = head_ok or any(c["heads"] for c in analysis["frames"][smp["frame"]].get("chars", [])
+                                  if c["track"] == int(tid))
             feet = lambda f=smp["frame"], t=int(tid), h_=smp.get("h", 1.0), st=smp["tags"].get("sitting", 0): _feet_in_frame(analysis, masks_, f, t, h_, st)
             r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head, feet)
             nheads = sum(len(c["heads"]) for c in analysis["frames"][smp["frame"]].get("chars", []) if c["track"] == int(tid))
@@ -853,7 +903,7 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
     """Aynı karakteri sahneler arası hatırla (CCIP): yakın planda vücudu görünmediği için temiz
     kalan izler, o karakter başka izlerde sansürlendiyse karartılır. Kıyafet bölüm içinde nadiren
     değişir (kullanıcı, 2026-11-13); yanlış eşleşmeye karşı en az IDENTITY_MIN_TRACKS ayrı iz şartı."""
-    from imgutils.metrics import ccip_batch_differences, ccip_default_threshold
+    be = _mod.of(analysis)
     H = analysis["height"]
     rep: dict[str, int] = {}          # iz → temsilci örneğin ccip indeksi (kadrajda en büyük göründüğü kare)
     major: dict[str, str] = {}        # iz → örneklerin çoğunluk cinsiyeti
@@ -873,8 +923,8 @@ def _propagate_identity(analysis: dict, flagged: dict, ccip: np.ndarray, skips=(
     if not tids or not any(t in flagged for t in tids):
         return
     feats = [ccip[rep[t]].astype(np.float32) for t in tids]
-    diff = ccip_batch_differences(feats)
-    same = diff < ccip_default_threshold()
+    diff = be.identity_batch(feats)
+    same = diff < be.identity_threshold()
     # Atlanan sahnedeki iz kaynak olamaz: banyodaki çıplaklık kıyafet değil, bölüm boyu sürmez
     # (Haikyuu S4E9: banyodaki çıplak erkek, giyinik takım arkadaşlarını karartıyordu). Sahne zaten atlanıyor.
     def in_skip(t):
@@ -1663,12 +1713,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 or any(c.get("body_focus") for c in chars_)):
             return []
         if src_ not in live_cache:
-            from imgutils.detect.head import detect_heads
             from PIL import Image
-            from .analyze import HEAD_MODEL
             live_cache.clear()
-            live_cache[src_] = [list(map(float, hb)) for hb, _, _ in
-                                detect_heads(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)), model_name=HEAD_MODEL)]
+            live_cache[src_] = _mod.of(analysis).heads(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))
         return live_cache[src_]
 
     face_cache = {}
@@ -1685,10 +1732,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
           - Doğrulanamazsa açılmaz."""
         x1, y1, x2, y2 = box
         if src_i not in face_cache:
-            from imgutils.detect.face import detect_faces
             from PIL import Image
             face_cache.clear()
-            face_cache[src_i] = [b for b, _, _ in detect_faces(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))]
+            face_cache[src_i] = _mod.of(analysis).faces(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))
         m = np.zeros((h, w), np.uint8)
         found = False
         for fx1, fy1, fx2, fy2 in face_cache[src_i]:
@@ -1732,6 +1778,44 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 # kafa kutusunda booru teşhir kutusu ya da yüksek beden odağı varsa hiç açılmaz.
                 cv2.rectangle(m, (int(x1), int(y1)), (int(x2), int(y1 + HEAD_TOP_SHARE * (y2 - y1))), 1, -1)
         return m.astype(bool)
+
+    # Tesettür (gerçek mod, tüm kadınlar seviyesi): kafa değil yalnız yüz açılır — saç, kulak, boyun kararır
+    # (kullanıcı, 2026-11-25: anime'de saç çizimdi önemsizdi, gerçek insanda başörtüsü gibi olmalı). Alt
+    # seviyelerde (yalnız kötü giyinenler) kafa anime'deki gibi saçla açılır: uygun giyinenin saçı zaten görünüyor.
+    be_ = _mod.of(analysis)
+    hijab = get_level(level_name).all_women and hasattr(be_, "face_masks")
+    fm_cache = {}
+
+    def face_masks_at(src_i, img):
+        if src_i not in fm_cache:
+            fm_cache.clear()
+            fm_cache[src_i] = be_.face_masks(img)
+        return fm_cache[src_i]
+
+    def face_open_hijab(box, src_i, img, t_):
+        face_masks_at(src_i, img)
+        x1, y1, x2, y2 = box
+        m = np.zeros((h, w), bool)
+        bx1, by1 = int(max(x1, 0)), int(max(y1, 0))
+        bx2, by2 = int(min(x2, w)), int(min(y2, h))
+        found = False
+        for fb, fm in fm_cache[src_i]:
+            cx, cy = (fb[0] + fb[2]) / 2, (fb[1] + fb[3]) / 2
+            if (x1 <= cx <= x2 and y1 <= cy <= y2) or _overlap_box(fb, box) >= FACE_IN_HEAD:
+                m |= fm
+                found = True
+        if t_ is not None and bx2 > bx1 and by2 > by1:
+            if found:
+                # Yalnız son yama kullanılıyor; liste büyürse bölüm boyu bellek şişiyordu (GoT render'ı OOM)
+                face_hold[t_] = [(src_i, box, m[by1:by2, bx1:bx2].copy())]
+            elif t_ in face_hold:
+                # Dedektör bu karede kaçırdı: izin son FACE_HOLD karedeki yüz maskesi kafa kutusuna göre taşınır
+                face_hold[t_] = [e for e in face_hold[t_] if abs(src_i - e[0]) <= FACE_HOLD]
+                for f0, b0, patch in face_hold[t_][-1:]:
+                    if _box_iou(b0, box) >= FACE_HOLD_IOU and patch.any():
+                        m[by1:by2, bx1:bx2] |= cv2.resize(patch.astype(np.uint8), (bx2 - bx1, by2 - by1),
+                                                          interpolation=cv2.INTER_NEAREST).astype(bool)
+        return m
 
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
     # Gömlü altyazı karartmanın üstüne geri çizilir (kolaysansur/subs.py). auto: başta örnek karelerle
@@ -1802,7 +1886,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             for (x1, y1, x2, y2), t in frame_heads(idx) + [(hb, None) for hb in live_heads(idx, img)]:
                 ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
                 if t is None or t in flagged:
-                    region[face_open((x1, y1, x2, y2), src_i, orig, t)] = False
+                    region[(face_open_hijab if hijab else face_open)((x1, y1, x2, y2), src_i, orig, t)] = False
                     continue
                 # İşaretsiz karakterin kafa kutusu yalnız kendi piksellerini açar: kutu işaretli birinin
                 # bedenine taşınca orayı açıyordu (MHA S3E02 10:02 orman: Deku'nun kafası Momo'nun bacağını)
@@ -1818,6 +1902,11 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 region = _shift_mask(region, mot_ref[1], cur_g)
                 if MOVE_COVER:
                     region = _cover_moved(region, mot_ref[1], cur_g)
+            if hijab:
+                # Yüz maskesi yalnız yüz derisi: kimin olursa olsun açılması güvenli. Kafaya bağlanmadan açılır,
+                # çünkü dev yakın planda kafa dedektörü kafayı hiç bulmuyor, yüz tümden kararıyordu (Mentalist 4:05)
+                for _, fm in face_masks_at(src_i, orig):
+                    region &= ~fm
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)

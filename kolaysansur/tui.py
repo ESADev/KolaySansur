@@ -33,9 +33,18 @@ def say(text: str, style: str = "") -> None:
     questionary.print(text, style=style)
 
 
-def work_dir_for(video: Path) -> Path:
+def work_dir_for(video: Path, mod: str = "anime") -> Path:
+    """Analiz klasörü. Gerçek mod ayrı alt klasörde: aynı video iki modda karışmasın."""
     p = video.resolve()
-    return WORK_ROOT / f"{p.stem}-{hashlib.sha1(str(p).encode()).hexdigest()[:8]}"
+    root = WORK_ROOT if mod == "anime" else WORK_ROOT / mod
+    return root / f"{p.stem}-{hashlib.sha1(str(p).encode()).hexdigest()[:8]}"
+
+
+def _ask_mod() -> str | None:
+    return questionary.select("İçerik türü:", choices=[
+        Choice("anime — çizgi dizi/film", value="anime"),
+        Choice("gerçek — canlı çekim film/dizi", value="gercek"),
+    ], style=STYLE).ask()
 
 
 def is_analyzed(work: Path) -> bool:
@@ -79,6 +88,9 @@ def _hms(sec: float) -> str:
 
 # ============================================================================ akışlar
 def censor_flow() -> None:
+    mod = _ask_mod()
+    if mod is None:
+        return
     src = _ask_path("Bölüm dosyası ya da seri klasörü:")
     if src is None:
         return
@@ -107,7 +119,7 @@ def censor_flow() -> None:
     if out_dir is None:
         return
 
-    done = [v for v in videos if is_analyzed(work_dir_for(v))]
+    done = [v for v in videos if is_analyzed(work_dir_for(v, mod))]
     reanalyze = False
     if done:
         reanalyze = questionary.confirm(
@@ -120,7 +132,7 @@ def censor_flow() -> None:
         f"(bölüm başına ~1-1,5 sa) · çıktı: {out_dir}", "fg:#99c1f1")
     if not questionary.confirm("Başlansın mı?", default=True, style=STYLE).ask():
         return
-    run_jobs(videos, levels, out_dir, reanalyze)
+    run_jobs(videos, levels, out_dir, reanalyze, mod)
 
 
 def _ask_path_new(message: str, default: Path) -> Path | None:
@@ -132,20 +144,21 @@ def _ask_path_new(message: str, default: Path) -> Path | None:
     return p
 
 
-def run_jobs(videos: list[Path], levels: list[str], out_dir: Path, reanalyze: bool) -> None:
+def run_jobs(videos: list[Path], levels: list[str], out_dir: Path, reanalyze: bool, mod: str = "anime",
+             works: list[Path] | None = None) -> None:
     from .video import analyze_video, ensure_ffmpeg, render_video
     ensure_ffmpeg()
     analyzer = None
     results = []
     for n, video in enumerate(videos, 1):
-        work = work_dir_for(video)
+        work = works[n - 1] if works else work_dir_for(video, mod)
         say(f"\n[{n}/{len(videos)}] {video.name}", "bold")
         try:
             if reanalyze or not is_analyzed(work):
                 if analyzer is None:
                     say("  Modeller yükleniyor...", "fg:#99c1f1")
-                    from .analyze import Analyzer
-                    analyzer = Analyzer()
+                    from .mod import backend
+                    analyzer = backend(mod).analyzer()
                 t = time.time()
                 say("  Analiz ediliyor...", "fg:#99c1f1")
                 analyze_video(video, work, analyzer)
@@ -167,7 +180,8 @@ def run_jobs(videos: list[Path], levels: list[str], out_dir: Path, reanalyze: bo
 
 
 def rerender_flow() -> None:
-    works = sorted((p for p in WORK_ROOT.glob("*") if is_analyzed(p)), key=lambda p: p.stat().st_mtime, reverse=True)
+    works = sorted((p for p in [*WORK_ROOT.glob("*"), *WORK_ROOT.glob("gercek/*")] if is_analyzed(p)),
+                   key=lambda p: p.stat().st_mtime, reverse=True)
     if not works:
         say("  Henüz analiz edilmiş bölüm yok.", "fg:#f66151")
         return
@@ -186,10 +200,13 @@ def rerender_flow() -> None:
     out_dir = _ask_path_new("Nereye kaydedilsin?", picked[0][1].parent / "sansurlu")
     if out_dir is None:
         return
-    run_jobs([src for _, src in picked], levels, out_dir, reanalyze=False)
+    run_jobs([src for _, src in picked], levels, out_dir, reanalyze=False, works=[w for w, _ in picked])
 
 
 def image_flow() -> None:
+    mod = _ask_mod()
+    if mod is None:
+        return
     src = _ask_path("Görsel dosyası:")
     if src is None or src.suffix.lower() not in IMAGE_EXT:
         if src is not None:
@@ -201,7 +218,7 @@ def image_flow() -> None:
         return
     import cv2
 
-    from .analyze import Analyzer
+    from .mod import backend
     from .decide import character_reasons, gender, is_person, pair_signal, scene_action, scene_reasons
     from .render import black_out, blur_frame, body_mask
     from .rules import get_level
@@ -209,7 +226,7 @@ def image_flow() -> None:
     say("  Modeller yükleniyor...", "fg:#99c1f1")
     img = cv2.imread(str(src))
     L = get_level(level)
-    scene, chars = Analyzer()(img)
+    scene, chars = backend(mod).analyzer()(img)
     out = img
     for i, ch in enumerate(chars, 1):
         r = character_reasons(ch.tags, ch.booru, L, (ch.box[3] - ch.box[1]) / img.shape[0], bool(ch.heads))

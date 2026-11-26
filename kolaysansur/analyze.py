@@ -67,6 +67,11 @@ def _overlap(box: list[float], mask: np.ndarray) -> float:
 
 
 class Analyzer:
+    @property
+    def backend(self):
+        from .mod import backend
+        return backend("anime")
+
     def __init__(self, ins_model_dir=None):
         self.ins = AnimeInsSeg(ins_model_dir)
 

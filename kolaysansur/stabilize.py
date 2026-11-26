@@ -19,6 +19,7 @@ import json
 import pickle
 import sys
 import time
+import zlib
 from collections import defaultdict
 from pathlib import Path
 
@@ -44,11 +45,21 @@ class Packed(dict):
         super().__init__()
         self.shape = shape
 
+    # packbits üstüne zlib: maskelerin çoğu boş, 10-50× daha küçülür. Gerçek modda 'kadin' seviyesi neredeyse her
+    # kadını her karede işaretliyor; yalnız packbits'le GoT S01E01 render'ı yaymada 16 GB'ı aşıp oomd'ye gitti
+    # (2026-11-26). Eski önbellekte (prop_groups.pkl) değerler düz packbits dizisi: ikisi de okunur.
+
     def __setitem__(self, k, m):
-        super().__setitem__(k, np.packbits(m))
+        super().__setitem__(k, zlib.compress(np.packbits(m).tobytes(), 1))
+
+    def raw(self, k) -> bytes:
+        """packbits baytları (önbellek anahtarı biçimden bağımsız kalsın)."""
+        v = super().__getitem__(k)
+        return zlib.decompress(v) if isinstance(v, bytes) else v.tobytes()
 
     def __getitem__(self, k):
-        return np.unpackbits(super().__getitem__(k))[:self.shape[0] * self.shape[1]].reshape(self.shape).astype(bool)
+        bits = np.frombuffer(self.raw(k), np.uint8)
+        return np.unpackbits(bits)[:self.shape[0] * self.shape[1]].reshape(self.shape).astype(bool)
 
     def get(self, k, default=None):
         return self[k] if k in self else default
@@ -111,6 +122,23 @@ def anchors(det: dict) -> list[int]:
     return picks or [ks[int(np.argmax(area))]]
 
 
+BUF_RAW = 1500   # yaymada bu kadar kareden sonrası PNG'li tutulur
+
+
+class _LazyFrames:
+    """buf'taki (ham ya da PNG'li) kareleri sırası gelince açan tembel dizi (CutiePropagator.propagate için)."""
+
+    def __init__(self, buf, span):
+        self.buf, self.span = buf, span
+
+    def __len__(self):
+        return len(self.span)
+
+    def __getitem__(self, k):
+        v = self.buf[self.span[k]]
+        return v if v.ndim == 3 else cv2.imdecode(v, cv2.IMREAD_COLOR)
+
+
 PROP_VERSION = "cutie-v1"
 _CUTIE = None
 
@@ -130,12 +158,12 @@ def _job_key(shot: int, det: "Packed") -> str:
     h = hashlib.sha256(f"{PROP_VERSION}|{SPAN_PAD}|{shot}".encode())
     for i in sorted(det):
         h.update(str(i).encode())
-        h.update(dict.__getitem__(det, i).tobytes())
+        h.update(det.raw(i))
     return h.hexdigest()[:24]
 
 
 def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = False, shots_keep=None,
-              cache: dict | None = None) -> dict:
+              cache: dict | None = None, save=None) -> dict:
     """(sahne, grup) → (Packed{kare: yayılan maske küçük bool}, {kare: güven}). Video bir kez sırayla okunur.
     cache: {içerik anahtarı: ({kare: paketli maske}, {kare: güven})}; bulunan grup yeniden hesaplanmaz,
     hesaplanan eklenir (yerinde)."""
@@ -172,6 +200,7 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
         pos = jobs[0][0][0] - 1
         cap.set(cv2.CAP_PROP_POS_FRAMES, pos + 1)
     t0, done = time.time(), 0
+    t_save = t0
     for n, (span, key) in enumerate(jobs):
         while pos < span[-1]:
             ok, img = cap.read()
@@ -185,7 +214,11 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
                 continue
             # Cutie zaten kısa kenarı 480'e indiriyor; tam çözünürlük tutmak uzun sahnede GB'larca bellek
             h, w = img.shape[:2]
-            buf[pos] = cv2.resize(img, (round(w * 480 / h), 480), interpolation=cv2.INTER_AREA) if h > 480 else img
+            img = cv2.resize(img, (round(w * 480 / h), 480), interpolation=cv2.INTER_AREA) if h > 480 else img
+            # Uzun çekimde kayıpsız PNG (~2.5× küçük): GoT'ta 6672 karelik tek çekim ham 480p'de ~8 GB tutup
+            # render'ı OOM'a götürüyordu (2026-11-26). JPEG q95 Cutie çıktısını belirgin değiştiriyordu (IoU 0.89);
+            # PNG kodlaması kare başı ~23 ms, kısa çekimlerde ham kalır.
+            buf[pos] = cv2.imencode(".png", img, [cv2.IMWRITE_PNG_COMPRESSION, 1])[1] if len(buf) > BUF_RAW else img
         need_from = min((j[0][0] for j in jobs[n + 1:]), default=None)
         span = [i for i in span if i in buf]
         det = gps[key]
@@ -193,7 +226,7 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
         for anc in anchors(det):
             if anc not in span:
                 continue
-            out = P.propagate([buf[i] for i in span], span.index(anc), det[anc])
+            out = P.propagate(_LazyFrames(buf, span), span.index(anc), det[anc])
             for i, (m, conf) in zip(span, out):
                 d = abs(i - anc)
                 if i not in best or d < best[i][0]:
@@ -208,6 +241,9 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
         else:
             for i in [i for i in buf if i < need_from]:
                 del buf[i]
+        if save is not None and time.time() - t_save > 600:
+            save()   # çökerse (OOM) yapılan iş kaybolmasın
+            t_save = time.time()
         if not quiet:
             print(f"\r  yayma {n + 1}/{len(jobs)} grup, {done} kare, {time.time() - t0:.0f} sn",
                   end="", file=sys.stderr)
@@ -300,9 +336,12 @@ def cached_fill(analysis: dict, flagged: dict, masks, work: Path, level: str, qu
         except Exception:
             cache = {}
     n0 = len(cache)
-    prop = propagate(analysis, flagged, masks, analysis["source"], quiet, shots_keep, cache)
-    if len(cache) != n0:
+
+    def save():
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(pickle.dumps(cache))
         tmp.replace(path)
+    prop = propagate(analysis, flagged, masks, analysis["source"], quiet, shots_keep, cache, save=save)
+    if len(cache) != n0:
+        save()
     return fill_masks(analysis, flagged, masks, prop, shots_keep)

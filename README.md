@@ -1,6 +1,6 @@
 # KolaySansur
 
-Anime bölümlerini önceden analiz edip İslami hassasiyete göre sakıncalı karakterleri ve sahneleri
+Anime bölümlerini ve (gerçek modda) canlı çekim film/dizileri önceden analiz edip İslami hassasiyete göre sakıncalı karakterleri ve sahneleri
 sansürler. Gençlerin güvenle izleyebilmesi için.
 
 - **Sakıncalı karakter** → yüzü hariç tüm vücudu siyaha boyanır (sahne boyunca).
@@ -53,6 +53,22 @@ Etiket listeleri, eşikler ve kategori → aksiyon eşlemesi: [`kolaysansur/rule
 | `masks/` | Karakter maskeleri (küçültülmüş etiket haritası) |
 | `decision_<seviye>.json` | Hangi karakter/sahne neden sansürlendi |
 | `censors_<seviye>.json` | Sahne sansürleri **GuvenliIzle formatında** (`start`, `end`, `action: skip/blur`, `mute`). Orijinal videonun zaman çizelgesine göredir; GuvenliIzle editörüne aday olarak alınabilir. |
+
+## Gerçek mod (canlı çekim film/dizi)
+
+Aynı boru hattı (izleme, karar, render, seviyeler) canlı çekim için muadil modellerle çalışır. Mod analizde
+seçilir, `analysis.json`'a yazılır; render aynı modu kendisi kullanır.
+
+```bash
+kolaysansur analyze film.mkv -w work/gercek/film --mod gercek
+kolaysansur render work/gercek/film -l orta -o film_sansurlu.mp4
+kolaysansur image kare.jpg --mod gercek -l orta -o kare_sansurlu.jpg
+```
+
+Seçimli arayüz (argümansız `kolaysansur`) önce içerik türünü sorar. Gerçek mod kodu `kolaysansur/gercek/`,
+modelleri `models/gercek/` (ilk çalıştırmada iner, ~1 GB), model seçimi ve gerekçesi
+[`research/gercek/`](research/gercek/README.md). Kurallar iki modda ortaktır: gerçek mod modellerin çıktısını
+danbooru etiket sözlüğüne çevirir (etiketleyici JoyTag bu sözlükle eğitilmiş, fotoğrafta da çalışıyor).
 
 ## Nasıl çalışır
 
