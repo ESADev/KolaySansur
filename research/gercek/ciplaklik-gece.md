@@ -251,3 +251,9 @@ Kaçan karelerine baktım:
   Canlı yolda da (disref.araliklar) geçerli.
 - Kalan Flash Gordon fazla 441: Aura/dansçı kostümleri (immodesty) — liste bazılarını işaretliyor bazılarını değil;
   kullanıcının iç çamaşırı/dekolte kararına bağlı.
+
+## After the Hunt (2026-11-28 00:25)
+- Tek olay "Nude image (female)" 18 sn, kaçan. Klipte çıplaklık sinyali her yerde < 0.05, hizalama tutmuyor (fark 0.006).
+  Kare denetimi (ben): uzaktan, kapı aralığından görülen dizüstü ekranı (~30 px). Ekrandaki görüntü bu çözünürlükte
+  seçilemiyor; dedektör de göremez. Düşük öncelik: çok küçük ekran/fotoğraf içi çıplaklık sınıfı. Dış ref varsa
+  (bu filmde var) zaten liste atlatır; hizalama tutmadığı için atlamaz → tek olaylı listelerde hizalama sınırı.
