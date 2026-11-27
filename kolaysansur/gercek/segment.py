@@ -57,7 +57,7 @@ class PersonSeg:
         try:
             dets, labels, masks = self.sess.run(None, {"input": x})
         except Exception as e:  # GPU belleği yetmedi (A Beautiful Life klip 2771 ~1000. kare, 2026-11-27): o kare CPU'da
-            if "allocate" not in str(e):
+            if "alloc" not in str(e).lower():
                 raise
             if self._cpu is None:
                 so = ort.SessionOptions()

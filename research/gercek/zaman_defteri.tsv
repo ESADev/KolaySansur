@@ -5,3 +5,4 @@
 2026-11-27 15:30	2026-11-27 17:00	ilerleme	FP_ERKEK_GOVDE, disref HARIC, VLM_OPUS A/B, korpus Princess Bride/About Time
 2026-11-27 17:00	2026-11-27 19:30	ilerleme	VLM hatta (vlm.py, korpus adımı, analyze), 3 kare, geri doldurma
 2026-11-27 19:30	2026-11-27 21:40	ilerleme	çökme kök nedeni (cache-ram), kalıcı servisler, VLM A/B, VRAM taşması
+2026-11-27 21:40	2026-11-27 22:35	ilerleme	VRAM tavanı+bekçi, commit, Flash Gordon hizalamaya VLM sinyali (kaçan 235→173)

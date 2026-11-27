@@ -126,3 +126,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   `touch out/gercek/korpus/DUR` (işçiler o öğe bitince çıkar). Linger'ı geri almak: `loginctl disable-linger`.
 - Claude oturumu yeniden açılışta kendiliğinden dönmez: işçiler kendi başına ölçmeye devam eder; oturum dönünce
   `tools/gercek_korpus.py ozet` + gpu.log ile kaldığı yerden.
+- (22:10) VRAM taşması: korpus analizi 7 GB'a çıktı, masaüstü aynı NVIDIA kartta → kullanıcı terminal/menü açamadı.
+  Düzeltme: gpu.providers KS_GPU_ARENA_MB (oturum başı arena tavanı), ks-gpu'da 1200. Test (Beautiful Mind klip):
+  700 → SigLIP Softmax OOM; 1200 → RTMDet OOM ama CPU yedeği (büyük harf hatası düzeltildi) → tam geçti, tepe
+  6.3 GB (masaüstüne 1.8 GB). Güvenlik: ks-vram.timer (30 sn) boş < 800 MiB → ks-gpu durdurulur, gpu.log'a satır.
+  Nabızda: gpu.log'da "VRAM bekçisi" görürsen nedenini bul, tavanı düşürüp yeniden başlat.

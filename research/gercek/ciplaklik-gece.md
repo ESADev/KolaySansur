@@ -242,3 +242,12 @@ Kaçan karelerine baktım:
   korpus GPU sırasında analizden sonra (VLM_ADIM). Princess Bride klip 5481: 93:49 uzun öpüşme tek kare 0.39 → üç
   kare 0.93, 93:53 0.003 → 0.88; yanlış pozitif yok. Princess Bride (yalnız bu klipte VLM): 6/9, kaçan 10 (2 ses
   referansı + 4:07 silüet), fazla 83. Tüm görsel öpüşmeler yakalandı.
+
+## Flash Gordon + hizalamada VLM sinyali (2026-11-27 22:30)
+- Flash Gordon listesi çıplaklıksız (immodesty / kissing / inappropriate): çıplaklık sinyaliyle ofset 0, fark 0.058
+  (tutmuyor). VLM öpüşmeleri listeden 6-38 sn önce buldu (57:24 0.99, 58:02 0.97).
+- disref.sinyal artık WORK/vlm.json opus puanını çekim boyunca sinyale katar (VLM_HIZALA): Flash Gordon ofset −25,
+  fark 0.175, 17/33 → 23/33, kaçan 235 → 173, fazla 529 → 441. Princess Bride fark 0.24 → 0.41 (ofset aynı).
+  Canlı yolda da (disref.araliklar) geçerli.
+- Kalan Flash Gordon fazla 441: Aura/dansçı kostümleri (immodesty) — liste bazılarını işaretliyor bazılarını değil;
+  kullanıcının iç çamaşırı/dekolte kararına bağlı.

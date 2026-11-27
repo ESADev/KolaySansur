@@ -10,6 +10,7 @@ Yerleşim: WORK/disref/*.skp ya da kaynak videonun yanında <video>.skp.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -50,6 +51,9 @@ def oku(p: str | Path, haric: bool = True) -> list[list]:
     return out
 
 
+VLM_HIZALA = True
+
+
 def sinyal(tara: str | Path) -> np.ndarray:
     """Saniye başına maks çıplaklık sinyali."""
     z = np.load(tara)
@@ -60,6 +64,20 @@ def sinyal(tara: str | Path) -> np.ndarray:
     s = np.maximum(nn, fp[:, 2] + fp[:, 3])
     v = np.zeros(int(t.max()) + 2, np.float32)
     np.maximum.at(v, t.astype(int), s)
+    if VLM_HIZALA:
+        # VLM öpüşme puanı da hizalama sinyali (çekim boyunca): çıplaklığı olmayan listelerde (Flash Gordon: immodesty
+        # + kissing) yalnız çıplaklıkla ofset tutmuyordu (fark 0.058), VLM öpüşmeleri listeden 6-38 sn önce buldu.
+        w = Path(tara).parent
+        if (w / "vlm.json").exists() and (w / "analysis.json").exists():
+            an = json.loads((w / "analysis.json").read_text())
+            fps = float(an["fps"])
+            for k, r in json.loads((w / "vlm.json").read_text()).items():
+                if not k.isdigit() or int(k) >= len(an["shots"]):
+                    continue
+                a, b = an["shots"][int(k)]
+                i, j = int(a / fps), min(int(b / fps) + 1, len(v))
+                if j > i:
+                    v[i:j] = np.maximum(v[i:j], float(r.get("opus", 0.0)))
     return v
 
 
