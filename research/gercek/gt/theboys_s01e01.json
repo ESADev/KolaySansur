@@ -1,0 +1,45 @@
+{
+ "_not": "Referans 2026-11-27 gece, Claude 2 sn (belirsiz yerde 1 sn) ızgaralarla, DEDEKTÖR ÇIKTISINA BAKMADAN çıkardı (red-team önerisi). Sınırlar ±2 sn. Kategoriler GoT ile aynı; 'dans': striptiz/dansçı. Vahşet (6:26-6:38, 53:30-56:40) olay değil (şiddet modu ayrı). v2 (07:55): VideoSkip Exchange dış referansıyla karşılaştırılıp iki olay eklendi; v1 yedek theboys_s01e01.v1.json. v3 (10:20): 30:27-30:54 'izleme ekranında striptiz' KALDIRILDI — büyük karede güvenlik kamerasında locada oturan iki erkek (A-Train + gömleği açık adam), dans/çıplaklık yok. 2 sn küçük ızgarada yanlış etiketlenmişti.",
+ "olaylar": [
+  {
+   "t": [
+    330,
+    340
+   ],
+   "kat": "yakin",
+   "not": "Hughie-Robin sokakta öpüşme"
+  },
+  {
+   "t": [
+    1328,
+    1362
+   ],
+   "kat": "cinsel",
+   "not": "The Deep Starlight'a taciz; 22:26-22:32 çıplak popo"
+  },
+  {
+   "t": [
+    1784,
+    1819
+   ],
+   "kat": "ciplak",
+   "not": "süper kahraman seks kulübü: iç çamaşırlı koşan, masada uzanan figür, karanlık arka plan (dış ref VideoSkip 4998 'orgy' 29:35-30:19 uyarısıyla 1 sn aydınlatılmış ızgarada doğrulandı)"
+  },
+  {
+   "t": [
+    1927,
+    1936
+   ],
+   "kat": "ciplak",
+   "not": "Starlight banyoda, arka planda küçük çıplak figür (dış ref 'front male nudity' 32:07-32:17; v1'de kaçırılmıştı)"
+  }
+ ],
+ "kismi": [],
+ "erkek_ust": [
+  [
+   2962,
+   2966
+  ]
+ ],
+ "temiz_not": "Bölümün geri kalanı temiz: negatif kontrol olarak da kullanılır."
+}

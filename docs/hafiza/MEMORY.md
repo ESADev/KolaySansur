@@ -1,0 +1,16 @@
+- [Test verisi indirme sınırı](no-nsfw-test-downloads.md) — anime explicit ≤5; canlı çekim VideoSkip korpusu explicit dahil ama 50 GB bütçe
+- [KolaySansur bağlamı](kolaysansur-project.md) — İslami hassasiyet, offline ilk hedef, sahne atlama, GuvenliIzle ilişkisi
+- [Süreç öldürme ve GPU işleri](process-kill-and-gpu-jobs.md) — pkill -f kendini öldürür, SIGSTOP öldürür, tek GPU işi, systemd-run MemoryMax; kuyruğa kontrol dosyası koy, çalışan betik yerinde yazılır
+- [Kural değişikliği doğrulama](rule-change-verification.md) — karar farkı + görsel ızgara + sıralı kare + sayısal taramalar; odak render tools/odak.py
+- [Checkpoint çıktıları](checkpoint-outputs.md) — git etiketi + out/checkpoints/<tarih>_<ad>/ videolar + NOT.md
+- [CCIP kimlik sınırı](ccip-identity-limits.md) — aynı formalı kadınları ayıramıyor; eşik/çok kare/karşılıklı benzerlik denendi, işe yaramadı
+- [Yayma görünürlük kuralı](propagation-visibility.md) — taşınan sebep o sahnede bölge görünmüyorsa geçmez; büyük yayılmış karartmaları denetle
+- [Analiz hızı ve fp16](analysis-speed-fp16.md) — GPU-bound; TRT yükleme sırası; fp16 ölçümleri; A/B yarım (out/prof/ab.sh)
+- [Süre tahmini](time-estimates.md) — ilk yüzdelerden ETA verme; bölüm başı 1.5-2.5 sa, geçmiş loglardan hesapla
+- [Render performansı](render-performance.md) — önce profille; Cutie içerik adresli önbellek + tek oturum; karar 3-4 sn
+- [Gerçek mod](gercek-mod.md) — canlı çekim modu mimarisi, JoyTag (danbooru sözlüklü foto etiketleyici), apibay+rqbit
+- [Toplu atlama raporu](batch-atlama-raporu.md) — kuyrukta her atlamanın kare ızgarası; yanlış atlamayı kullanıcıdan önce gör
+- [Araştırma oranı](arastirma-orani.md) — %80 mevcut yöntemle ilerleme, %20 yöntem araştırması/retro/danışma/deep research
+- [Kullanıcıya haram gösterme](kullaniciya-haram-gosterme.md) — izletilecek kesitler atlama/riskli bölgelerden uzak; explicit doğrulamayı önce ben yaparım
+- [Atlama sınırları](atlama-sinirlari.md) — her öpüşme atlanır, yatak bağlamı/striptiz atlanır, gömleksiz erkek atlanmaz (hata)
+- [VideoSkip referansı](videoskip-referans.md) — insan yapımı atlama listeleri, çok değerli; disref katmanı + korpus kaynağı

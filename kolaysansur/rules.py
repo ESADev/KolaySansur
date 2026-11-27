@@ -145,6 +145,7 @@ CATEGORY_ACTION = {
     # çıplaklık görünmesin diye ikinci kilit).
     "ciplaklik": ("skip", False),
     "sekans": ("skip", False),
+    "komsu": ("skip", False),     # atlanan çekimin kısa komşusu (video.KOMSU_K); sekans birleştirmesine girmez
     "etek_odak": ("skip", False),
     "sahipsiz": ("skip", False),     # sahibi bulunamayan açık teşhir (video.decide)
 }

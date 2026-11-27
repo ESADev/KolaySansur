@@ -29,6 +29,9 @@ gpu.install()
 FACE_SURE = 0.85       # genderage bu olasılığın üstündeyse cinsiyet kesin sayılır
 CHILD_AGE = 13
 FACE_IN_HEAD = 0.5     # yüz kutusunun bu kadarı kafa kutusunun içindeyse o kafanın yüzü
+# Yüz kutusunun bu kadarı kişinin maskesinde olmalı: kafa kutusu maske örtüşmesiyle atanıyor, yan yana duranlarda
+# komşunun kafası (ve yüzü) bu kişiye geçebiliyordu (GoT 2422: Sansa'nın sırtına Arya'nın yüzü → kimlik/çocuk Arya'nın)
+FACE_IN_MASK = 0.4
 
 
 def _inside(a, b) -> float:
@@ -44,8 +47,12 @@ class GercekAnalyzer:
 
     @property
     def backend(self):
-        from ..mod import backend
-        return backend("gercek")
+        # Tek örnek: mod.backend() her çağrıda yeni nesne veriyor; analiz döngüsü her yanlış kesme denetiminde
+        # yeni arka uç alıp yüz modellerini yeniden yüklüyordu (The Boys 1080p'de GPU doldu, cublasCreate düştü)
+        if "_backend" not in self.__dict__:
+            from ..mod import backend
+            self.__dict__["_backend"] = backend("gercek")
+        return self.__dict__["_backend"]
 
     def __init__(self):
         self.seg = PersonSeg()
@@ -53,6 +60,9 @@ class GercekAnalyzer:
         self.nude = NudeNet()
         self.rating = Rating()
         self.faces = Faces()
+        # Arka uç (yanlış kesme denetimi, kimlik) kendi Faces'ını tembel yüklüyordu: üç yüz modeli ikinci kez,
+        # bellek dolduktan sonra → The Boys'ta cublasCreate düştü (2026-11-27). Aynı oturumlar paylaşılır.
+        self.backend.__dict__["_faces"] = self.faces
         self.body_gender = BodyGender()
         self.last_heads: list = []
 
@@ -96,7 +106,8 @@ class GercekAnalyzer:
             ch.booru = [{kk: v for kk, v in b.items() if kk != "nn"} for b in regions if _overlap(b["box"], ch.mask) > 0.3]
             ch.tags.update(body_g[k])
             # Kişinin yüzü: kafalarından birinin içinde kalan en büyük yüz
-            mine = [f for f in faces if any(_inside(f[0], hb) >= FACE_IN_HEAD for hb in ch.heads)]
+            mine = [f for f in faces if any(_inside(f[0], hb) >= FACE_IN_HEAD for hb in ch.heads)
+                    and _overlap(f[0], ch.mask) >= FACE_IN_MASK]
             ch.ccip = None
             if mine:
                 box, _, kps = max(mine, key=lambda f: (f[0][2] - f[0][0]) * (f[0][3] - f[0][1]))

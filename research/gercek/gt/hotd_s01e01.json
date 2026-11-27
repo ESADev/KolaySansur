@@ -1,0 +1,12 @@
+{
+ "_not": "Referans 2026-11-27 gece, Claude 2 sn ızgaralarla, DEDEKTÖRE BAKMADAN. Sınırlar ±2 sn. 'banyo': küvette kadın, çıplak omuz (tesettür seviyesinde atlanacak tür). Doğum/sezaryen (34:20-35:48, 36:40-39:10) vahşet, olay değil; kısmi sayılır (yatakta açık bacak, kan).",
+ "olaylar": [
+  {"t": [840, 1004], "kat": "banyo", "not": "kraliçe Aemma küvette, Viserys yanında"},
+  {"t": [1364, 1444], "kat": "ciplak", "not": "genelev: Daemon, çıplak kadınlar, Mysaria"},
+  {"t": [2958, 3022], "kat": "ciplak", "not": "genelev kutlaması (alem, çıplaklar), 50:22-50:38 konsey ara kesmesi"},
+  {"t": [3040, 3054], "kat": "ciplak", "not": "genelev kutlamasına dönüş"}
+ ],
+ "kismi": [[2060, 2148], [2200, 2350]],
+ "erkek_ust": [],
+ "temiz_not": "Geri kalan temiz."
+}

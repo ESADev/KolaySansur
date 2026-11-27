@@ -32,6 +32,9 @@ def _prep(img: Image.Image) -> np.ndarray:
     return x.transpose(2, 0, 1)
 
 
+BATCH = 4   # kova 1/4: HotD 1080p 8 GB doluyordu (gpu.run_bucketed)
+
+
 class JoyTag:
     def __init__(self):
         path = fetch("joytag")
@@ -43,8 +46,10 @@ class JoyTag:
     def __call__(self, imgs: list[Image.Image], keep: float = 0.1) -> list[dict[str, float]]:
         if not imgs:
             return []
-        x = np.stack([_prep(i) for i in imgs])
-        logits = self.sess.run(None, {"input": x})[0][:, : len(self.tags)]
+        # Parça parça: kalabalık karede (The Boys açılışı) tek toplu çağrı dikkat katmanında 8 GB'yi aşıyordu
+        logits = np.concatenate([gpu.run_bucketed(self.sess, None, "input", np.stack([_prep(i) for i in imgs[k:k + BATCH]]),
+                                                  (1, BATCH))[0]
+                                 for k in range(0, len(imgs), BATCH)])[:, : len(self.tags)]
         p = 1.0 / (1.0 + np.exp(-logits))
         out = []
         for row in p:

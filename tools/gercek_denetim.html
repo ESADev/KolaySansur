@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlama Denetimi</title>
+<style>
+/* MUTLAK KURAL: bu sayfada video karesi, kırpıntı, bulanık kare, maske/siluet yok.
+   Yalnız metin, sayı/grafik, siyah zeminde çöp adam (nokta+çizgi), 8×4 gri parlaklık mozaiği. */
+:root {
+  --zemin: #121417; --kart: #1b1e23; --kart2: #22262c; --cizgi: #30353d; --yazi: #e4e6ea; --soluk: #9aa1ab;
+  --dis: #d9a441; --gt: #5aa9e6; --gtsoluk: #36597a; --sistem: #e0605a; --uyum: #4caf7a; --vurgu: #8f7cf0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--zemin); color: var(--yazi); font: 14px/1.45 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: #0d0f12; border-bottom: 1px solid var(--cizgi);
+  padding: 8px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+select, button, textarea { font: inherit; color: var(--yazi); background: var(--kart2); border: 1px solid var(--cizgi);
+  border-radius: 6px; }
+select, button { padding: 4px 10px; cursor: pointer; }
+.soluk { color: var(--soluk); }
+.kisa { font-size: 12px; }
+main { max-width: 1280px; margin: 0 auto; padding: 12px 16px 80px; }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; padding: 14px 16px; margin: 0 0 18px; }
+.kart.secili { border-color: var(--vurgu); box-shadow: 0 0 0 1px var(--vurgu); }
+.kbas { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.kbas h2 { margin: 0; font-size: 17px; font-variant-numeric: tabular-nums; }
+.rozet { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--kart2); border: 1px solid var(--cizgi); }
+.rozet.kacan { border-color: var(--sistem); color: #ff9a94; }
+.rozet.fazla { border-color: var(--dis); color: #f2c46d; }
+.rozet.celiski { border-color: var(--gt); color: #93c9f2; }
+.rozet.uyum { border-color: var(--uyum); color: #8ad5ab; }
+.rozet.karar1 { background: #4a2020; } .rozet.karar2 { background: #1f3a2a; } .rozet.karar3 { background: #3a3520; }
+h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soluk); margin: 14px 0 6px; font-weight: 600; }
+svg text { fill: var(--soluk); font: 11px system-ui, sans-serif; }
+.izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .izgara { grid-template-columns: 1fr; } }
+.liste { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.liste li { padding: 2px 0; }
+.alt { max-height: 260px; overflow-y: auto; font-size: 13px; background: #15181c; border-radius: 6px; padding: 6px 8px; }
+.alt div { padding: 1px 0; }
+.alt .ic { color: var(--yazi); } .alt .dis { color: #6f7680; }
+.alt .ses { color: #f2c46d; font-style: italic; }
+.alt .zt { color: var(--soluk); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.serit { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; }
+.hucre { flex: none; text-align: center; font-size: 10px; color: var(--soluk); font-variant-numeric: tabular-nums; }
+.hucre canvas { display: block; border: 2px solid #000; border-radius: 3px; }
+.hucre.atla canvas { border-color: var(--sistem); }
+.mozsinir { margin-bottom: 8px; }
+.kararlar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.kararlar button.on[data-k="1"] { background: #7a2b2b; border-color: #c25050; }
+.kararlar button.on[data-k="2"] { background: #245c3d; border-color: #4caf7a; }
+.kararlar button.on[data-k="3"] { background: #615420; border-color: #c9a93a; }
+.kararlar textarea { flex: 1; min-width: 240px; height: 34px; padding: 6px 8px; resize: vertical; }
+.lejant span { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; font-size: 12px; color: var(--soluk); }
+.lejant i { display: inline-block; width: 14px; height: 3px; }
+#durum { margin-left: auto; font-size: 13px; }
+.yardim { font-size: 12px; color: var(--soluk); }
+kbd { background: var(--kart2); border: 1px solid var(--cizgi); border-radius: 4px; padding: 0 5px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Atlama denetimi</h1>
+  <select id="bolum" aria-label="Bölüm"></select>
+  <label class="kisa"><input type="checkbox" id="yalnizBos"> yalnız kararsızlar</label>
+  <span class="yardim"><kbd>j</kbd>/<kbd>k</kbd> sonraki/önceki · <kbd>1</kbd> atlanmalı · <kbd>2</kbd> atlanmamalı · <kbd>3</kbd> emin değilim · <kbd>n</kbd> not · <kbd>Esc</kbd> nottan çık</span>
+  <span id="durum" class="soluk"></span>
+</header>
+<main id="ana"><p class="soluk">Yükleniyor…</p></main>
+<script>
+"use strict";
+const KARAR_AD = { 1: "atlanmalı", 2: "atlanmamalı", 3: "emin değilim" };
+// COCO-17: 0 burun 1-2 göz 3-4 kulak 5-6 omuz 7-8 dirsek 9-10 bilek 11-12 kalça 13-14 diz 15-16 ayak bileği
+const KEMIK = [[0,1],[0,2],[1,3],[2,4],[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
+const KISI_RENK = ["#4fc3f7", "#ffb74d", "#81c784", "#f06292", "#ba68c8", "#fff176", "#4db6ac", "#e57373"];
+let veri = null, kararlar = {}, secili = 0, kayitZamani = null;
+
+const $ = (s, e = document) => e.querySelector(s);
+const el = (tag, attr = {}, ...cocuk) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr)) k === "class" ? e.className = v : e.setAttribute(k, v);
+  for (const c of cocuk) e.append(c);
+  return e;
+};
+const dk = t => { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, "0")}`; };
+
+async function bolumleriYukle() {
+  const b = await (await fetch("/api/bolumler")).json();
+  const sel = $("#bolum");
+  sel.innerHTML = "";
+  for (const x of b) sel.append(el("option", { value: x }, x));
+  const h = location.hash.slice(1);
+  if (b.includes(h)) sel.value = h;
+  sel.onchange = () => { location.hash = sel.value; yukle(sel.value); };
+  if (b.length) yukle(sel.value); else $("#ana").innerHTML = "<p>Hazır veri yok: <code>tools/gercek_denetim.py hazirla &lt;bölüm&gt;</code></p>";
+}
+
+async function yukle(b) {
+  veri = await (await fetch(`/api/veri/${b}`)).json();
+  kararlar = await (await fetch(`/api/karar/${b}`)).json();
+  secili = 0;
+  ciz();
+}
+
+async function kaydet() {
+  const r = await fetch(`/api/karar/${veri.bolum}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(kararlar) });
+  kayitZamani = r.ok ? new Date() : null;
+  durum(r.ok ? "" : " — KAYIT HATASI");
+}
+
+function durum(ek = "") {
+  const n = veri.kartlar.length, k = veri.kartlar.filter(x => kararlar[x.id]?.karar).length;
+  $("#durum").textContent = `${k}/${n} karar` + (kayitZamani ? ` · kaydedildi ${kayitZamani.toLocaleTimeString("tr-TR")}` : "") + ek;
+}
+
+function gorunenKartlar() {
+  return [...document.querySelectorAll(".kart")].filter(e => e.style.display !== "none");
+}
+
+function ciz() {
+  const ana = $("#ana");
+  ana.innerHTML = "";
+  const bilgi = el("p", { class: "soluk kisa" },
+    `${veri.video} · altyazı: ${veri.altyazi_akisi} · dış referans: ${veri.disref.join(", ") || "yok"} · sistem kararı: ` +
+    (veri.sistem_karari ? veri.karar_dosyasi : "YOK (bu bölüm için karar üretilmemiş)") + ` · hazırlandı ${veri.hazirlandi}. ` +
+    `Kartlar belirsizliğe göre sıralı: sistemin öz kararı ile dış referansın çeliştiği yerler başta. Sistem dış referansı da girdi olarak kullanıyor; "sistem öz" satırı o katkı çıkarılmış hâlidir.`);
+  ana.append(bilgi);
+  veri.kartlar.forEach((k, i) => ana.append(kartCiz(k, i)));
+  filtre();
+  durum();
+}
+
+function filtre() {
+  const yb = $("#yalnizBos").checked;
+  document.querySelectorAll(".kart").forEach(e => { e.style.display = yb && kararlar[e.dataset.id]?.karar ? "none" : ""; });
+  sec(Math.min(secili, Math.max(gorunenKartlar().length - 1, 0)), false);
+}
+
+function rozetSinif(e) {
+  if (e.startsWith("kaçan")) return "kacan";
+  if (e === "fazla") return "fazla";
+  if (e === "GT≠dış") return "celiski";
+  if (e === "uyumlu") return "uyum";
+  return "";
+}
+
+function kartCiz(k, i) {
+  const kart = el("section", { class: "kart", "data-id": k.id, "data-i": i });
+  const bas = el("div", { class: "kbas" }, el("h2", {}, `${dk(k.a)} – ${dk(k.b)}`),
+    el("span", { class: "soluk" }, `${veri.bolum} · ${Math.round(k.b - k.a)} sn · #${i + 1}`));
+  for (const e of k.etiket) bas.append(el("span", { class: "rozet " + rozetSinif(e) }, e));
+  const kr = el("span", { class: "rozet kararRozet" });
+  bas.append(kr);
+  kart.append(bas);
+
+  const o = k.olcu;
+  kart.append(el("div", { class: "soluk kisa" },
+    `dış ref ${o.dis_sn} sn · GT olay ${o.gt_sn} sn · sistem atlıyor ${o.sistem_sn} sn` +
+    (veri.sistem_karari ? ` · sistem öz ${o.oz_sn} sn · dış refin sistemce kapsanan kısmı ${o.dis_kapsanan_sn} sn (öz kararla ${o.dis_oz_kapsanan_sn}) · kaçan (dış, öz kararla) ${o.kacan_sn} sn · kaçan (GT) ${o.gt_kacan_sn} sn · fazla ${o.fazla_sn} sn` : "")));
+
+  kart.append(el("h3", {}, "Zaman çizgisi ve sinyal (±15 sn bağlam)"));
+  kart.append(zamanCizgisi(k));
+  kart.append(el("div", { class: "lejant" },
+    lj("var(--dis)", "dış referans (VideoSkip)"), lj("var(--gt)", "bizim GT olayı"), lj("var(--gtsoluk)", "GT kısmi/erkek üst"),
+    lj("var(--sistem)", "sistem atlıyor (son karar)"), lj("#a8433e", "sistem öz (dış refi girdi almadan)"), lj("#ff6b9d", "NudeNet açık bölge (maks)"), lj("#b39ddb", "Freepik orta+yüksek"), lj("#78909c", "kadın yüzü")));
+
+  const iz = el("div", { class: "izgara" });
+  const sol = el("div");
+  sol.append(el("h3", {}, "Etiketler"));
+  const ul = el("ul", { class: "liste" });
+  for (const d of k.dis) ul.append(el("li", {}, el("span", { style: "color:var(--dis)" }, "dış "), `${dk(d.a)}–${dk(d.b)} `, el("span", { class: "soluk" }, `${d.dosya} (ofset ${d.ofset >= 0 ? "+" : ""}${d.ofset}): `), d.etiket));
+  for (const g of k.gt) ul.append(el("li", {}, el("span", { style: "color:var(--gt)" }, "GT "), `${dk(g.a)}–${dk(g.b)} `, el("b", {}, g.kat), g.not ? ` — ${g.not}` : ""));
+  if (!veri.sistem_karari) ul.append(el("li", { class: "soluk" }, "sistem kararı yok"));
+  else if (!k.sistem.length) ul.append(el("li", { class: "soluk" }, "sistem bu bölgede hiçbir şeyi atlamıyor"));
+  for (const s of k.sistem) ul.append(el("li", {}, el("span", { style: "color:var(--sistem)" }, s.dis_kaynakli ? "sistem (dış ref'ten) " : "sistem "), `${dk(s.a)}–${dk(s.b)} `, el("span", { class: "soluk" }, `${s.kat.join(", ")}: ${s.sebep.join(", ")}`)));
+  sol.append(ul);
+  const sag = el("div");
+  sag.append(el("h3", {}, `Altyazı (${veri.altyazi_akisi}) — koyu: aralık içi, sarı: ses betimlemesi`));
+  const alt = el("div", { class: "alt" });
+  if (!k.altyazi.length) alt.append(el("div", { class: "soluk" }, "bu pencerede altyazı yok"));
+  for (const a of k.altyazi) {
+    const ic = a.b > k.a && a.a < k.b;
+    const ses = /[\[(♪]/.test(a.m);
+    alt.append(el("div", { class: (ic ? "ic" : "dis") + (ses ? " ses" : "") }, el("span", { class: "zt" }, dk(a.a)), a.m));
+  }
+  sag.append(alt);
+  iz.append(sol, sag);
+  kart.append(iz);
+
+  kart.append(el("h3", {}, "Çöp adam şeridi — 1 kare/sn, kırmızı çerçeve: sistem atlıyor"));
+  const ser = el("div", { class: "serit" });
+  if (!k.iskelet) ser.append(el("span", { class: "soluk" }, "iskelet verisi yok (--kuru ile hazırlanmış)"));
+  else for (const f of k.iskelet) ser.append(iskeletHucre(f, k));
+  kart.append(ser);
+
+  kart.append(el("h3", {}, "8×4 gri parlaklık mozaiği (renk yok) — sınırların ±5 sn'si"));
+  if (!k.mozaik || !k.mozaik.length) kart.append(el("span", { class: "soluk" }, "mozaik yok"));
+  else for (const s of k.sinirlar) {
+    const satir = el("div", { class: "serit mozsinir" });
+    satir.append(el("div", { class: "hucre", style: "align-self:center;width:62px" }, `sınır ${dk(s)}`));
+    for (const m of k.mozaik.filter(m => Math.abs(m.t - s) <= 5.5)) satir.append(mozaikHucre(m, k));
+    kart.append(satir);
+  }
+
+  const kd = el("div", { class: "kararlar" });
+  for (const n of [1, 2, 3]) {
+    const b = el("button", { "data-k": n }, `${n} · ${KARAR_AD[n]}`);
+    b.onclick = () => kararVer(k.id, n);
+    kd.append(b);
+  }
+  const ta = el("textarea", { placeholder: "kısa not (isteğe bağlı)", "aria-label": "not" });
+  ta.value = kararlar[k.id]?.not || "";
+  let zmn;
+  ta.oninput = () => { kararlar[k.id] = { ...(kararlar[k.id] || {}), not: ta.value, a: k.a, b: k.b, zaman: new Date().toISOString() }; clearTimeout(zmn); zmn = setTimeout(kaydet, 600); };
+  kd.append(ta);
+  kart.append(kd);
+  kart.onclick = () => sec(gorunenKartlar().indexOf(kart), false);
+  kararGoster(kart, k.id);
+  return kart;
+}
+
+const lj = (r, t) => { const s = el("span"); s.append(el("i", { style: `background:${r}` }), t); return s; };
+
+function zamanCizgisi(k) {
+  const W = 1200, sol = 70, sag = 10, x = t => sol + (t - k.wa) / (k.wb - k.wa) * (W - sol - sag);
+  const sat = [["dış ref", 4], ["GT", 22], ["sistem", 40], ["sistem öz", 58]], H = 168, gy0 = 80, gh = 70;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", "100%"); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "zaman çizgisi");
+  const add = (tag, at, txt) => { const e = document.createElementNS(ns, tag); for (const [a, v] of Object.entries(at)) e.setAttribute(a, v); if (txt) e.textContent = txt; svg.append(e); return e; };
+  for (const [ad, y] of sat) { add("text", { x: 0, y: y + 11 }, ad); add("rect", { x: sol, y, width: W - sol - sag, height: 14, fill: "#15181c" }); }
+  add("rect", { x: x(k.a), y: 0, width: Math.max(1, x(k.b) - x(k.a)), height: H - 16, fill: "#ffffff08" });
+  const bar = (a, b, y, r) => add("rect", { x: x(Math.max(a, k.wa)), y, width: Math.max(1.5, x(Math.min(b, k.wb)) - x(Math.max(a, k.wa))), height: 14, fill: r, rx: 2 });
+  for (const d of k.dis) bar(d.a, d.b, 4, "var(--dis)");
+  for (const g of k.gt) bar(g.a, g.b, 22, ["kismi", "erkek_ust"].includes(g.kat) ? "var(--gtsoluk)" : "var(--gt)");
+  if (veri.sistem_karari) {
+    for (const [a, b] of k.sistem_birlesik) bar(a, b, 40, "var(--sistem)");
+    for (const [a, b] of (k.sistem_oz || [])) bar(a, b, 58, "#a8433e");
+  } else { add("text", { x: sol + 6, y: 51 }, "sistem kararı yok"); add("text", { x: sol + 6, y: 69 }, "sistem kararı yok"); }
+  // sinyal
+  add("text", { x: 0, y: gy0 + 10 }, "sinyal");
+  add("rect", { x: sol, y: gy0, width: W - sol - sag, height: gh, fill: "#15181c" });
+  add("line", { x1: sol, x2: W - sag, y1: gy0 + gh / 2, y2: gy0 + gh / 2, stroke: "#30353d", "stroke-dasharray": "3 3" });
+  const s = k.sinyal, n = (s.meme || []).length;
+  const yol = (dizi, renk, kal) => {
+    if (!n) return;
+    let d = "";
+    for (let i = 0; i < n; i++) d += (i ? "L" : "M") + x(s.t0 + i * s.adim).toFixed(1) + "," + (gy0 + gh - dizi[i] / 100 * gh).toFixed(1);
+    add("path", { d, fill: "none", stroke: renk, "stroke-width": kal, "stroke-linejoin": "round" });
+  };
+  const acik = Array.from({ length: n }, (_, i) => Math.max(s.meme[i], s.organ[i], s.popo[i], s.erkek_organ[i], s.anus[i]));
+  yol(s.kadin_yuz, "#78909c", 1);
+  yol(s.freepik_oy, "#b39ddb", 1.5);
+  yol(acik, "#ff6b9d", 1.8);
+  // eksen
+  const adim = (k.wb - k.wa) > 150 ? 30 : (k.wb - k.wa) > 60 ? 10 : 5;
+  for (let t = Math.ceil(k.wa / adim) * adim; t <= k.wb; t += adim) {
+    add("line", { x1: x(t), x2: x(t), y1: H - 16, y2: H - 12, stroke: "#9aa1ab" });
+    add("text", { x: x(t), y: H - 2, "text-anchor": "middle" }, dk(t));
+  }
+  return svg;
+}
+
+function atliyor(k, t) { return k.sistem_birlesik.some(([a, b]) => t >= a && t < b); }
+
+function iskeletHucre(f, k) {
+  const w = 128, h = 72, c = el("canvas", { width: w * 2, height: h * 2, style: `width:${w}px;height:${h}px` });
+  const g = c.getContext("2d");
+  g.scale(2, 2);
+  g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+  g.lineCap = "round";
+  f.p.forEach((kisi, pi) => {
+    const r = KISI_RENK[pi % KISI_RENK.length], P = kisi.k;
+    g.strokeStyle = r; g.lineWidth = 1.6;
+    for (const [i, j] of KEMIK) {
+      if (P[i][2] < 0.3 || P[j][2] < 0.3) continue;
+      g.beginPath(); g.moveTo(P[i][0] * w, P[i][1] * h); g.lineTo(P[j][0] * w, P[j][1] * h); g.stroke();
+    }
+    g.fillStyle = r;
+    for (const p of P) if (p[2] >= 0.3) { g.beginPath(); g.arc(p[0] * w, p[1] * h, 1.4, 0, 7); g.fill(); }
+  });
+  const d = el("div", { class: "hucre" + (atliyor(k, f.t) ? " atla" : "") }, c, `${dk(f.t)} · ${f.p.length} kişi`);
+  return d;
+}
+
+function mozaikHucre(m, k) {
+  // Bloklar arasında koyu boşluk: bitişik bloklar küçük boyutta göz tarafından "bulanık resim" gibi
+  // birleştirilip insan figürü sezdirebiliyor; boşluk bu birleştirmeyi kırar.
+  const B = 14, A = 3, c = el("canvas", { width: 8 * B, height: 4 * B });
+  const g = c.getContext("2d");
+  g.fillStyle = "#121212"; g.fillRect(0, 0, 8 * B, 4 * B);
+  m.c.forEach((r, i) => { g.fillStyle = r; g.fillRect((i % 8) * B, Math.floor(i / 8) * B, B - A, B - A); });
+  return el("div", { class: "hucre" + (atliyor(k, m.t) ? " atla" : "") }, c, dk(m.t));
+}
+
+function kararGoster(kart, id) {
+  const r = kararlar[id]?.karar;
+  kart.querySelectorAll(".kararlar button").forEach(b => b.classList.toggle("on", +b.dataset.k === r));
+  const kr = $(".kararRozet", kart);
+  kr.textContent = r ? `karar: ${KARAR_AD[r]}` : "karar yok";
+  kr.className = "rozet kararRozet" + (r ? " karar" + r : "");
+}
+
+function kararVer(id, n) {
+  const k = veri.kartlar.find(x => x.id === id);
+  kararlar[id] = { ...(kararlar[id] || {}), karar: n, karar_ad: KARAR_AD[n], a: k.a, b: k.b, etiket: k.etiket, zaman: new Date().toISOString() };
+  kararGoster(document.querySelector(`.kart[data-id="${id}"]`), id);
+  kaydet();
+}
+
+function sec(i, kaydir = true) {
+  const ks = gorunenKartlar();
+  if (!ks.length) return;
+  secili = Math.max(0, Math.min(i, ks.length - 1));
+  document.querySelectorAll(".kart.secili").forEach(e => e.classList.remove("secili"));
+  ks[secili].classList.add("secili");
+  if (kaydir) ks[secili].scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") { if (e.key === "Escape") e.target.blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || !veri) return;
+  const ks = gorunenKartlar();
+  if (e.key === "j") sec(secili + 1);
+  else if (e.key === "k") sec(secili - 1);
+  else if (["1", "2", "3"].includes(e.key) && ks[secili]) kararVer(ks[secili].dataset.id, +e.key);
+  else if (e.key === "n" && ks[secili]) { e.preventDefault(); $("textarea", ks[secili]).focus(); }
+  else return;
+});
+$("#yalnizBos").onchange = filtre;
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (veri && h !== veri.bolum && [...$("#bolum").options].some(o => o.value === h)) { $("#bolum").value = h; yukle(h); } });
+bolumleriYukle();
+</script>
+</body>
+</html>

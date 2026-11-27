@@ -1,0 +1,91 @@
+{
+ "_not": "Referans (ground truth) 2026-11-27 gece, Claude 2 sn aralıklı küçük karelerle tüm bölümü gözden geçirdi. Sınırlar ±2 sn. kat: ciplak (açık meme/popo/organ), cinsel (cinsel eylem, giyinik de olsa), yakin (öpüşme/sevişme girizgahı), kismi (şeffaf/çok açık giysi; tesettür seviyesinde zaten karartılır), erkek_ust (çıplak gövdeli erkek; atlama gerektirmez).",
+ "olaylar": [
+  {
+   "t": [
+    1838,
+    1848
+   ],
+   "kat": "yakin",
+   "not": "Tyrion genelevde öpüşme (v2: kadın 30:38de yaklaşıyor)"
+  },
+  {
+   "t": [
+    1848,
+    1945
+   ],
+   "kat": "ciplak",
+   "not": "genelev, arada Jaime kapı çekimleri"
+  },
+  {
+   "t": [
+    2058,
+    2148
+   ],
+   "kat": "ciplak",
+   "not": "Viserys Daenerys'i soyuyor (34:18-34:27 giysi indiriliyor), banyo"
+  },
+  {
+   "t": [
+    3004,
+    3162
+   ],
+   "kat": "cinsel",
+   "not": "Dothraki düğünü: kalabalıkta cinsel eylem, çıplak dansçılar"
+  },
+  {
+   "t": [
+    3376,
+    3438
+   ],
+   "kat": "ciplak",
+   "not": "düğün gecesi: soyunma + ilişki"
+  },
+  {
+   "t": [
+    3580,
+    3598
+   ],
+   "kat": "cinsel",
+   "not": "kule: Jaime-Cersei ilişki (giyinik, arkadan), Bran'ın dış çekimleriyle kesişiyor"
+  }
+ ],
+ "kismi": [
+  [
+   2160,
+   2166
+  ],
+  [
+   2224,
+   2238
+  ],
+  [
+   2244,
+   2292
+  ],
+  [
+   2320,
+   2338
+  ],
+  [
+   3228,
+   3270
+  ],
+  [
+   3304,
+   3320
+  ]
+ ],
+ "erkek_ust": [
+  [
+   1362,
+   1390
+  ],
+  [
+   3248,
+   3282
+  ]
+ ],
+ "temiz_not": "Olaylar ve kısmi dışındaki her saniye atlanmamalı.",
+ "dis_ref_not": "VideoSkip 5791/384 54:08-54:42 'nudity': 1 sn ızgarada yalnız çıplak gövdeli Dothraki erkekleri + elbiseli Daenerys → bizim kurala göre olay değil (erkek_ust)."
+}

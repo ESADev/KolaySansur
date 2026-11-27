@@ -37,6 +37,15 @@ ELL_C, ELL_A, ELL_B = 0.28, 1.42, 1.12
 DILATE = -0.0075     # < 0: içe çekme (yüz kutusu uzun kenarının oranı). Genişletme (+0.03) saç/boyun/arka
                      # plan çıkarıldıktan sonra yapıldığı için tam oralara taşıyordu (Mentalist 3:11 profil, kullanıcı
                      # 4 hali karşılaştırıp "içe çekilmiş az" (−0.015) seçti, sonra çekmesiz ile ortası istedi, 2026-11-26)
+# Küçük yüz (kutu yüksekliği < SMALL_FACE_PX): ayrıştırma kareden kareye çok oynuyor (Mentalist 0:31 kalabalık,
+# 40-60 px yüzler: ardışık IoU çoğu kez < 0.3, ara ara boş; kullanıcı "yüz flicker'lanıyor"). Bu boyutta saç/kulak
+# ayrıntısı seçilmiyor: yüz elipsi doğrudan 5 noktadan çizilir (ELL_SMALL ile biraz küçültülmüş).
+# Kullanıcı elipsli titreme videosunu (160 px) beğendi ("titreme_B2_Elips videosu çok iyi"). Elips ayrıştırmayı
+# beklemediği için ensedeki sahte yüz kutusunda saçı daire olarak açıyordu: elips yalnız ayrıştırma kutunun en az
+# ELL_MIN_FILL'i kadar yüz derisi bulduysa çizilir, bulmadıysa yüz açılmaz (video.FACE_MIN_FILL ile aynı oran).
+SMALL_FACE_PX = 160
+ELL_MIN_FILL = 0.15
+ELL_SMALL = 0.9
 MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
 
@@ -157,6 +166,7 @@ class FaceParser:
         out = []
         kl = kpss if kpss is not None else [None] * len(boxes)
         for lab, M, box, kps in zip(labs, Ms, boxes, kl):
+            small = kps is not None and float(box[3] - box[1]) < SMALL_FACE_PX
             s = abs(M[0, 0] + 1j * M[0, 1])  # ölçek (kare px → kırpım px)
             side = max(float(box[2] - box[0]), float(box[3] - box[1]))
             m = self._post(lab, side, s)
@@ -182,8 +192,36 @@ class FaceParser:
             full[:, cx1:] = False
             if kps is not None:
                 self._axis_clip(full, np.asarray(kps, np.float32))
+            if small:
+                area = max((bx2 - bx1) * (by2 - by1), 1.0)
+                if full.sum() >= ELL_MIN_FILL * area:
+                    # Elipsin yanlarına saç giriyordu (GoT 25:10 Sansa/Catelyn, kullanıcı): ayrıştırmanın saç/kulak/
+                    # boyun dediği pikseller elipsten çıkar. Yüz derisi titrese de saç etiketi kararlı.
+                    ell = self.ellipse_mask((h, w), np.asarray(kps, np.float32))
+                    nv = np.zeros((h, w), np.uint8)
+                    if x1 > x0 and y1 > y0:
+                        nv[y0:y1, x0:x1] = cv2.warpAffine(self._never[lab].astype(np.uint8), Mr, (x1 - x0, y1 - y0),
+                                                          flags=cv2.INTER_NEAREST, borderValue=0)
+                    full = ell & ~cv2.dilate(nv, np.ones((3, 3), np.uint8)).astype(bool)
+                else:
+                    full = np.zeros((h, w), bool)
             out.append(full)
         return out
+
+    @staticmethod
+    def ellipse_mask(shape, kps: np.ndarray, k: float = ELL_SMALL) -> np.ndarray:
+        """5 noktadan yüz elipsi (_axis_clip ile aynı ELL_* oranları), kare boyutunda bool."""
+        e, mo = kps[:2].mean(0), kps[3:5].mean(0)
+        d = mo - e
+        L = float(np.hypot(*d))
+        m = np.zeros(shape, np.uint8)
+        if L < 1:
+            return m.astype(bool)
+        c = e + ELL_C * d
+        ang = float(np.degrees(np.arctan2(d[1], d[0])))
+        cv2.ellipse(m, (int(round(c[0])), int(round(c[1]))), (max(1, int(ELL_A * L * k)), max(1, int(ELL_B * L * k))),
+                    ang, 0, 360, 1, -1)
+        return m.astype(bool)
 
     @staticmethod
     def _axis_clip(full: np.ndarray, kps: np.ndarray) -> None:

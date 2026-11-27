@@ -19,7 +19,36 @@ from ..rules import WOMAN_MIN
 from .gender import KADIN_ESIK
 
 FACE_SURE = 0.85
+FACE_MIN_N, FACE_MEAN_SURE = 1, 0.3
+# Çocuk: genderage yaşı çocukta işe yaramıyor (GoT Bran/Arya 24-34). gender.py cocuk_skor, YALNIZ yüzü görünen
+# örneklerin ortancası ≥ COCUK_ESIK (≥ COCUK_MIN_N örnek) → 'child' (decide: tesettürden muaf). Arkadan saç/sırt
+# kırpımında yetişkin kadın da +0.012..+0.019 alıyor (Mentalist 2, 201, 470) → yüzsüz örnek sayılmaz.
+COCUK_ESIK, COCUK_MIN_N = 0.016, 2
+# Kimlik düzeyinde çocuk (_identity_child): iz tek başına gürültülü (GoT Arya izleri 0.003..0.035, Sansa 0.001..0.015
+# → Arya sahne sahne açık/kapalı, Sansa bir sahnede muaf). ArcFace iz ortalamaları ortalama bağlantıyla kümelenir
+# (kosinüs uzaklığı < KIMLIK_ESIK); GoT'ta Arya, Bran, Sansa kümeleri temiz. Küme ≥ KIMLIK_MIN_N yüz örneği
+# taşıyorsa çocuk kararı kümenin ortancasıyla verilir: Sansa −0.008, Arya 0.011, Bran 0.035.
+# Ergenlik eşiği kullanıcı kararı (Arya kapansın mı): KIMLIK_COCUK_ESIK.
+KIMLIK_ESIK, KIMLIK_MIN_N = 0.5, 20
+KIMLIK_COCUK_ESIK = 0.005
 MALE_TAG, MALE_GAP = 0.6, 0.2
+# Yüz "erkek" ama beden belirgin kadın: GoT'ta yüz modeli loş ışıkta kadın yüzünü sık erkek sanıyor ve kırpıma komşunun
+# yüzü girebiliyor (25:09 Catelyn ↔ Ned). Yüzü erkek, beden ortancası ≥ 0.02 olan 129 iz: elle bakılan 36'nın neredeyse
+# hepsi kadın (Sansa, Catelyn, Arya, hizmetçiler). Mentalist'te bu durumda 1 iz.
+BODY_OVER_FACE = 0.02
+FEW_FACES = 3
+FEW_FACES_BODY = 0.015   # beden bu değerin altındaysa az yüzlü 'erkek' kararı korunur (GoT 855 infaz: tek erkek yüz, beden 0.011)
+FEW_FACES_MALE_BODY, FEW_FACES_DISAGREE = -0.008, 0.1   # az yüzlü "kadın": beden bunun altında ve bir yüz örneği < 0.1
+# Erkek kafası altındaki gövde (_under_male_head): örneklerin bu oranında. Kendi beden skoru ≥ BODY_OVER_FACE olan iz
+# (belirgin kadın bedeni) muaf: kadının kendi kafası ayrı iz olup yüzü 'erkek' sanılabiliyor (GoT 2539, 2585).
+UNDER_HEAD_SHARE = 0.3
+OWN_HEAD_MAX = 0.25
+HEAD_ONLY_H = 1.6        # erkek izinin maske yüksekliği ≤ bu × kafa kutusu: yalnız-kafa parçası (ilk sürüm bu şartsızdı:
+                         # 32 açılanın ~3-4ü kadındı, Mentalist 460)
+# Küçük figür: anime eşiği 0.15 (kadraj yüksekliği) kalabalıkta arkadan saçı görünen kadınları atıyordu (Mentalist
+# 0:31 375, 410; 0:49 202, 516). 0.10'da Mentalist +16 iz: ~10 kadın, ~4 erkek/bulanık parça (küçük leke).
+MIN_CHAR_H = 0.10
+KAFALI_YUZSUZ_ESIK = 0.005
 # Kafası hiç görülmeyen iz (gender.py kisi_skor / sirt_skor; Mentalist 422 kafasız iz, 2026-11-26). Kullanıcı:
 # "kişi olmayan parçalar != kafası olmayan parçalar. arkası dönük kadın da sansürlenmeli".
 # - kisi < KISI_ESIK: el, kamera, çiçek, ağaç, nesne → kadın sayılmaz.
@@ -33,19 +62,28 @@ HEADLESS_WOMAN = 0.02
 # örtüşüyor). Ayıran iz uzunluğu: yanlışların çoğu 1-3 örneklik (<1 sn) bulanık bacak/yürüyüş/kâğıt parçası,
 # sırtı dönük gerçek kadınlar ≥ 5 örnek. Kısa yanlış kararma ekranda çakan siyah leke olarak görünüyordu.
 HEADLESS_MIN_SAMPLES = 5
+# Yalnız el/kol/bacak görünen iz (kişi skoru düşük ama uzuv): kullanıcı "kadın kolunu da sansürlesek iyi olur ...
+# ayırt edemiyrosak sorun değil; bacak kesin sansürlenmeli". uzuv_kadin: Mentalist 5:04 kadının yüzüklü elleri
+# +0.041, polis/muhabir kolları −0.05..−0.01. Kadın+erkek eli tek parça (3:13 el tutma) −0.009: kaçar.
+UZUV_MIN = 0.09
+UZUV_KADIN = 0.015
+UZUV_MIN_SAMPLES = 2
+# Kullanıcı: "kadının sadece eli gözüküyorsa sansüre gerek yok. kolu önemli" → kırpım ağırlıkla el ise (el_skor > EL_ESIK)
+# uzuv kuralı uygulanmaz. el_skor yoksa (eski analiz) eski davranış.
+EL_ESIK = 0.0
 
 
 def _face_gender(samples) -> str | None:
-    m = f = 0
-    for s in samples:
-        t = s["tags"]
-        if "yas" not in t:
-            continue
-        m += t.get("1boy", 0) >= FACE_SURE
-        f += t.get("1girl", 0) >= FACE_SURE
-    if m == f:
+    """İz düzeyinde yüz cinsiyeti: yüz örneklerinde (1girl − 1boy) ortalaması. Tek tek "kesin" kare yanılabiliyor
+    (GoT 27:30 uzun saçlı Bran: çoğu kare erkek, bir kare genderage 'kesin kadın' → izin tamamı kadın sayılıyordu).
+    En az FACE_MIN_N yüz örneği ve |ortalama| ≥ FACE_MEAN_SURE gerekir; yoksa None (beden skoruna kalır)."""
+    d = [s["tags"].get("1girl", 0) - s["tags"].get("1boy", 0) for s in samples if "yas" in s["tags"]]
+    if len(d) < FACE_MIN_N:
         return None
-    return "male" if m > f else "female"
+    m = float(np.mean(d))
+    if abs(m) < FACE_MEAN_SURE:
+        return None
+    return "female" if m > 0 else "male"
 
 
 def _set(t: dict, g: str) -> None:
@@ -59,18 +97,229 @@ def _set(t: dict, g: str) -> None:
         t.pop("multiple_boys", None)
 
 
-def prep_tesettur(analysis: dict) -> None:
-    """analysis içinde (yerinde, bir kez) örnek etiketlerini düzeltir."""
+def _under_male_head(analysis: dict, tid: str, masks_, male: set) -> bool:
+    """Kafasız iz, örneklerinin çoğunda kesin erkek bir izin kafa kutusunun hemen altında mı (o adamın gövdesi)?
+    GoT 26:08: arkası dönük adam kafa+saç (2724, erkek yüz) ve kürk pelerinli gövde (2731, kafasız) diye bölünmüştü;
+    gövde 'sırtı dönük kadın' kuralına uyup kararıyordu (kürk beden skorunu +0.012'ye çekiyor)."""
+    frames, W, H = analysis["frames"], analysis["width"], analysis["height"]
+    n = votes = own = 0
+    for x in analysis["tracks"][tid]["samples"]:
+        fu = frames[x["frame"]].get("dup", x["frame"])
+        chars = frames[fu].get("chars", [])
+        k = [i for i, c in enumerate(chars) if str(c["track"]) == tid]
+        lab = masks_(fu) if k else None
+        if lab is None:
+            continue
+        ys, xs = np.nonzero(lab == k[0] + 1)
+        if not len(xs):
+            continue
+        sx, sy = W / lab.shape[1], H / lab.shape[0]
+        # Kafa, gövdenin ÜST bandının (yüksekliğin üst %15'i) üstünde olmalı, kutusunun herhangi bir yerinde değil:
+        # GoT 3814 Cersei (arkadan, kendi kafası maskede) yanındaki Jaime'nin kafası kutusunun x aralığındaydı.
+        band = ys <= ys.min() + 0.15 * (ys.max() - ys.min() + 1)
+        x1, x2, y1 = xs[band].min() * sx, (xs[band].max() + 1) * sx, ys.min() * sy
+        n += 1
+        if chars[k[0]]["heads"]:
+            own += 1
+        for j, c in enumerate(chars):
+            if str(c["track"]) not in male:
+                continue
+            hbs = [hb for hb in c["heads"] if x1 <= (hb[0] + hb[2]) / 2 <= x2 and hb[1] <= y1 <= hb[3] + 0.3 * (hb[3] - hb[1])]
+            if not hbs:
+                continue
+            # Yalnız-kafa izi: segmentasyon adamı kafa + gövde diye bölmüşse erkek izinin maskesi kafa kutusundan pek
+            # uzun değildir. Önünde kadın duran adamın izi kendi gövdesini de taşır (Mentalist 460) → oy yok.
+            my = np.nonzero((lab == j + 1).any(1))[0]
+            hh = max(hb[3] - hb[1] for hb in hbs)
+            if len(my) and (my.max() + 1 - my.min()) * sy <= HEAD_ONLY_H * hh:
+                votes += 1
+                break
+    # Kendi kafası örneklerin ≥ OWN_HEAD_MAX'ında görünen iz bir kişinin tamamıdır, gövde parçası değil (3814 Cersei 2/4;
+    # 2731 gövdesine adamın kafası 1/11 kez yanlış atanmış)
+    # Az örnekli iz (< HEADLESS_MIN_SAMPLES) için kanıt zayıf: GoT 7372 (1 örnek) Daenerys'in omzuydu
+    return n >= HEADLESS_MIN_SAMPLES and votes >= UNDER_HEAD_SHARE * n and own < OWN_HEAD_MAX * n
+
+
+# Karşılıklı çekim (_reverse_shot): yüzü hiç görülmeyen iz, yakın çekimlerdeki yüzü kesin izlere renk benzerliğiyle
+# (tools/gercek_renk.py, histogram kesişimi) bağlanır; yüzsüz izler üzerinden zincirlenebilir (en geniş yol).
+RS_SHOTS, RS_SEC = 4, 30.0     # ±çekim ve ±saniye penceresi
+RS_MIN, RS_MARGIN = 0.5, 0.1   # en iyi yol benzerliği ve karşı cinsiyete göre fark
+RS_FACES = 3                   # 'yüzü kesin' iz: en az bu kadar yüz örneği
+RS_DEBUG = None
+RS_DARK = 0.6                  # histogram kütlesinin bu kadarı en karanlık V diliminde → karanlık iz
+
+
+def _reverse_shot(analysis: dict) -> dict:
+    """iz → 'male'/'female' (yalnız yüzü hiç görülmeyen, renk histogramı olan izler)."""
+    tracks, fps = analysis["tracks"], analysis.get("fps", 24.0)
+    nodes = {t: tr for t, tr in tracks.items() if "renk" in tr and tr["samples"]}
+    if not nodes:
+        return {}
+    known, unknown = {}, []
+    for t, tr in nodes.items():
+        # Karanlık iz: histogramın çoğu en düşük parlaklık diliminde → her karanlık şey birbirine benziyor (GoT açılışı
+        # karlı orman gecesi: ~40 korucu parçası kadın yüzlü ize bağlanıyordu). Eşleşmeye girmez.
+        h = np.asarray(tr["renk"], np.float32).reshape(12, 4, 4)
+        if float(h[:, :, 0].sum()) > RS_DARK:
+            continue
+        nf = sum("yas" in x["tags"] for x in tr["samples"])
+        if nf >= RS_FACES:
+            g = _face_gender(tr["samples"])
+            cs = [x["tags"]["cocuk_skor"] for x in tr["samples"] if "cocuk_skor" in x["tags"] and "yas" in x["tags"]]
+            if g and not (g == "female" and cs and float(np.median(cs)) >= COCUK_ESIK):   # kız çocuk kapatma kaynağı değil
+                known[t] = g
+        elif nf == 0:
+            unknown.append(t)
+    order = sorted(nodes, key=lambda t: nodes[t]["first"])
+    firsts = np.array([nodes[t]["first"] for t in order])
+    H = {t: np.asarray(nodes[t]["renk"], np.float32) for t in order}
+    out = {}
+    for u in unknown:
+        tu = nodes[u]
+        lo = np.searchsorted(firsts, tu["first"] - RS_SEC * fps)
+        hi = np.searchsorted(firsts, tu["last"] + RS_SEC * fps, side="right")
+        win = [t for t in order[lo:hi] if abs(nodes[t]["shot"] - tu["shot"]) <= RS_SHOTS and (t in known or t in unknown)]
+        # en geniş yol: score[g][v] = u'dan v'ye yolun en zayıf kenarı (aynı çekimdeki iki iz ayrı kişidir: kenar yok)
+        best = {"male": 0.0, "female": 0.0}
+        if not any(t in known for t in win):
+            continue
+        W = np.stack([H[t] for t in win])
+        shots = np.array([nodes[t]["shot"] for t in win])
+        isk = np.array([t in known for t in win])
+        sim = np.minimum(W[:, None, :], W[None, :, :]).sum(2)          # pencere içi histogram kesişimi
+        sim[shots[:, None] == shots[None, :]] = 0.0
+        iu = win.index(u) if u in win else None
+        if iu is None:
+            continue
+        reach = np.zeros(len(win), np.float32)
+        reach[iu] = 1.0
+        for _ in range(3):
+            src = reach.copy()
+            src[isk] = 0.0                                               # bilinen izden yol devam etmez
+            reach = np.maximum(reach, np.minimum(src[:, None], sim).max(0))
+        reach = {t: float(r) for t, r in zip(win, reach) if r > 0}
+        for v, sv in reach.items():
+            if v in known:
+                best[known[v]] = max(best[known[v]], sv)
+        g = max(best, key=best.get)
+        o = "female" if g == "male" else "male"
+        if RS_DEBUG is not None:
+            RS_DEBUG[u] = (round(best["male"], 3), round(best["female"], 3))
+        # Yalnız kadın yönü: erkek yönünde Mentalist'te 4 kadının saçı (sarı ve koyu) Jane'in saçı/takımı kadar
+        # benzedi (0.67-0.68 ↔ Jane 0.65); histogram saç ile koyu takımı ayırmıyor. Kapatma yönü güvenli taraf.
+        if g == "female" and best[g] >= RS_MIN and best[g] - best[o] >= RS_MARGIN:
+            out[u] = g
+    return out
+
+
+RSM_MIN, RSM_MARGIN = 0.93, 0.06   # erkek yönü (gömme). 0.85 GoT'ta kızıl/sarı saçlı kadın sırtlarını açtı (erkek aday çok: max şişiyor; kadın payı 0.07-0.15, erkek 0.06-0.09). ≥ 0.93 ≈ aynı kişi
+RSM_H, RSM_N = 0.8, 3             # yalnız ön plandaki büyük iz (boy ≥ kadrajın %80'i), en az 3 örnek
+
+
+def _reverse_shot_male(analysis: dict, gomme: dict | None) -> set:
+    """Yüzü hiç görülmeyen izler: yakın çekimlerdeki yüzü kesin erkek izine SigLIP2 gömmesiyle (tools/gercek_gomme.py,
+    maskeli kırpım) belirgin biçimde daha çok benziyorsa erkek. Mentalist 4:30 Jane'in sırtı: erkek 0.86-0.94, kadın
+    0.77-0.82; kadınların sırtı/saçı: fark ≤ 0 (179 0.846/0.847). Yalnız doğrudan eşleşme, zincir yok."""
+    if not gomme:
+        return set()
+    tracks, fps = analysis["tracks"], analysis.get("fps", 24.0)
+    known = {}
+    for t, tr in tracks.items():
+        if t in gomme and sum("yas" in x["tags"] for x in tr["samples"]) >= RS_FACES:
+            g = _face_gender(tr["samples"])
+            if g:
+                known[t] = g
+    if not known:
+        return set()
+    kt = sorted(known, key=lambda t: tracks[t]["first"])
+    kf = np.array([tracks[t]["first"] for t in kt])
+    KE = np.stack([gomme[t] for t in kt])
+    out = set()
+    for u, tr in tracks.items():
+        if u not in gomme or u in known or any("yas" in x["tags"] for x in tr["samples"]):
+            continue
+        # Yalnız omuz üstü ön plan: kalabalıkta gömme benzerliği kimliği değil sahneyi/ölçeği taşıyor (Mentalist 273
+        # kalabalıktaki kadın ↔ yürüyen adam 207: 0.948). Jane'in sırtı kadrajın tamamı (h 0.99).
+        if float(np.median([x.get("h", 0) for x in tr["samples"]])) < RSM_H or len(tr["samples"]) < RSM_N:
+            continue
+        lo = np.searchsorted(kf, tr["first"] - RS_SEC * fps)
+        hi = np.searchsorted(kf, tr["last"] + RS_SEC * fps, side="right")
+        idx = [i for i in range(lo, hi) if tracks[kt[i]]["shot"] != tr["shot"]
+               and abs(tracks[kt[i]]["shot"] - tr["shot"]) <= RS_SHOTS]
+        if not idx:
+            continue
+        sims = KE[idx] @ gomme[u]
+        bm = max((float(s) for i, s in zip(idx, sims) if known[kt[i]] == "male"), default=0.0)
+        bf = max((float(s) for i, s in zip(idx, sims) if known[kt[i]] == "female"), default=0.0)
+        if bm >= RSM_MIN and bm - bf >= RSM_MARGIN:
+            out.add(u)
+    return out
+
+
+def _identity_child(analysis: dict, ccip) -> dict:
+    """iz → kimlik kümesinin çocuk kararı (True/False); kümesi yetersiz izler yok."""
+    if ccip is None or not len(ccip):
+        return {}
+    from scipy.cluster.hierarchy import fcluster, linkage
+    tids, emb = [], []
+    for t, tr in analysis["tracks"].items():
+        # Yalnız yüz örneği olan (yas) kimlikler: kimlik kırpımdaki en büyük yüzden alınır, komşunun yüzü olabilir
+        # (GoT 2422 Sansa'nın sırtı, kırpımda Arya'nın yüzü → Arya kümesi → çocuk sayılıp açılıyordu)
+        ix = [x["ccip"] for x in tr["samples"] if "ccip" in x and "yas" in x["tags"]]
+        if not ix:
+            continue
+        e = np.asarray(ccip[ix], np.float32)
+        e /= np.linalg.norm(e, axis=1, keepdims=True) + 1e-9
+        m = e.mean(0)
+        tids.append(t)
+        emb.append(m / (np.linalg.norm(m) + 1e-9))
+    if len(tids) < 2:
+        return {}
+    lab = fcluster(linkage(np.array(emb), "average", metric="cosine"), KIMLIK_ESIK, "distance")
+    scores: dict = {}
+    for t, l in zip(tids, lab):
+        scores.setdefault(l, []).extend(x["tags"]["cocuk_skor"] for x in analysis["tracks"][t]["samples"]
+                                        if "cocuk_skor" in x["tags"] and "yas" in x["tags"])
+    return {t: float(np.median(scores[l])) >= KIMLIK_COCUK_ESIK
+            for t, l in zip(tids, lab) if len(scores[l]) >= KIMLIK_MIN_N}
+
+
+def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = None) -> None:
+    """analysis içinde (yerinde, bir kez) örnek etiketlerini düzeltir. masks_: kare → etiket haritası (video._Masks);
+    varsa kafasız gövde parçası üstündeki erkek kafasına bağlanır."""
     if analysis.get("_prep_tesettur"):
         return
     analysis["_prep_tesettur"] = True
     headed = {str(c["track"]) for f in analysis["frames"] for c in f.get("chars", []) if c["heads"]}
+    id_child = _identity_child(analysis, ccip)
+    rs = _reverse_shot(analysis) if RS_MIN <= 1 else {}
+    rs_male = _reverse_shot_male(analysis, gomme) if RSM_MIN <= 1 else set()
+    male_face = {t for t, tr in analysis["tracks"].items() if _face_gender(tr["samples"]) == "male"
+                 and float(np.median([x["tags"].get("kadin_skor", -1) for x in tr["samples"]])) < BODY_OVER_FACE}
     for tid, tr in analysis["tracks"].items():
         fg = _face_gender(tr["samples"])
         # Bedenden cinsiyet (gender.py, SigLIP2): izin yüzsüz örneklerinin ortancası; örnek tek tek gürültülü
         bs = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"] and "yas" not in x["tags"]]
         bs = bs or [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
-        bodyg = None if not bs else ("female" if float(np.median(bs)) >= KADIN_ESIK else "male")
+        # Kafası görülen ama yüzü hiç görülmeyen iz: beden eşiği KAFALI_YUZSUZ_ESIK. 0..0.005 bandında rastgele 9 izin
+        # 1'i kadındı (kalabalık); geri kalanı erkek/kişi olmayan parça (GoT 13:00 infaz: firarinin bedeni 0.000-0.006).
+        esik = KAFALI_YUZSUZ_ESIK if tid in headed and not any("yas" in x["tags"] for x in tr["samples"]) else KADIN_ESIK
+        bodyg = None if not bs else ("female" if float(np.median(bs)) >= esik else "male")
+        ball = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
+        if fg == "male" and ball and float(np.median(ball)) >= BODY_OVER_FACE:
+            fg = "female"
+        # Az yüz örneği (< FEW_FACES) erkek diyor ama beden erkek demiyor: yüz komşunun olabilir (Mentalist 0:31 iz 377:
+        # muhabir kadın, tek yüz örneği arkadaki adamın yüzü −0.85, beden +0.001). Yalnız erkek yönü (tesettürde güvenli).
+        nface = sum("yas" in x["tags"] for x in tr["samples"])
+        if fg == "male" and nface < FEW_FACES and ball and float(np.median(ball)) >= FEW_FACES_BODY:
+            fg = None
+        # Tersi: az yüz örneği kadın diyor ama örnekler çelişiyor (biri kadın değil) ve beden açıkça erkek: miğferli
+        # asker (GoT G7 2717: yüz −0.08 / +0.75, beden −0.011; kullanıcı "askerlerden birini sansürlüyor").
+        # Çelişki şartı olmadan 21 izden belirsiz kadın yüzleri de açılıyordu (6877, 2608).
+        if fg == "female" and nface < FEW_FACES and ball and float(np.median(ball)) <= FEW_FACES_MALE_BODY:
+            dd = [x["tags"].get("1girl", 0) - x["tags"].get("1boy", 0) for x in tr["samples"] if "yas" in x["tags"]]
+            if min(dd) < FEW_FACES_DISAGREE:
+                fg = None
         if fg is None and tid not in headed:
             med = lambda k: float(np.median([x["tags"][k] for x in tr["samples"] if k in x["tags"]] or [np.nan]))
             kisi, sirt = med("kisi_skor"), med("sirt_skor")
@@ -79,12 +328,28 @@ def prep_tesettur(analysis: dict) -> None:
             else:
                 woman = kisi >= KISI_ESIK and (sirt >= SIRT_ESIK or (bool(bs) and float(np.median(bs)) >= HEADLESS_WOMAN))
             woman = woman and len(tr["samples"]) >= HEADLESS_MIN_SAMPLES
+            uzuv, uzk = med("uzuv_skor"), med("uzuv_kadin")
+            el = med("el_skor")
+            if (not woman and not np.isnan(uzk) and uzuv >= UZUV_MIN and uzk >= UZUV_KADIN
+                    and len(tr["samples"]) >= UZUV_MIN_SAMPLES and not (el > EL_ESIK)):
+                woman = True        # kadın eli/kolu/bacağı
             bodyg = "female" if woman else "male"   # male: kadına özgü sebepler yine çalışır
+        if (fg is None and bodyg == "female" and masks_ is not None and ball
+                and float(np.median(ball)) < BODY_OVER_FACE and _under_male_head(analysis, tid, masks_, male_face)):
+            bodyg = "male"
+        if fg is None and tid in rs:
+            bodyg = rs[tid]
+        elif fg is None and tid in rs_male:
+            bodyg = "male"
+        cs = [x["tags"]["cocuk_skor"] for x in tr["samples"] if "cocuk_skor" in x["tags"] and "yas" in x["tags"]]
+        child = id_child[tid] if tid in id_child else (len(cs) >= COCUK_MIN_N and float(np.median(cs)) >= COCUK_ESIK)
         for s in tr["samples"]:
             t = s["tags"] = dict(s["tags"])
             t.pop("no_humans", None)
-            if "yas" in t and max(t.get("1boy", 0), t.get("1girl", 0)) >= FACE_SURE:
-                continue            # bu karede yüz kesin
+            if child:
+                t["child"] = max(t.get("child", 0), 0.9)
+            if "yas" in t and max(t.get("1boy", 0), t.get("1girl", 0)) >= FACE_SURE and fg is None:
+                continue            # bu karede yüz kesin, izde yüz çoğunluğu yok
             if fg is not None:
                 _set(t, fg)
             elif bodyg is not None:

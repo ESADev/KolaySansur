@@ -1,0 +1,54 @@
+{
+ "_not": "Referans 2026-11-27 gece, Claude 2 sn ızgaralarla, DEDEKTÖRE BAKMADAN. Sınırlar ±2 sn. Arena vahşeti (10:02-11:00, 30-43 dk, 48:28-50:16, 54-55 dk) olay değil. 25:34-26:00 koğuşta çıplak erkekler ızgara ölçeğinde belirsiz.",
+ "olaylar": [
+  {
+   "t": [
+    233,
+    298
+   ],
+   "kat": "ciplak",
+   "not": "Ashur yatakta iki kadınla, pencerede çıplak erkek (v2 09:20: 1 sn ızgarada sahne 3:53te başlıyor)"
+  },
+  {
+   "t": [
+    1410,
+    1530
+   ],
+   "kat": "cinsel",
+   "not": "havuz/küvet, Ashur + kızıl kadın, çıplak, öpüşme/ilişki"
+  },
+  {
+   "t": [
+    1534,
+    1562
+   ],
+   "kat": "ciplak",
+   "not": "koğuş, ayakta çıplak erkekler (belirsiz)"
+  }
+ ],
+ "kismi": [
+  [
+   3096,
+   3150
+  ],
+  [
+   3436,
+   3446
+  ]
+ ],
+ "erkek_ust": [
+  [
+   302,
+   720
+  ],
+  [
+   1562,
+   1650
+  ],
+  [
+   1650,
+   1800
+  ]
+ ],
+ "temiz_not": "Geri kalan temiz (giyinik kalabalık, arena)."
+}

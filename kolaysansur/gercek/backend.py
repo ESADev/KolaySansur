@@ -71,3 +71,8 @@ class GercekBackend:
     def faces(self, pil) -> list[list[float]]:
         img = cv2.cvtColor(np.asarray(pil.convert("RGB")), cv2.COLOR_RGB2BGR)
         return [list(map(float, b)) for b, _, _ in self._faces.detect(img)]
+
+# Çekim kesmesi (tools/gercek_kesme.py ve analiz): anime eşiği 28 canlı çekimde aynı paletli karşılıklı çekimleri
+# kaçırıyordu (GoT Ned ↔ Catelyn 24.5-26.4). Fark ≥ CUT_MIN ve önceki CUT_WIN karenin ortancasının CUT_RATIO katı.
+CUT_MIN, CUT_RATIO, CUT_WIN = 10.0, 6.0, 6
+GercekBackend.CUT_MIN, GercekBackend.CUT_RATIO, GercekBackend.CUT_WIN = CUT_MIN, CUT_RATIO, CUT_WIN

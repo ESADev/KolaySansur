@@ -66,7 +66,11 @@ def _load_trt() -> bool:
 
 
 def providers(model_path: str) -> list:
-    base = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
+    # Arena istendiği kadar büyür (varsayılan: iki katına). Gerçek modda 10+ oturum 8 GB'yi dolduruyor, sonradan
+    # yüklenen yüz modeli cublasCreate'te düşüyordu (The Boys 1080p, 2026-11-27). Çıktıyı değiştirmez.
+    base = [("CUDAExecutionProvider", {"arena_extend_strategy": "kSameAsRequested",
+                                         "cudnn_conv_use_max_workspace": "0"}) if p == "CUDAExecutionProvider" else p
+            for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
     key = next((k for k, part in MODELS.items() if part in str(model_path)), None)
     if key in FP16 and _load_trt():
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -93,3 +97,15 @@ def install() -> None:
         return ort.InferenceSession(ckpt, opts, providers=providers(ckpt))
 
     iu._open_onnx_model = _open
+
+
+def run_bucketed(sess, outputs, name: str, x, buckets=(1, 4, 8, 16)):
+    """Toplu girdiyi en yakın kova boyuna sıfırla doldurup çalıştırır, ilk n çıktıyı döndürür. Her yeni toplu boyut ORT
+    arenasında ayrı blok açıyor ve geri verilmiyordu; değişen kırpım sayılarıyla 8 GB doluyordu (HotD 1080p, ~900.
+    karede cuBLAS/cuDNN düşüşü, 2026-11-27). Örnekler birbirinden bağımsız, sonuç değişmez."""
+    import numpy as np
+    n = len(x)
+    b = next((k for k in buckets if k >= n), n)
+    if b > n:
+        x = np.concatenate([x, np.zeros((b - n,) + x.shape[1:], x.dtype)])
+    return [o[:n] for o in sess.run(outputs, {name: x})]

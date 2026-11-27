@@ -10,3 +10,13 @@ out/
 # Geçmiş çalıştırma kayıtları (yerel yollar, kaynak dosya adları) ve paket artıkları repoya girmez
 runs/
 *.egg-info/
+
+# Üçüncü taraf veri (VideoSkip Exchange listeleri: yükleyici adları, gömülü ekran görüntüleri) — tools/gercek_vs_topla.py
+# ile yeniden toplanır. Denetim verisi (dizi altyazı metinleri) ve korpus durumu (torrent adları) yerel kalır.
+research/gercek/disref/vs/
+research/gercek/disref/katalog.json
+research/gercek/disref/*.skp
+research/gercek/denetim/
+research/gercek/korpus/
+# Yapım aşamasında (ajan yazıyor, henüz bağlı değil)
+kolaysansur/gercek/avret.py

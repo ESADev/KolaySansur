@@ -22,6 +22,9 @@ FILES = {
     "scrfd": ("isf_det_10g.onnx", "https://huggingface.co/deepghs/insightface/resolve/main/buffalo_l/det_10g.onnx"),
     "arcface": ("isf_w600k_r50.onnx", "https://huggingface.co/deepghs/insightface/resolve/main/buffalo_l/w600k_r50.onnx"),
     "genderage": ("isf_genderage.onnx", "https://huggingface.co/deepghs/insightface/resolve/main/buffalo_l/genderage.onnx"),
+    # avret şeridi (gercek/avret.py): giysi ayrıştırma SegFormer-B2 (mattmdjaga/segformer_b2_clothes, ATR veri seti;
+    # Xenova ONNX dönüşümü). Poz modeli rtmo_m_body7_640.onnx elle indirilir (mmpose zip içinden end2end.onnx).
+    "giysi": ("segformer_b2_clothes.onnx", "https://huggingface.co/Xenova/segformer_b2_clothes/resolve/main/onnx/model.onnx"),
     # yüz bölütleme: BiSeNet ResNet18, CelebAMask-HQ 19 sınıf (yakhyo/face-parsing, kod MIT; veri seti
     # CelebAMask-HQ "non-commercial research" — insightface modelleriyle aynı kısıt)
     "faceparse": ("faceparse_bisenet_r18.onnx",

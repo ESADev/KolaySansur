@@ -19,7 +19,7 @@ a = json.loads((work / "analysis.json").read_text())
 want = defaultdict(list)          # kare → [(iz, örnek)]
 for tid, tr in a["tracks"].items():
     for s in tr["samples"]:
-        if "sirt_skor" not in s["tags"]:
+        if "cocuk_skor" not in s["tags"]:
             want[s["frame"]].append((tid, s))
 if not want:
     print("hepsi hazır")

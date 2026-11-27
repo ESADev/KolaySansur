@@ -1,0 +1,11 @@
+{
+ "_not": "Referans 2026-11-27 gece, Claude 2 sn (belirsiz yerde 1 sn) ızgaralarla, DEDEKTÖR ÇIKTISINA BAKMADAN çıkardı (red-team önerisi). Sınırlar ±2 sn. Kategoriler GoT ile aynı; 'dans': striptiz/dansçı. Vahşet (6:26-6:38, 53:30-56:40) olay değil (şiddet modu ayrı).",
+ "olaylar": [
+  {"t": [330, 340], "kat": "yakin", "not": "Hughie-Robin sokakta öpüşme"},
+  {"t": [1328, 1362], "kat": "cinsel", "not": "The Deep Starlight'a taciz; 22:26-22:32 çıplak popo"},
+  {"t": [1827, 1854], "kat": "dans", "not": "izleme ekranlarında striptiz dansçıları (küçük, siyah-beyaz)"}
+ ],
+ "kismi": [],
+ "erkek_ust": [[2962, 2966]],
+ "temiz_not": "Bölümün geri kalanı temiz: negatif kontrol olarak da kullanılır."
+}
