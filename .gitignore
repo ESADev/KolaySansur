@@ -18,5 +18,3 @@ research/gercek/disref/katalog.json
 research/gercek/disref/*.skp
 research/gercek/denetim/
 research/gercek/korpus/
-# Yapım aşamasında (ajan yazıyor, henüz bağlı değil)
-kolaysansur/gercek/avret.py

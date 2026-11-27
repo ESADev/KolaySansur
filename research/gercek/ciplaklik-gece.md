@@ -163,3 +163,82 @@
   içi/küçük figürleri etiketleme; büyük kareyle doğrula.
 - DİKKAT: render_video WORK/decision_<seviye>.json'u ezer; atlamasız gösterim render'ı asıl kararı silmişti
   (yeniden üretildi). Gösterim betiği artık yedekleyip geri yazıyor.
+
+## Sırtı dönük kafalı-yüzsüz iz (2026-11-27 öğlen) — REDDEDİLDİ
+- Kusur: Boys 5:39 iz 1158 (arkadan saç, kafa var yüz yok) kadın sayılmadı: kafalı-yüzsüz eşik beden skoru (0.005)
+  saç kırpımında −0.004. Sırt skoru (kafasız kural) bu izlere uygulanırsa:
+  - SIRT_ESIK −0.005: Boys 97 iz (34'ü karartılmamış/atlanmamış; elle bakıldı, kadın/erkek karışık).
+  - 0.005: Boys 2 (1158, 4512 at kuyruklu kadın, ikisi doğru), Mentalist 1, GoT 18 (çoğu ERKEK: Drogo örgülü
+    saçı sırttan, Bran, kürk, at). Ayırmıyor → uygulanmadı. Mentalist omuz üstü sarışın kadın izleri (7 iz) zaten
+    kimlik yaymasıyla karartılıyor; açık Boys'ta 2-3 iz. 1158 öpüşme çekiminde (atlanıyor).
+
+## İç çamaşırı / striptiz sıfır atış sondası (SigLIP2 tara emb, 2026-11-27 öğlen) — tek başına YETERSİZ
+- 7 pozitif (lingerie, underwear, stripper, pole dancer, bikini, burlesque, bra) − 8 negatif istem, saniyelik maks.
+- Boys kulüp 29:44-30:19 (karanlık, küçük figür) −0.057..+0.019: yakalamıyor. Temiz Mentalist maks 0.041 > Boys maks
+  0.036. İlginç: Boys 22:29-22:32 (Deep tacizi, giyinik cinsellik, GT olayı) 0.035 ile bölümün en yükseklerinden.
+- Sonraki: Music and Lyrics / Newsies büyük net dans sahneleri korpusa inince aynı sondayla tekrar; çekim içi kişi
+  kırpımında (tara emb kare bütünü) denenebilir.
+
+## Spartacus gladyatör fazlası (5:01-5:40) — öğlen denemeleri (2026-11-27), A/B 4 bölüm, dış ref kapalı
+- JOY_MALE_SHOT (kod duruyor, False): (a) "çekimde herkes erkek" sürümü hiç tetiklenmedi — sahnede kadın gladyatörler
+  var; (b) kaynak bazlı sürüm (erkek izinin 'nude'u NudeNet genital/kalça yoksa düşer; kadınsız karede kare_nude düşer)
+  40-44. çekimlerin isabetlerini düşürdü ama ölçü değişmedi: sekans birleştirmesi 39 (freepik_x1 0.90) ve 47
+  (iz 457: %22 boyunda bulanık figür, nipples 0.54) tohumları arasını dolduruyor.
+- NUD_SMALL_H (küçük figürde < 0.6 isabet düşer) RED: Spartacus fazla 98→81 ama GoT kaçan 19→48, HotD 70→106
+  (genelev kalabalığı küçük figür).
+- KOMSU_K 0/1/2 (4 bölüm): K=0 kaçan +19 sn, fazla −54 sn. Kaçan haram görmek → K=2 kalır.
+- Tohum denetimi (tools: scratchpad tohum.py): GT dışı payı en yüksek sebepler komsu %23 (90 sn), freepik_x1 %31,
+  freepik_x2-3 %26, kiss %33; nude/nipples/nudenet/kare_nude %6-8.
+
+## Sahne devamı köprüsü (DEVAM_SIM 0.93, 2026-11-27 öğlen) — KABUL
+- Sorun: HotD 14:50-15:31 banyo sahnesinin karşılıklı çekimleri (küvetteki kraliçenin yüz yakın planı ↔ Viserys)
+  tohumsuz; boşluk 41 sn > SEQ_GAP 30. SigLIP2 çekim ortalama gömmesi: i ile i−2 0.95-0.99, ardışık 0.82-0.88.
+- Serbest uzatma (her yöne 60 sn) REDDEDİLDİ: GoT 36:09-37:00 (Drogo tanışma) ve 54:33-55:00 (at hediyesi) temiz
+  sahnelere taşıdı, fazla 65→127.
+- Köprü: banyo/çıplaklık tohumundan ileri zincir, son 3 çekimden birine ≥ 0.93 benzeyen çekimlerle, tek uyumsuz
+  çekime tolerans (15:28 geniş oda planı), öbür atlamaya ULAŞIRSA aradaki boşluk atlanır. 4 bölüm (dış ref kapalı):
+  HotD 3/4 → 4/4, kaçan 70 → 28, fazla 35 → 38; GoT/Boys/Spartacus birebir aynı. 0.95 da aynı sonuç.
+- İlk köprü sürümünde hata: tohumun bitişiğindeki komşu çekim "ulaşıldı" sayılıp zincir boş kopuyordu (aday şartı).
+
+## Korpus "fazla" gerçek hata değil (Clockwork Orange, 2026-11-27 13:30)
+- 7/10 olay, kaçan 95/550, fazla 343. Fazla karelerine baktım: çoğu VideoSkip listesinin İŞARETLEMEDİĞİ ama bizim
+  kurallarımıza göre atlanması gereken yerler: Korova barı çıplak manken heykelleri (13:21-14:35, freepik_x40 1.00),
+  erotik duvar resmi (29:52), Deltoid yatak sahnesinin başı (22:42-23:44, iç çamaşırlı Alex). Kalan küçük kısım:
+  şiddet sahnesi (72:19-73:00, 83:11 Ludovico gösterisi öncesi) freepik_x1/komsu/sekans.
+- Sonuç: korpusta "fazla" yalnız sinyal; liste insanın sınırını gösterir, bizimkini değil (çıplak heykel/resim
+  listede yok). Ayar için korpus kaçan'ı güvenilir, fazla ise ancak kare denetimiyle.
+- Kaçanlar giyinik/şiddetli cinsel saldırı (mob rape %70, another rape %75, phallic statue %59): VLM/eylem
+  tanıma açığı (yontem-arastirmasi-2026-11-27.md).
+
+## Princess Bride (korpus, 14:40): 10/15 olay, kaçan 20/84, fazla 129
+- Listede 6 "shirtless man on stretcher" olayı (57:24-66:13, Westley işkence masası) var ve hepsini atlamışız:
+  bizim kuralımıza (gömleksiz erkek atlanmaz) göre bunlar HATA, ama liste olay saydığı için "yakalandı" görünüyor.
+- Kök neden: Westley'in kafası kayışlı → kafa yok → shot_genders boş → Freepik "yalnız erkek" kapısı çalışmıyor.
+  JoyTag izlerde topless_male/male_focus diyor; SigLIP2 cinsiyet farkı sx ≈ 0 (−0.008..0.026), eşik 0.0.
+- FP_ERKEK_GOVDE: kafalı kişi olmayan çekimde, çıplaklık etiketli tüm izler topless_male/male_focus taşıyorsa ve
+  NudeNet kadın göğüs/genital/kalça < 0.3 ise Freepik tohumu düşer. A/B bekleniyor.
+- Kaçanlar: 4:07 kiss silüeti (liste ofseti −5; 4:37-5:15 öpüşme atlandı), 93:48 uzun öpüşme (0%) — VLM opus adayı.
+- Kullanıcı kararına: 82:49 "light cleavage" atlandı (kiss 0.74 ile, yani öpüşme sahnesi).
+- FP_ERKEK_GOVDE A/B — KABUL (varsayılan True): 4 GT bölümü kaçan aynı; Boys fazla 47→40 (16:31-16:37 düştü),
+  diğerleri aynı. Princess Bride: 6 sedye olayının 5'i artık atlanmıyor (65:50 kaldı), fazla 129→72; "kaçan"
+  20→37 artışı tamamen bu gömleksiz-erkek olayları (bizim kuralda olay değil).
+- Korpus ölçümünde liste olayları bizim sınırla çelişebilir: "shirtless man" etiketli olaylar ölçümden çıkarılmalı.
+- Dış ref de gömleksiz erkeği atlatıyordu (canlı kullanımda VideoSkip listesi atlama kaynağı): disref.HARIC
+  (shirtless / bare chest / topless man / male chest) ile bu satırlar okunmuyor; katalogda 7 satır. "male,
+  underwear" (2) bırakıldı: avret bandı göbek-diz bölgesi, karar kullanıcıya.
+- Clockwork Orange yeni ayarlarla (devam + erkek gövdesi): kaçan 95→86, fazla 343→337.
+
+## About Time (korpus 15:55): 6/11 olay, kaçan 160/658, fazla 125
+Kaçan karelerine baktım:
+- 10:37-10:40 çimde bikinili iki kadın — NudeNet/Freepik görmüyor; kullanıcı kararı bekleyen "mayo" sınıfı; VLM ic.
+- 35:05-36:01 sohbet, arkada büyük çıplak kadın fotoğrafı/posteri (bulanık) — küçük/bulanık arka plan çıplaklığı.
+- 46:40-47:38 karanlık odada giyinik çift, "ilk gece" girişi — tek karede ipucu yok, bağlam.
+- 67:52-68:24 soyunma girişi (kırmızı kapüşonlu kadın); asıl soyunma 68:25+ atlanıyor.
+- Kullanıcıya örnek sahne adayları: 10:37 bikini (çıplaklık yok, ben doğruladım), 67:52 girişi (68:25 öncesi).
+- DİKKAT (16:55): HARIC satırları hizalamadan da çıkınca Princess Bride ofseti −5 → −25 kaydı (gömleksiz erkek
+  satırları en güçlü çıplaklık çapasıydı) ve ölçüm 1/9'a düştü. Düzeltme: disref.oku(haric=False) ile hizala,
+  atlama/ölçüm HARIC'siz listeyle. Hem canlı (disref.araliklar) hem korpus olc.
+- VLM hatta: kolaysansur/gercek/vlm.py (llama-server, CPU, 4 sn'den uzun çekimde 0.2/0.5/0.8 üç kare maks);
+  korpus GPU sırasında analizden sonra (VLM_ADIM). Princess Bride klip 5481: 93:49 uzun öpüşme tek kare 0.39 → üç
+  kare 0.93, 93:53 0.003 → 0.88; yanlış pozitif yok. Princess Bride (yalnız bu klipte VLM): 6/9, kaçan 10 (2 ses
+  referansı + 4:07 silüet), fazla 83. Tüm görsel öpüşmeler yakalandı.

@@ -68,8 +68,12 @@ def _load_trt() -> bool:
 def providers(model_path: str) -> list:
     # Arena istendiği kadar büyür (varsayılan: iki katına). Gerçek modda 10+ oturum 8 GB'yi dolduruyor, sonradan
     # yüklenen yüz modeli cublasCreate'te düşüyordu (The Boys 1080p, 2026-11-27). Çıktıyı değiştirmez.
-    base = [("CUDAExecutionProvider", {"arena_extend_strategy": "kSameAsRequested",
-                                         "cudnn_conv_use_max_workspace": "0"}) if p == "CUDAExecutionProvider" else p
+    cuda = {"arena_extend_strategy": "kSameAsRequested", "cudnn_conv_use_max_workspace": "0"}
+    # Oturum başına arena tavanı (MB). Masaüstü de aynı 8 GB NVIDIA kartta çiziliyor: korpus analizi 7 GB'a çıkınca
+    # terminal/menü açılamadı (2026-11-27 21:30). ks-gpu.service KS_GPU_ARENA_MB verir; elle analizde yok (sınırsız).
+    if os.environ.get("KS_GPU_ARENA_MB"):
+        cuda["gpu_mem_limit"] = str(int(float(os.environ["KS_GPU_ARENA_MB"]) * 1024 * 1024))
+    base = [("CUDAExecutionProvider", cuda) if p == "CUDAExecutionProvider" else p
             for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in ort.get_available_providers()]
     key = next((k for k, part in MODELS.items() if part in str(model_path)), None)
     if key in FP16 and _load_trt():

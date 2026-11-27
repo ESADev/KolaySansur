@@ -68,3 +68,61 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (09:30) Korpus döngüsü başladı (tools/gercek_korpus.py; servisler korpus-indir [VPN korumalı, 50 GB bütçe] ve korpus-gpu). Sınır kararları research/gercek/SINIRLAR.md.
 - (10:10) Gösterim: öpüşme tamamen atlanır; avret şeridi (göbek-diz, herkes) ajana verildi; saç kusuru (arkadan kadın, etiketsiz iz) not edildi. 3 indirici VPN'li çalışıyor.
 - (10:15) Kullanıcı ayrıldı ('devam kaptan'). Sürenler: korpus (3 indirici VPN kilitli kontrol, GPU işçisi), avret şeridi ajanı, yöntem araştırması ajanı (video NSFW/öpüşme/VLM). Bekleyici: ilk sonuc.json. Boys GT v3 (ekran striptizi yanlıştı).
+- (10:40) Araştırma ajanı döndü (research/gercek/yontem-arastirmasi-2026-11-27.md): 1 SenBen (film kareleri kissing/sex implied, HF 401), 2 aday çekimde VLM, 3 X3D öpüşme sondası, 4 kendi zamansal başlık, 5 SDH. SDH denendi: tek başına red.
+- (11:05) SenBen: model yayımlanmamış; veri setiyle kendimiz eğitim yok (kullanıcı). Korpus: 2 GB, Clockwork Orange analizde. Düzeltmeler: torrent adı dizi adıyla başlamalı (LEGO One Piece yanlış seçilmişti), analiz eksikse 1 yeniden deneme (A Beautiful Mind GPU OOM; başka GPU işiyle çakışma).
+- (12:30) Kullanıcı ayrıldı: "aralıksız refine ede ede devam et". Yapılanlar:
+  - SenBen makale özeti (artifact), Fatih Akyon'a mesaj taslağı (kullanıcı kendisi yazıyor; dönüşü o haber verecek).
+  - Kural tartışması: iç çamaşırı/striptiz/müstehcen dans karartılmaz ATLANIR (karartma kayarsa bedeli yüksek);
+    örnek sahneler için Music and Lyrics, Newsies, Princess Bride, About Time, Flash Gordon korpus sırasının başına.
+    Kullanıcıya göstermeden önce her kare denetlenecek.
+  - TransNetV2 gerçek mod analizine bağlandı (gercek/transnet.py, GercekBackend.TRANSNET). Mentalist 8 dk: 188 sınır
+    ortak, eski dedektörün 12 sahte sınırı (hızlı kaydırma/odak/önden geçen kol), 2 kaçırılan dissolve; Spartacus
+    klip 186: 3 kaçırılan kesme. Yeni çekim eşik üstü koşunun bittiği karede (±0 hizalı). Yalnız YENİ analizler.
+  - Sırt eşiği kafalı-yüzsüz izlerde REDDEDİLDİ (GoT 18 izin çoğu erkek; ciplaklik-gece.md).
+  - Avret kaçakları (Spartacus): yakın planda yalnız uyluk (poz yok) ve loşta etek altı uyluk (giysi modeli arka plan
+    diyor). Açık.
+- (13:30) Sahne devamı köprüsü KABUL (HotD 70→28 kaçan). Reddedilenler: erkek çekim kapısı (etkisiz, kod kapalı),
+  küçük figür kapısı (GoT/HotD kaçan arttı), KOMSU_K azaltma (kaçan arttı). Korpus: Clockwork Orange 7/10 olay
+  kaçan 95/550 fazla 343; A Beautiful Mind 1/1 kaçan 11/127.
+- (13:45) Altyapı: TransNet CPU'ya alındı (CUDA oturumu OOM şüphesi), RTMDet'e OOM'da CPU yedeği (A Beautiful Life
+  klip 2771 iki kez ~1000. karede düştü), indiriciye durgunluk bekçisi (VPN yeniden bağlanınca rqbit 0 eşte kalıyordu:
+  A Serious Man 3 sa %67). Korpus fazlası çoğunlukla liste eksiği (Clockwork Orange çıplak mankenler).
+- (13:50) VLM deneyi başladı: Qwen3-VL-2B Q8 (llama.cpp b12810 CPU, models/gercek/vlm), 3 soru Yes-logit, çekim
+  ortası kare; Boys kiss karesi 0.97, temiz 0.001. Paralel: VideoMAE-K400 "kissing" (CPU). Boys + GoT tam bölüm.
+- (16:40) KABUL: FP_ERKEK_GOVDE (kafasız gömleksiz erkek Freepik kapısı; Princess Bride fazla 129→72), disref.HARIC
+  (liste "shirtless man" satırları okunmaz), VLM_OPUS 0.5 (GoT kaçan 19→10). RED: VideoMAE kissing.
+  Korpus: Princess Bride 10/15 (gerçekte gömleksiz erkek olayları hariç), About Time 6/11 kaçan 160/658 (bikini,
+  arka plan fotoğraf, karanlık giyinik "ilk gece", soyunma girişi). Sıradaki: VLM'i hatta almak (GPU derlemesi).
+- (16:55) VLM korpus hattında (CPU, analizden sonra). Princess Bride 6/9, kaçan 10 (görsel öpüşmelerin hepsi).
+  HARIC hizalama hatası yakalandı/düzeltildi. AÇIK: eski korpus öğeleri ve GT bölümleri için VLM geri doldurma
+  (Boys/GoT vlm.json tek kare — 3 kare ile yeniden), kullanıcı dosyası analizinde VLM adımı (analyze_video sonrası).
+- (16:40) VLM kullanıcı akışında: `kolaysansur analyze --mod gercek` analizden sonra vlm.puanla (CPU; analiz
+  modelleri serbest kaldıktan sonra). GT bölümleri 3 kareyle yeniden puanlanıyor (systemd vlm-doldur: HotD/
+  Spartacus klipleri, Boys, GoT; eski tek kare vlm_tek.json). Bitince ab.py VLM_OPUS None 0.5 + VLM_IC denemesi.
+- AÇIK: VLM'siz ölçülen korpus klipleri (Clockwork Orange, Beautiful Mind, Princess Bride çoğu, About Time, Flash
+  Gordon ilk 4 klip) için geri doldurma: `python -m kolaysansur.gercek.vlm KLIP --cpu` + korpus olc yeniden.
+- (19:40) Akşam bilgisayar kilitlendi, kullanıcı kapattı. Kök neden: llama-server --cache-ram varsayılanı 8 GB, VLM
+  sunucusu 7.1 GB'a şişti (+ eşzamanlı iş fazlalığı). vlm.py `--cache-ram 0` → sabit ~3 GB. Yeniden başlatma:
+  tek zincir (GoT VLM → korpus gpu.sh) + tek indirici. İlerleme kaybı yok (vlm.json/korpus durum kaldığı yerden).
+
+## PLAN 2026-11-27 akşam (kullanıcı kararı)
+- Gün 1 (27-28 Kasım): atlama geliştirmesi, korpus + VideoSkip referansıyla (sürüyor).
+- Gün 2 (28-29 Kasım): KARARTMA klip seti hazırla — indirilen korpustan, çeşitlilik matrisiyle seçilmiş:
+  kişi sayısı (1 / 2-3 / kalabalık) × hareket (sabit / kamera / aksiyon) × ışık (karanlık / gece / sıcak / parlak)
+  × ölçek (yakın / uzak) × giysi (kısa etek, kolsuz, dekolte…). Hücre başına 2-3 klip, analysis.json'dan ölçülerek.
+  Her render çıktısı NudeNet+Freepik ile yeniden taranır (kaçak = herhangi açık bölge) ve tüm kareleri ben
+  denetlerim; kaçaklı klip kullanıcıya gitmez, düzeltme listesine girer.
+  İzleme: yerel sayfa (küçük python sunucu), klip başına etiket (tamam / kaçak-kayma / titreme / fazla karartma /
+  eksik karartma) + not → JSON (karartma için referans set). Bekleyen atlama kararları (iç çamaşırı/mayo/dans
+  karart mı atla mı, "male, underwear" satırları) aynı sayfada, yalnız doğrulanmış temiz örneklerle.
+- Gün 3: kullanıcı ~2 gün sonra izler, yorumlar; sonra 1 gün karartma düzeltmesi.
+
+## 2 günlük kalıcı kurulum (2026-11-27 21:10, kullanıcı gitti: "kapanmayacağına, kapanırsan geri açılacağına dair önlem al")
+- ~/.config/systemd/user/: ks-gpu.service (gpu.sh, MemoryMax 7G, Nice 10), ks-indir.service (indirici.sh, 3G),
+  ks-vpn.timer (5 dk'da bir Windscribe bağlı değilse connect), ks-uyanik.service (systemd-inhibit sleep:idle:lid).
+  Hepsi enable + Restart=always; `loginctl enable-linger` açık → yeniden açılışta oturum açmadan başlar.
+- Toplam bellek sınırı 10G (14G makine). VLM llama-server --cache-ram 0 (~3G, ks-gpu içinde).
+- Durdurmak: `systemctl --user disable --now ks-gpu ks-indir ks-uyanik ks-vpn.timer`; geçici durdurma:
+  `touch out/gercek/korpus/DUR` (işçiler o öğe bitince çıkar). Linger'ı geri almak: `loginctl disable-linger`.
+- Claude oturumu yeniden açılışta kendiliğinden dönmez: işçiler kendi başına ölçmeye devam eder; oturum dönünce
+  `tools/gercek_korpus.py ozet` + gpu.log ile kaldığı yerden.

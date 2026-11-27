@@ -76,3 +76,8 @@ class GercekBackend:
 # kaçırıyordu (GoT Ned ↔ Catelyn 24.5-26.4). Fark ≥ CUT_MIN ve önceki CUT_WIN karenin ortancasının CUT_RATIO katı.
 CUT_MIN, CUT_RATIO, CUT_WIN = 10.0, 6.0, 6
 GercekBackend.CUT_MIN, GercekBackend.CUT_RATIO, GercekBackend.CUT_WIN = CUT_MIN, CUT_RATIO, CUT_WIN
+# Çekim sınırı TransNetV2 ile (gercek/transnet.py; kare farkı kuralı yalnız eski analizlerde / yedek). 2026-11-27.
+GercekBackend.TRANSNET = True
+# Analizden sonra çekim başına Qwen3-VL-2B öpüşme/iç çamaşırı puanı (gercek/vlm.py → WORK/vlm.json, CPU).
+# video.decide VLM_OPUS ile okur. 2026-11-27: GoT kaçan 19→10, Princess Bride tüm görsel öpüşmeler.
+GercekBackend.VLM = True

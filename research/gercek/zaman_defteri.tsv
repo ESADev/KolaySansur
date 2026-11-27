@@ -1,0 +1,7 @@
+# başlangıç	bitiş	tür	özet   (tür: ilerleme | yontem). Kural: ~/.claude/projects/.../memory/arastirma-orani.md
+2026-11-27 12:00	2026-11-27 13:00	ilerleme	sahne devamı köprüsü A/B, TransNet OOM, indirici bekçisi
+2026-11-27 13:00	2026-11-27 13:20	yontem	alt ajan: giyinik cinsellik/öpüşme/iç çamaşırı için yerel model araştırması
+2026-11-27 13:20	2026-11-27 15:30	yontem	VideoMAE ve Qwen3-VL deneyleri (Boys/GoT tam bölüm)
+2026-11-27 15:30	2026-11-27 17:00	ilerleme	FP_ERKEK_GOVDE, disref HARIC, VLM_OPUS A/B, korpus Princess Bride/About Time
+2026-11-27 17:00	2026-11-27 19:30	ilerleme	VLM hatta (vlm.py, korpus adımı, analyze), 3 kare, geri doldurma
+2026-11-27 19:30	2026-11-27 21:40	ilerleme	çökme kök nedeni (cache-ram), kalıcı servisler, VLM A/B, VRAM taşması

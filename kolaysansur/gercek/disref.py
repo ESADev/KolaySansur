@@ -20,6 +20,9 @@ import numpy as np
 # Parantez içi not ("profane word 1 (sex)") kategori değildir. Öpüşme VideoSkip'te sex seviye 1.
 KAT = re.compile(r"\b(sex|nud|kiss)", re.I)
 NOT = re.compile(r"\([^)]*\)")
+# Bizim sınırda atlanmayan liste olayları (SINIRLAR.md: gömleksiz erkek atlanmaz). Princess Bride listesinde 6 "shirtless
+# man on stretcher" olayı vardı; dış ref katmanı bunları atlatıyordu (2026-11-27).
+HARIC = re.compile(r"shirtless|bare[- ]?chest|topless (?:man|male|men|boy|guy)|male (?:chest|torso)|men's chest", re.I)
 ARALIK = re.compile(r"\s*(-?[\d:.]+)\s*-->\s*(-?[\d:.]+)")
 EXPOSED = ["FEMALE_BREAST_EXPOSED", "BUTTOCKS_EXPOSED", "FEMALE_GENITALIA_EXPOSED", "MALE_GENITALIA_EXPOSED",
            "ANUS_EXPOSED"]
@@ -34,13 +37,13 @@ def _sn(x: str) -> float:
     return -v if neg else v
 
 
-def oku(p: str | Path) -> list[list]:
+def oku(p: str | Path, haric: bool = True) -> list[list]:
     """[[başlangıç sn, bitiş sn, etiket satırı]] — yalnız cinsellik/çıplaklık/öpüşme kategorisi."""
     s = Path(p).read_text(errors="ignore").splitlines()
     out = []
     for i, l in enumerate(s):
         m = ARALIK.match(l)
-        if m and i + 1 < len(s) and KAT.search(NOT.sub("", s[i + 1])):
+        if m and i + 1 < len(s) and KAT.search(NOT.sub("", s[i + 1])) and not (haric and HARIC.search(s[i + 1])):
             a, b = _sn(m.group(1)), _sn(m.group(2))
             if b > a >= 0:
                 out.append([a, b, s[i + 1].strip()])
@@ -103,6 +106,7 @@ def araliklar(work: str | Path, src: str | None = None) -> tuple[list, list]:
     v = sinyal(tp) if tp.exists() else None
     out, bilgi = [], []
     for f in fs:
+        tum = oku(f, haric=False)   # hizalama tüm satırlarla: HARIC satırları (gömleksiz erkek) güçlü çıplaklık çapası
         ref = oku(f)
         if not ref:
             continue
@@ -110,7 +114,7 @@ def araliklar(work: str | Path, src: str | None = None) -> tuple[list, list]:
             o, fark = 0, float("nan")
             bilgi.append(f"{f.name}: tara.npz yok, ofset 0 varsayıldı")
         else:
-            o, fark = hizala(ref, v)
+            o, fark = hizala(tum, v)
             if fark < MIN_FARK:
                 print(f"UYARI: {f.name} hizalaması zayıf (fark {fark:.3f}); ofset {o:+d} sn yine uygulanıyor",
                       file=sys.stderr)

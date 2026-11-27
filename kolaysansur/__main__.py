@@ -39,6 +39,8 @@ def main() -> None:
     r.add_argument("--altyazi", choices=("auto", "on", "off"), default="auto",
                    help="Gömülü altyazıyı karartmanın üstüne geri çiz (auto: varsa)")
     r.add_argument("--yaymasiz", action="store_true", help="Maske yaymayı (Cutie, GPU) kapat: daha hızlı, daha çok titreme")
+    r.add_argument("--avret", choices=("auto", "acik", "kapali"), default="auto",
+                   help="Göbek-diz şeridi (gerçek mod): auto = kadin/kati seviyelerinde açık")
 
     i = sub.add_parser("image", help="Tek görseli analiz et ve sansürle")
     i.add_argument("image")
@@ -53,12 +55,20 @@ def main() -> None:
         from .video import analyze_video, ensure_ffmpeg
         ensure_ffmpeg()
         analyze_video(args.video, args.work, backend(args.mod).analyzer(), sample_every=args.sample_every)
+        if getattr(backend(args.mod), "VLM", False):
+            # Analiz modelleri (GPU oturumları) burada serbest; VLM CPU'da ayrı llama-server süreciyle (gercek/vlm.py)
+            import gc
+            gc.collect()
+            from .gercek import vlm
+            print("  VLM puanı (öpüşme / iç çamaşırı)…", file=sys.stderr)
+            vlm.puanla(args.work, gpu=False)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video
         ensure_ffmpeg()
         only = [tuple(map(int, x.split("-"))) for x in args.only.split(",")] if args.only else None
-        render_video(args.work, args.level, args.out, propagate=not args.yaymasiz, only=only, hardsub=args.altyazi)
+        render_video(args.work, args.level, args.out, propagate=not args.yaymasiz, only=only, hardsub=args.altyazi,
+                     avret={"auto": None, "acik": True, "kapali": False}[args.avret])
 
     elif args.cmd == "image":
         import cv2

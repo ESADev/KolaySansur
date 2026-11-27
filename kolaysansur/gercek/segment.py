@@ -45,6 +45,7 @@ class PersonSeg:
         so.log_severity_level = 3
         self.sess = ort.InferenceSession(path, so, providers=gpu.providers(path))
         self.score_thr = score_thr
+        self._cpu = None
 
     def detect(self, img_bgr: np.ndarray, weak_thr: float = 0.1):
         h, w = img_bgr.shape[:2]
@@ -53,7 +54,16 @@ class PersonSeg:
         canvas = np.full((SIZE, SIZE, 3), 114, np.uint8)
         canvas[:nh, :nw] = cv2.resize(img_bgr, (nw, nh), interpolation=cv2.INTER_LINEAR)
         x = ((canvas.astype(np.float32) - MEAN) / STD).transpose(2, 0, 1)[None]
-        dets, labels, masks = self.sess.run(None, {"input": x})
+        try:
+            dets, labels, masks = self.sess.run(None, {"input": x})
+        except Exception as e:  # GPU belleği yetmedi (A Beautiful Life klip 2771 ~1000. kare, 2026-11-27): o kare CPU'da
+            if "allocate" not in str(e):
+                raise
+            if self._cpu is None:
+                so = ort.SessionOptions()
+                so.log_severity_level = 3
+                self._cpu = ort.InferenceSession(str(fetch("rtmdet_person")), so, providers=["CPUExecutionProvider"])
+            dets, labels, masks = self._cpu.run(None, {"input": x})
         dets, labels, masks = dets[0], labels[0], masks[0]
         sel = np.nonzero((labels == PERSON) & (dets[:, 4] >= weak_thr))[0]
         sel = sel[np.argsort(-dets[sel, 4])]

@@ -14,3 +14,4 @@
 - [Kullanıcıya haram gösterme](kullaniciya-haram-gosterme.md) — izletilecek kesitler atlama/riskli bölgelerden uzak; explicit doğrulamayı önce ben yaparım
 - [Atlama sınırları](atlama-sinirlari.md) — her öpüşme atlanır, yatak bağlamı/striptiz atlanır, gömleksiz erkek atlanmaz (hata)
 - [VideoSkip referansı](videoskip-referans.md) — insan yapımı atlama listeleri, çok değerli; disref katmanı + korpus kaynağı
+- [Kalıcı servisler](kalici-servisler.md) — ks-gpu/ks-indir/ks-uyanik/ks-vpn systemd user servisleri, linger açık; ikinci kopya açma

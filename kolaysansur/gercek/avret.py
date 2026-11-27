@@ -1,0 +1,521 @@
+"""Avret şeridi (gerçek mod): göbek ile diz kapağı arasında teni açık kişide YALNIZ o bant karartılır.
+
+Kural (kullanıcı, 2026-11-27): erkekte avret göbek deliği ile diz kapağı arası; peştamal/kısa etek, çıplak uyluk,
+mayo, kısa şortta o bölge kararır, sahne atlanmaz, göğüs/kol/baldır açık kalır. "Bacaklar sansürlenmeli, ister erkek
+ister kadın olsun": tamamen karartılmamış her kişiye uygulanır (tanınmayan/parçalı karartılan kadın dahil).
+
+Akış
+  1. hazirla(work, araliklar): her çekimde ADIM karede bir (yalnız kişi içeren kaynak kareler) poz çıkarılır
+     (RTMO-m, CPU), kişiler etiket haritasındaki izlere bağlanır, iz başına anahtar noktalar ve şeritteki ten oranı
+     work/avret.json'a yazılır (artımlı önbellek; analysis.json değişince sıfırlanır).
+  2. Serit(work, analysis).at(i): render her karede çağırır. İzin aynı çekimdeki örneklerinden ten kararı
+     (kayan ortanca: tek kare titremesin) ve anahtar noktalar (iki yandaki örnekten doğrusal ara değer) alınır,
+     şerit poligonu o karedeki iz maskesiyle kesiştirilir. Maske çözünürlüğünde (analysis mask_size) döner.
+
+Poz: RTMO-m (OpenMMLab mmpose, Apache-2.0; body7 ile eğitilmiş tek aşamalı çok kişili poz), mmdeploy uçtan uca ONNX,
+models/gercek/rtmo_m_body7_640.onnx. Ön işleme rtmlib RTMO ile aynı: BGR, normalizasyon yok, en uzun kenar 640,
+sağ-alt 114 dolgusu. COCO-17: 5-6 omuz, 11-12 kalça, 13-14 diz, 15-16 ayak bileği. YALNIZ CPU (GPU başka işte).
+
+Eşik ölçümü (2026-11-27, 2 fps'lik örneklerde elle bakılarak): The Boys 318-345 sn (pantolon/kot, sokak) giysi ölçümleri
+41/41 tam 0.000; Spartacus klip 186 114-150 sn çıplak uyluklu gladyatörlerde ölçülen değerler 0.09-0.97 (peştamal
+şeridin çoğunu kaplıyor, payı düşük olanlar dizden yukarı kısa uyluk). Diz boyu pantolonlu gladyatör (iz 243) 0.000-0.023.
+→ TEN_ESIK 0.08. Renk (YCrCb) tek başına denendi: gölgedeki koyu ten 0.04-0.19, deri peştamal/kum sarısı ten sayılıyordu.
+Giysi modeli bacak hizasındaki önkolu BACAK sayıyor: kol_maskesi ölçümden düşülür.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .models import DIR
+
+POZ_MODEL = DIR / "rtmo_m_body7_640.onnx"
+
+ADIM = 4              # poz örnekleme aralığı (kaynak kare); 24 fps'te ~6 örnek/sn
+POZ_SKOR = 0.25       # kişi algılama eşiği; düşük skorlu poz yalnız iz maskesine ≥ 2 noktayla bağlanırsa kullanılır
+                      # (yakın planda kalçası görünen kişi 0.28 alıyordu, Spartacus klip 186 3135)
+KP_GUVEN = 0.3        # anahtar nokta görünür sayılır
+# Göbek: kalça çizgisinden omuz-kalça mesafesinin GOBEK kadarı yukarı. COCO kalça noktası eklem (trokanter) hizasında,
+# göbek deliği yetişkinde onun ~%20-25 gövde boyu üstünde; pay için 0.28.
+GOBEK = 0.28
+# Diz altı: diz noktasından ayak bileğine doğru DIZ_ALT kadar (diz kapağının alt kenarı dahil). Bilek yoksa kalça-diz
+# boyunun DIZ_ALT_UYLUK kadarı uzatılır.
+DIZ_ALT, DIZ_ALT_UYLUK = 0.15, 0.15
+# Uyluk dörtgeninin yarı genişliği (kalça-diz boyuna oranla): kalçada geniş, dizde dar. Poligon iz maskesiyle
+# kesiştirildiği için cömert tutulur; dar tutulunca uyluğun dış kenarı açık kalıyordu.
+YARI_KALCA, YARI_DIZ = 0.45, 0.30
+# Bel bandı (göbek çizgisi → kalça çizgisi) yarı genişliği: kalça genişliğinin BEL_YARI katı (yandan duruşta kalça
+# noktaları üst üste biner; alt sınır uyluk boyunun YARI_KALCA'sı).
+BEL_YARI = 1.0
+# Açıklık: şerit ∩ iz maskesinde giysi modelinin BACAK dediği piksel payı (payda: modelin kişi dediği pikseller).
+TEN_ESIK = 0.08
+TEN_MIN_PX = 150      # maske çözünürlüğünde (960x540) bundan küçük şerit ölçülmez (uzak figür: oran gürültülü)
+ACIK_PAY = 1 / 3      # iz × çekim: ölçümlerin bu payı eşiği geçerse açık
+BAGLAM_MIN, BAGLAM_PAY = 2, 0.6   # ölçümsüz iz: çekimde ≥ BAGLAM_MIN ölçülmüş izin bu payı açıksa açık
+ARA_MAX = 3 * ADIM    # anahtar nokta ara değeri: örneğe bu kadar kareden uzaksa şerit çizilmez
+TASI_MAX = 48         # poz yoksa izin en yakın açık örneği bu kadar kareye kadar maske kutusuyla taşınır
+SURUM = 6
+KOL_KALIN, KOL_EL = 0.6, 0.6   # kol maskesi kalınlığı ve bilekten ileri el payı (önkol boyuna oranla)
+
+# Giysi ayrıştırma (Giysi sınıfı)
+GIYSI_BOY = 448      # kırpımın uzun kenarı (model girişi)
+GIYSI_EMIN = 0.3     # şeritte modelin kişi dediği pay bundan azsa model emin değil
+BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
+GIYSI_ADIM = 8        # aynı izde giysi ayrıştırması en çok bu kadar karede bir (poz her ADIM'da)
+
+
+# ---------------------------------------------------------------- poz
+class Poz:
+    """RTMO-m çok kişili poz, CPU. __call__(bgr) → [(skor, kp (17,3): x, y piksel, güven)]."""
+
+    def __init__(self, threads: int | None = None):
+        import onnxruntime as ort
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads or int(os.environ.get("POZ_THREADS", "8"))
+        so.log_severity_level = 3
+        self.sess = ort.InferenceSession(str(POZ_MODEL), so, providers=["CPUExecutionProvider"])
+
+    def __call__(self, bgr: np.ndarray, skor: float = POZ_SKOR, nms: float = 0.45) -> list:
+        h, w = bgr.shape[:2]
+        r = min(640 / h, 640 / w)
+        nh, nw = int(h * r), int(w * r)
+        pad = np.full((640, 640, 3), 114, np.uint8)
+        pad[:nh, :nw] = cv2.resize(bgr, (nw, nh), interpolation=cv2.INTER_LINEAR)
+        x = np.ascontiguousarray(pad.transpose(2, 0, 1), np.float32)[None]
+        dets, kps = self.sess.run(None, {"input": x})
+        boxes, sc = dets[0, :, :4] / r, dets[0, :, 4]
+        kp = kps[0].copy()
+        kp[..., :2] /= r
+        keep = []
+        for i in [i for i in np.argsort(-sc) if sc[i] >= skor]:   # açgözlü IoU NMS
+            ok = True
+            for j in keep:
+                xa, ya = max(boxes[i, 0], boxes[j, 0]), max(boxes[i, 1], boxes[j, 1])
+                xb, yb = min(boxes[i, 2], boxes[j, 2]), min(boxes[i, 3], boxes[j, 3])
+                inter = max(0, xb - xa) * max(0, yb - ya)
+                ua = ((boxes[i, 2] - boxes[i, 0]) * (boxes[i, 3] - boxes[i, 1]) +
+                      (boxes[j, 2] - boxes[j, 0]) * (boxes[j, 3] - boxes[j, 1]) - inter)
+                if inter / max(ua, 1e-6) > nms:
+                    ok = False
+                    break
+            if ok:
+                keep.append(i)
+        return [(float(sc[i]), kp[i].astype(np.float32)) for i in keep[:12]]
+
+
+# ---------------------------------------------------------------- geometri
+def _gor(kp, i) -> bool:
+    return kp[i, 2] >= KP_GUVEN
+
+
+def serit_poligonlari(kp: np.ndarray) -> list[np.ndarray]:
+    """Anahtar noktalardan avret bandını kapsayan dışbükey poligonlar (piksel). Boş liste: kalça görünmüyor.
+
+    Bel bandı: göbek çizgisi (kalça merkezinden gövde ekseni boyunca GOBEK kadar yukarı) ile kalça çizgisi arası,
+    gövde eksenine dik. Uyluk: her bacakta kalça → diz altı dörtgeni, bacak doğrultusunda (eğik/oturan pozda eksen
+    hizalı kutu değil). Diz görünmüyorsa (kadraj dışı) uyluk gövde ekseni yönünde uzatılır; poligon iz maskesiyle
+    ve kare sınırıyla kesişeceği için taşma zararsız."""
+    kalca = [i for i in (11, 12) if _gor(kp, i)]
+    if not kalca:
+        return _yalniz_diz(kp)
+    H = {i: kp[i, :2] for i in kalca}
+    Hc = np.mean([H[i] for i in kalca], axis=0)
+    omuz = [i for i in (5, 6) if _gor(kp, i)]
+    diz = {i + 2: kp[i + 2, :2] for i in kalca if _gor(kp, i + 2)}
+    # gövde ekseni (aşağı yön) ve boyu
+    if omuz:
+        Sc = np.mean([kp[i, :2] for i in omuz], axis=0)
+        ax = Hc - Sc
+        govde = float(np.linalg.norm(ax))
+    else:
+        govde = 0.0
+    if govde < 1:
+        if diz:
+            ax = np.mean(list(diz.values()), axis=0) - Hc
+            govde = float(np.linalg.norm(ax)) * 1.1
+        if govde < 1:
+            return []
+    down = ax / max(np.linalg.norm(ax), 1e-6)
+    perp = np.array([-down[1], down[0]])
+    uyluk_boy = np.mean([np.linalg.norm(diz[i + 2] - H[i]) for i in kalca if i + 2 in diz]) if diz else govde
+    uyluk_boy = max(float(uyluk_boy), 0.4 * govde)
+    polys = []
+    # bel bandı
+    if len(kalca) == 2:
+        yari = max(BEL_YARI * np.linalg.norm(H[11] - H[12]) / 2 + 0.25 * uyluk_boy, YARI_KALCA * uyluk_boy)
+    else:
+        yari = max(0.6 * govde, YARI_KALCA * uyluk_boy)
+    G = Hc - down * GOBEK * govde
+    alt = Hc + down * 0.15 * uyluk_boy
+    polys.append(np.array([G - perp * yari, G + perp * yari, alt + perp * yari, alt - perp * yari]))
+    # uyluklar
+    for i in kalca:
+        Hi = H[i]
+        if i + 2 in diz:
+            K = diz[i + 2]
+            d = K - Hi
+            L = float(np.linalg.norm(d))
+            if L < 1:
+                continue
+            u = d / L
+            if _gor(kp, i + 4):
+                alt_ = K + DIZ_ALT * (kp[i + 4, :2] - K)
+            else:
+                alt_ = K + DIZ_ALT_UYLUK * d
+        else:
+            u, L = down, uyluk_boy
+            alt_ = Hi + u * L * (1 + DIZ_ALT_UYLUK)
+        p = np.array([-u[1], u[0]])
+        polys.append(np.array([Hi - p * YARI_KALCA * L - u * 0.1 * L, Hi + p * YARI_KALCA * L - u * 0.1 * L,
+                               alt_ + p * YARI_DIZ * L, alt_ - p * YARI_DIZ * L]))
+    return polys
+
+
+def _yalniz_diz(kp: np.ndarray) -> list[np.ndarray]:
+    """Kalça kadraj dışı (bacak yakın planı): dizden yukarı, baldır doğrultusunun tersine kare kenarına kadar uyluk.
+    Diz de bilek de görünmüyorsa şerit yok."""
+    polys = []
+    for k in (13, 14):
+        if not (_gor(kp, k) and _gor(kp, k + 2)):
+            continue
+        K, A = kp[k, :2], kp[k + 2, :2]
+        d = K - A
+        L = float(np.linalg.norm(d))
+        if L < 1:
+            continue
+        u = d / L                      # bilekten dize, yani yukarı
+        p = np.array([-u[1], u[0]])
+        alt_ = K - DIZ_ALT * d
+        ust = K + u * 3 * L            # kare dışına taşar, maske keser
+        polys.append(np.array([alt_ - p * 0.45 * L, alt_ + p * 0.45 * L, ust + p * 0.7 * L, ust - p * 0.7 * L]))
+    return polys
+
+
+def kol_maskesi(kp: np.ndarray, shape: tuple) -> np.ndarray:
+    """Kol ve el bölgesi (omuz-dirsek-bilek kalın çizgisi, bilekten ileri el payı). Giysi modeli bacak hizasına inen
+    önkolu BACAK sayıyordu (The Boys 388 sn yukarıdan çekimde dizdeki eller, 218 sn tezgâha eğilen adam): ölçümden
+    düşülür. Karartmadan düşülmez: açık şeritte kucaktaki el de kararır, zararsız."""
+    m = np.zeros(shape, np.uint8)
+    for s_, e, w_ in ((5, 7, 9), (6, 8, 10)):
+        if not (_gor(kp, e) and _gor(kp, w_)):
+            continue
+        E, W_ = kp[e, :2], kp[w_, :2]
+        L = float(np.linalg.norm(W_ - E))
+        if L < 1:
+            continue
+        el = W_ + (W_ - E) * KOL_EL
+        t = max(3, int(KOL_KALIN * L))
+        cv2.line(m, tuple(np.round(E).astype(int)), tuple(np.round(el).astype(int)), 1, t)
+        cv2.circle(m, tuple(np.round(el).astype(int)), t, 1, -1)
+        if _gor(kp, s_):
+            cv2.line(m, tuple(np.round(kp[s_, :2]).astype(int)), tuple(np.round(E).astype(int)), 1, t)
+    return m.astype(bool)
+
+
+def serit_maskesi(kp: np.ndarray, shape: tuple) -> np.ndarray:
+    m = np.zeros(shape, np.uint8)
+    for poly in serit_poligonlari(kp):
+        cv2.fillConvexPoly(m, np.round(poly).astype(np.int32), 1)
+    return m.astype(bool)
+
+
+class Giysi:
+    """SegFormer-B2 giysi ayrıştırma (ATR 18 sınıf), CPU. Kişi kırpımında her piksele sınıf verir; şeritteki
+    BACAK sınıfı (çıplak bacak derisi) payı açıklık ölçüsüdür. Renk eşiği karanlık/ters ışıklı teni bulamıyordu
+    (Spartacus klip 186: gölgedeki koyu tenli gladyatörün uyluğu Y≈20, Cr≈130, Cb≈124 — deri peştamalla aynı),
+    giysi modeli ise peştamal/etek ile bacağı ayırıyor."""
+    MEAN = np.array([0.485, 0.456, 0.406], np.float32)
+    STD = np.array([0.229, 0.224, 0.225], np.float32)
+
+    def __init__(self, threads: int | None = None):
+        import onnxruntime as ort
+        from .models import fetch
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads or int(os.environ.get("POZ_THREADS", "8"))
+        so.log_severity_level = 3
+        self.sess = ort.InferenceSession(str(fetch("giysi")), so, providers=["CPUExecutionProvider"])
+
+    def __call__(self, bgr: np.ndarray) -> np.ndarray:
+        """BGR kırpım → sınıf haritası (kırpım boyunda). Uzun kenar GIYSI_BOY'a ölçeklenir (32'nin katı)."""
+        h, w = bgr.shape[:2]
+        r = GIYSI_BOY / max(h, w)
+        nh, nw = max(32, int(round(h * r / 32)) * 32), max(32, int(round(w * r / 32)) * 32)
+        x = cv2.resize(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), (nw, nh), interpolation=cv2.INTER_LINEAR)
+        x = ((x.astype(np.float32) / 255 - self.MEAN) / self.STD).transpose(2, 0, 1)[None]
+        lg = self.sess.run(None, {"pixel_values": np.ascontiguousarray(x)})[0][0]
+        return cv2.resize(lg.argmax(0).astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
+
+
+# ---------------------------------------------------------------- iz eşleme
+def eslestir(kisiler: list, labels: np.ndarray) -> dict[int, np.ndarray]:
+    """Poz kişilerini etiket haritasındaki kişilere bağlar: gövde/bacak noktalarının (5-16) çevresindeki etiket oyu.
+    → {etiket: kp}. Açgözlü: her etiket ve her poz bir kez."""
+    h, w = labels.shape
+    adaylar = []
+    for n, (_, kp) in enumerate(kisiler):
+        oy: dict[int, int] = {}
+        for j in range(5, 17):
+            if kp[j, 2] < KP_GUVEN:
+                continue
+            x, y = int(kp[j, 0]), int(kp[j, 1])
+            if not (0 <= x < w and 0 <= y < h):
+                continue
+            pat = labels[max(0, y - 3):y + 4, max(0, x - 3):x + 4]
+            vals, cnt = np.unique(pat[pat > 0], return_counts=True)
+            if len(vals):
+                lab = int(vals[np.argmax(cnt)])
+                oy[lab] = oy.get(lab, 0) + 1
+        for lab, v in oy.items():
+            if v >= 2:
+                adaylar.append((v, n, lab))
+    out, kul = {}, set()
+    for v, n, lab in sorted(adaylar, reverse=True):
+        if lab in out or n in kul:
+            continue
+        out[lab] = kisiler[n][1]
+        kul.add(n)
+    return out
+
+
+# ---------------------------------------------------------------- önbellek (analiz sonrası, CPU)
+def _yol(work: Path) -> Path:
+    return work / "avret.json"
+
+
+def _anahtar(work: Path) -> list:
+    return [SURUM, (work / "analysis.json").stat().st_mtime, ADIM, GOBEK, DIZ_ALT, YARI_KALCA, YARI_DIZ, BEL_YARI,
+            GIYSI_BOY, GIYSI_ADIM, GIYSI_EMIN, KOL_KALIN, KOL_EL]
+
+
+def oku(work: Path) -> dict:
+    p = _yol(work)
+    if p.exists():
+        d = json.loads(p.read_text())
+        if d.get("anahtar") == json.loads(json.dumps(_anahtar(work))):
+            return d
+    return {"anahtar": _anahtar(work), "kareler": {}}
+
+
+def ornek_kareler(analysis: dict, araliklar: list | None = None) -> list[int]:
+    """Poz çıkarılacak kaynak kareler: her çekimde ADIM karede bir, kişi içeren, kopya olmayan."""
+    frames = analysis["frames"]
+    out = []
+    for a, b in analysis["shots"]:
+        if araliklar and not any(a <= y and x <= b for x, y in araliklar):
+            continue
+        son = -10 ** 9
+        for i in range(a, b + 1):
+            if "dup" in frames[i] or not frames[i].get("chars"):
+                continue
+            if i - son >= ADIM:
+                out.append(i)
+                son = i
+    if araliklar:
+        out = [i for i in out if any(x - ARA_MAX <= i <= y + ARA_MAX for x, y in araliklar)]
+    return out
+
+
+def hazirla(work: str | Path, analysis: dict | None = None, araliklar: list | None = None, quiet: bool = False) -> dict:
+    """Eksik örnek karelerde poz + giysi ölçümü (CPU). Kare tam çözünürlükte okunur: poz/geometri maske
+    çözünürlüğünde, giysi kırpımı tam çözünürlükten (küçük figürde ayrıntı)."""
+    work = Path(work)
+    if analysis is None:
+        analysis = json.loads((work / "analysis.json").read_text())
+    d = oku(work)
+    hedef = [i for i in ornek_kareler(analysis, araliklar) if str(i) not in d["kareler"]]
+    if not hedef:
+        return d
+    fps = analysis["fps"]
+    poz, giysi = Poz(), Giysi()
+    son_giysi: dict[str, int] = {}
+    for k in sorted(d["kareler"], key=int):
+        for t, v in d["kareler"][k].items():
+            if v[1] is not None:
+                son_giysi[t] = int(k)
+    t0 = time.time()
+    hset = set(hedef)
+    # Ardışık blokları tek ffmpeg okumasıyla geç (arama pahalı, kod çözme ucuz)
+    bloklar, cur = [], [hedef[0], hedef[0]]
+    for i in hedef[1:]:
+        if i - cur[1] <= 120:
+            cur[1] = i
+        else:
+            bloklar.append(cur)
+            cur = [i, i]
+    bloklar.append(cur)
+    yapilan = 0
+    for a, b in bloklar:
+        cmd = ["ffmpeg", "-v", "error", "-ss", f"{a / fps:.4f}", "-i", analysis["source"], "-an", "-sn",
+               "-frames:v", str(b - a + 1), "-f", "rawvideo", "-pix_fmt", "bgr24",
+               "pipe:1"]
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+        W_, H_ = analysis["width"], analysis["height"]
+        n = W_ * H_ * 3
+        for i in range(a, b + 1):
+            buf = p.stdout.read(n)
+            if len(buf) < n:
+                break
+            if i not in hset:
+                continue
+            tam = np.frombuffer(buf, np.uint8).reshape(H_, W_, 3)
+            d["kareler"][str(i)] = _kare(tam, poz, giysi, son_giysi, work, analysis, i)
+            yapilan += 1
+            if not quiet and yapilan % 50 == 0:
+                print(f"\r  avret pozu {yapilan}/{len(hedef)} ({time.time() - t0:.0f} sn)", end="", file=sys.stderr)
+        p.stdout.close()
+        p.wait()
+    if not quiet:
+        print(f"\r  avret pozu {yapilan}/{len(hedef)} ({time.time() - t0:.0f} sn)", file=sys.stderr)
+    tmp = _yol(work).with_suffix(".part")
+    tmp.write_text(json.dumps(d, separators=(",", ":")))
+    tmp.replace(_yol(work))
+    return d
+
+
+def _kare(tam: np.ndarray, poz: Poz, giysi: Giysi, son_giysi: dict, work: Path, analysis: dict, i: int) -> dict:
+    """→ {iz: [kp (17x3, yuvarlanmış), açıklık oranı | None, iz maskesi kutusu]}. Oran yalnız şerit yeterince büyükse
+    ve izin son giysi ölçümü GIYSI_ADIM'dan eskiyse hesaplanır (CPU süresi)."""
+    labels = cv2.imread(str(work / "masks" / f"{i:06d}.png"), cv2.IMREAD_GRAYSCALE)
+    if labels is None:
+        return {}
+    H, W = labels.shape
+    img = cv2.resize(tam, (W, H), interpolation=cv2.INTER_AREA)   # poz ve geometri maske çözünürlüğünde
+    fx, fy = tam.shape[1] / W, tam.shape[0] / H                   # giysi kırpımı tam çözünürlükten (küçük figür)
+    chars = analysis["frames"][i]["chars"]
+    out = {}
+    for lab, kp in eslestir(poz(img), labels).items():
+        if not 1 <= lab <= len(chars):
+            continue
+        t = str(chars[lab - 1]["track"])
+        m = labels == lab
+        ys, xs = np.nonzero(m)
+        kutu = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+        sm = serit_maskesi(kp, labels.shape) & m
+        olc = sm & ~kol_maskesi(kp, labels.shape)   # ölçüm kolsuz şeritte
+        oran = None
+        if int(olc.sum()) >= TEN_MIN_PX and i - son_giysi.get(t, -10 ** 9) >= GIYSI_ADIM:
+            x1, y1, x2, y2 = kutu
+            px, py = int(0.1 * (x2 - x1)) + 4, int(0.1 * (y2 - y1)) + 4
+            x1, y1, x2, y2 = max(0, x1 - px), max(0, y1 - py), min(W, x2 + px), min(H, y2 + py)
+            cls = giysi(tam[int(y1 * fy):int(y2 * fy), int(x1 * fx):int(x2 * fx)])
+            cls = cv2.resize(cls, (x2 - x1, y2 - y1), interpolation=cv2.INTER_NEAREST)[olc[y1:y2, x1:x2]]
+            # Payda: modelin kişi dediği pikseller. Model emin olmadığı yeri arka plan sayıyor (uzak, bulanık figür);
+            # o pikseller oranı sıfıra çekiyordu. Kişi payı GIYSI_EMIN'in altındaysa ölçüm yok sayılır. Renk (YCrCb ten
+            # aralığı) yedeği denendi, kaldırıldı: The Boys 123 sn takım elbiseli adamda lazer ışığını ten saydı (0.97),
+            # Spartacus yakın planında da fayda etmedi.
+            kisi = cls > 0
+            if kisi.mean() >= GIYSI_EMIN:
+                oran = round(float(np.isin(cls[kisi], BACAK).mean()), 3)
+            son_giysi[t] = i
+        out[t] = [np.round(kp, 1).tolist(), oran, kutu]
+    return out
+
+
+# ---------------------------------------------------------------- render tarafı
+def _kutu(m: np.ndarray):
+    ys, xs = np.nonzero(m)
+    if not len(xs):
+        return None
+    return np.array([xs.min(), ys.min(), xs.max() + 1, ys.max() + 1], np.float32)
+
+
+class Serit:
+    """Kare → avret şeridi (maske çözünürlüğünde bool) ya da None. Tamamen karartılan izlerin bedeni zaten kapalı;
+    birleşim zararsız, parçalı karartmada açık kalan uyluk böylece kapanır.
+
+    Karar iz × çekim düzeyinde (aşağıda). Anahtar noktalar iki yandaki poz örneğinden
+    doğrusal ara değerle; ARA_MAX içinde poz yoksa (yakın planda poz modeli kişiyi bulamıyor) izin TASI_MAX içindeki
+    en yakın pozu iz maskesinin kutusuna göre taşınır."""
+
+    def __init__(self, analysis: dict, veri: dict, masks):
+        self.frames, self.masks = analysis["frames"], masks
+        self.shape = tuple(analysis["mask_size"][::-1])
+        shot = np.zeros(len(self.frames), int)
+        for n, (a, b) in enumerate(analysis["shots"]):
+            shot[a:b + 1] = n
+        self.shot = shot
+        self.iz: dict[str, list] = {}       # iz → [(kare, kp, oran, çekim, kutu)]
+        for f, kisiler in sorted(((int(k), v) for k, v in veri["kareler"].items())):
+            for t, (kp, oran, kutu) in kisiler.items():
+                acik = None if oran is None else oran >= TEN_ESIK
+                self.iz.setdefault(t, []).append((f, np.array(kp, np.float32), acik, int(shot[f]),
+                                                  np.array(kutu, np.float32)))
+        # Karar iz × çekim düzeyinde: giysi kişi içinde çekim boyu değişmiyor; örnek örnek karar titriyordu (aynı
+        # gladyatör 0.43 / 0 / 0.26: bacak bir kalkanın arkasında, bir kadraj dışında). Ölçümlerin en az ACIK_PAY'ı
+        # eşiği geçerse iz o çekimde açık. Hiç ölçümü olmayan iz (uzak/bulanık: model emin değil) çekimde en az
+        # BAGLAM_MIN ölçülmüş iz varsa ve onların BAGLAM_PAY'ı açıksa açık sayılır (gladyatör eğitimi, plaj).
+        olc: dict[tuple, list] = {}
+        for t, ss in self.iz.items():
+            for x in ss:
+                if x[2] is not None:
+                    olc.setdefault((t, x[3]), []).append(x[2])
+        iz_acik = {k: float(np.mean(v)) >= ACIK_PAY for k, v in olc.items()}
+        cekim: dict[int, list] = {}
+        for (t, sh), v in iz_acik.items():
+            cekim.setdefault(sh, []).append(v)
+        baglam = {sh: len(v) >= BAGLAM_MIN and float(np.mean(v)) >= BAGLAM_PAY for sh, v in cekim.items()}
+        self.acik: dict[str, list[bool]] = {}
+        for t, ss in self.iz.items():
+            self.acik[t] = [iz_acik[(t, x[3])] if (t, x[3]) in iz_acik else baglam.get(x[3], False) for x in ss]
+        self.fr = {t: np.array([x[0] for x in ss]) for t, ss in self.iz.items()}
+
+    def _kp(self, t: str, i: int, kutu_i):
+        fr, ss = self.fr[t], self.iz[t]
+        j = int(np.searchsorted(fr, i))
+        cand = [k for k in (j - 1, j) if 0 <= k < len(fr) and abs(fr[k] - i) <= ARA_MAX and ss[k][3] == self.shot[i]]
+        if cand:
+            if not any(self.acik[t][k] for k in cand):
+                return None
+            if len(cand) == 2 and fr[cand[1]] != fr[cand[0]]:
+                a, b = ss[cand[0]][1], ss[cand[1]][1]
+                w_ = (i - fr[cand[0]]) / (fr[cand[1]] - fr[cand[0]])
+                kp = a.copy()
+                kp[:, :2] = a[:, :2] * (1 - w_) + b[:, :2] * w_
+                kp[:, 2] = np.minimum(a[:, 2], b[:, 2])
+                return kp
+            return ss[cand[0]][1]
+        # taşıma: aynı çekimde en yakın açık örnek, kutudan kutuya ölçek + öteleme
+        best = None
+        for k in (j - 1, j):
+            if 0 <= k < len(fr) and abs(fr[k] - i) <= TASI_MAX and ss[k][3] == self.shot[i] and self.acik[t][k]:
+                if best is None or abs(fr[k] - i) < abs(fr[best] - i):
+                    best = k
+        if best is None or kutu_i is None:
+            return None
+        k0 = ss[best][4]
+        sx = (kutu_i[2] - kutu_i[0]) / max(k0[2] - k0[0], 1)
+        sy = (kutu_i[3] - kutu_i[1]) / max(k0[3] - k0[1], 1)
+        kp = ss[best][1].copy()
+        kp[:, 0] = kutu_i[0] + (kp[:, 0] - k0[0]) * sx
+        kp[:, 1] = kutu_i[1] + (kp[:, 1] - k0[1]) * sy
+        return kp
+
+    def at(self, i: int) -> np.ndarray | None:
+        src = self.frames[i].get("dup", i)
+        chars = self.frames[src].get("chars", [])
+        out, labels = None, None
+        for k, c in enumerate(chars):
+            t = str(c["track"])
+            if t not in self.iz:
+                continue
+            if labels is None:
+                labels = self.masks(src)
+                if labels is None:
+                    return None
+            m = labels == k + 1
+            kp = self._kp(t, src, None)
+            if kp is None and t in self.fr and not any(abs(self.fr[t] - src) <= ARA_MAX):
+                kp = self._kp(t, src, _kutu(m))
+            if kp is None:
+                continue
+            sm = serit_maskesi(kp, self.shape) & m
+            if sm.any():
+                out = sm if out is None else out | sm
+        return out

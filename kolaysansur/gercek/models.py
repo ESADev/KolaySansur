@@ -29,6 +29,8 @@ FILES = {
     # CelebAMask-HQ "non-commercial research" — insightface modelleriyle aynı kısıt)
     "faceparse": ("faceparse_bisenet_r18.onnx",
                   "https://github.com/yakhyo/face-parsing/releases/download/weights/resnet18.onnx"),
+    # çekim sınırı: TransNetV2 (Souček & Lokoč 2020, MIT), elya5 ONNX dönüşümü (gercek/transnet.py)
+    "transnet": ("transnetv2.onnx", "https://huggingface.co/elya5/transnetv2/resolve/main/transnetv2.onnx"),
 }
 
 

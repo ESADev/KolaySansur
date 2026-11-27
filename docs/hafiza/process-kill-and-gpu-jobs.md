@@ -30,3 +30,14 @@ metadata:
 - Render başlatmadan ÖNCE `ps -eo pid,rss,args | grep "[o]dak.py\|[g]ercek_\|[f]fmpeg -y"` ile çalışan iş var mı
   bak. Uzun işleri `systemd-run --user --unit=<ad>` (scope değil, servis) ile başlat, bitişi
   `systemctl --user is-active` ile izle.
+
+2026-11-27 akşam — AYNI HATA İKİNCİ KEZ (kullanıcı bilgisayarı kapatmak zorunda kaldı: "hiçbir şey yapılmıyordu,
+gpu mu ram mi dolmuştu, abartmışsın"). Her iş ayrı ayrı MemoryMax'lıydı ama TOPLAMI makineyi aştı: korpus GPU
+analizi (7G) + CPU VLM llama-server (~3.5G) + VideoMAE (5G) + A/B (3G) + 3 rqbit indirici (4G+3G+3G) → RAM 13/14.
+Kural: MemoryMax'lerin TOPLAMI ≤ ~9 GB (masaüstü + oturum payı). Aynı anda en çok: 1 ağır iş (GPU analizi YA DA VLM
+YA DA A/B) + 1 indirici. Yeni iş açmadan önce `free -g` ve `systemctl --user list-units --state=active 'korpus*'
+'vlm*' 'ab-*'`; available < 4 GB ise başlatma, sıraya (zincir ünitesine) ekle. Bellek baskısı uyarısı ("killed
+because system is running low on memory") gelirse bu bir hata bildirimidir: hemen bir işi durdur, yeni iş açma.
+KÖK NEDEN (aynı akşam bulundu): llama-server'ın istem önbelleği `--cache-ram` varsayılanı 8192 MiB; her yeni
+görüntü istemi önbelleğe eklendi, VLM sunucusu 3 GB → 7.1 GB şişti. gercek/vlm.py artık `--cache-ram 0` verir
+(sabit ~3 GB). Yeni bir yerel model sunucusu açınca RSS'ini birkaç dakika sonra tekrar ölç: model boyutu ≠ süreç belleği.

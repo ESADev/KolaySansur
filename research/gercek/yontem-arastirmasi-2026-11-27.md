@@ -1,0 +1,86 @@
+# Yöntem araştırması (2026-11-27, ajan, %20 araştırma payı)
+
+Soru: giyinik ilişki, öpüşme, karanlık alem, küçük figür, arkadan kadın kaçırmaları ve gömleksiz erkek yanlış alarmı için
+başkaları ne kullanıyor? Öncelik sırası:
+
+1. **SenBen** (CVPRW 2026; Florence-2 öğrenci, 241M, kare başına 733 ms / 1.2 GB fp32 4090): 157 filmden 14K kare,
+   etiketler kissing / sex implied / sexual activity / sexually suggestive / nudity implied / immodesty. Kod+ağırlık MIT
+   (README), veri kapılı; HF ağırlıkları 401 (giriş?), çıkarım kodu henüz yok. Etiket bazında F1 yok (makro 0.594).
+   https://arxiv.org/html/2604.08819v1 , https://github.com/fcakyon/senben
+2. **İki aşamalı VLM**: ön elemeden geçen çekimlere Qwen2.5-VL-3B / Qwen3-VL-4B (4-bit) evet/hayır soruları. SenBen'de
+   Qwen3-VL-8B 5.6 sn/kare, F1 0.469 (özel model daha iyi). Ret riski doğrulanamadı; yedek LlavaGuard, JoyCaption.
+3. **Video eylem modeli öpüşme sondası**: Kinetics-400 `kissing`, AVA `kiss`; X3D-M / MoViNet-A2 logitleri. Sınıf
+   doğruluğu yayımlanmamış.
+4. **Kendi zamansal başlığımız**: SigLIP2 + CLAP + NudeNet özellikleri, 1 sn bölüt, VideoSkip etiketleriyle küçük GRU/1D-conv
+   (Ziai 2019 kissing-detector F1 0.95; Amazon Coarse2Fine "sex" 10-30 mAP — zor görev). Korpus büyüyünce.
+5. **SDH altyazı**: [moaning]/[kissing]/[panting] anahtar kelimeleri; literatür yok, neredeyse bedava.
+
+Elenen: NPDI/Pornography-2k/LSPD (internet pornosu, film bağlamı yok, explicit indirme). Video-CLIP (ViCLIP/InternVideo2)
+için sınıf bazında kanıt yok. Ürünler (VidAngel, ClearPlay) insan etiketçi kullanıyor.
+
+## Deneme: 5. SDH altyazı (10:40) — tek başına RED
+Anahtar kelimeler (moan, pant, gasp, kiss, sigh, sex, naked...) ±10 sn: Boys SDH 95 satırdan 7'si olay yakınında
+(kesinlik ~%7; "(sighs)", "(gasps)" her yerde), olay 3/4; GoT 0/6, HotD 1/4, Spartacus 2/3 (küfür sayesinde, rastlantı).
+SDH olmayan altyazıda ses betimlemesi yok. Sonuç: bağımsız sinyal değil; 4. öneri (zamansal başlık) için ek özellik
+adayı olarak kalır.
+
+## Sıradaki
+- SenBen ağırlıkları yalnız HF kapılı depoda (fcakyon/senben-q2l-bal, -agg; API 401). GitHub v1.0-results arşivleri yalnız test tahminleri (500 KB), ağırlık değil. → kullanıcının HF hesabıyla erişim istemesi + `huggingface-cli login` gerekir. Gemini 3 Pro bu benchmarkta tag F1 .806 (çevrimdışı değil).
+- VLM (Qwen2.5-VL-3B 4-bit): korpusta aday çekim birikince; transformers/bitsandbytes kurulumu kullanıcı onayı ister.
+- X3D/MoViNet öpüşme sondası: korpustaki VideoSkip öpüşme aralıklarıyla ROC.
+- KARAR (kullanıcı, 11:00): SenBen veri seti üzerinde kendimiz eğitim YAPMAYACAĞIZ (lisans: yalnız ticari olmayan
+  araştırma, türev paylaşımı yasak; ağırlıklar yayımlanmamış). Yayımlanırsa yeniden değerlendirilir.
+
+## Giyinik cinsellik / öpüşme / iç çamaşırı için yerel aday modeller (13:00 alt ajan araştırması)
+Hazır, ince ayarlı bir sınıflandırıcı yok. İki gerçekçi yol:
+1. **Küçük VLM, aday çekimlerde evet/hayır, cevap Yes-token logit'inden** (ret metni üretilmez). Aday:
+   Qwen3-VL-2B-Instruct (Apache-2.0, llama.cpp GGUF), InternVL3-2B, SmolVLM2-2.2B, Moondream2. Ret oranı
+   kanıtı: VModA (arXiv 2505.23386) — DeepSeek-VL/MiniCPM yanlışlarının %70+'ı ret; LLaVA-1.6 ret %0.7.
+   Nötr soru ("iki kişinin dudakları temas ediyor mu?") + kişi/kişi çifti kırpımı.
+2. **Öpüşme için eylem tanıma**: Kinetics-400 "kissing" (VideoMAE etiketi 176; Qualcomm Video-MAE hazır ONNX),
+   AVA v2.2 "kiss (a person)" id 72 (film karelerinden; mmaction2 checkpoint, ONNX zahmetli).
+Diğer: ShieldGemma 2 4B (özel politika metni, BF16 8 GB'a sığmaz), EraX-NSFW make_love (muhtemelen çıplak veri),
+RAM++ (kiss/bikini/swimwear/strip/nightclub/bed etiketleri; lingerie yok), LlavaGuard 0.5B (öncelik düşük).
+Deney sırası: (1) Qwen3-VL-2B Yes-logit, AUC ≥ 0.85 ve ret < %2 hedefi; (2) VideoMAE kissing çekim AUC;
+(3) RAM++ etiket AUC. Kare seti: 4 GT bölümü + korpus VideoSkip "kiss" aralıkları, zor negatifler temiz dizi.
+
+### Deney sonucu: VideoMAE-K400 "kissing" (Boys tam bölüm, 679 çekim, CPU) — REDDEDİLDİ
+Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız sarılma), 0.46, 0.38 (4:58 yakın duran
+çift konuşuyor). Yakın iki yüzü öpüşme sayıyor; ayırmıyor. Aynı bölümde Qwen3-VL "opus" ara sonucu: öpüşme 0.89,
+140 temiz çekimde maks 0.05.
+
+### Qwen3-VL-2B ara sonuç (Boys, 400/806 çekim, çekim ortası tek kare)
+- opus (öpüşme): olay 0.89, temiz maks 0.22 (30:48, kulüp sonrası). ic: Deep tacizi 0.53, banyo 0.45; temiz maks
+  0.78 (30:36, kulüp sahnesi bitişi — büyük olasılıkla aynı sahne, GT sınırı dar).
+- Kulüp (29:44-30:19) tüm sorularda ≤ 0.33 (mekan/çıplaklık/aile-uygunluğu, 448 ve 896 px). Kareye baktım: çekim
+  ortası karanlık bar, atletli erkekler, çıplaklık görünmüyor → sorun model değil örnekleme; sahne bağlamı tek
+  karede yok. Bu tür sahneyi dış ref (VideoSkip) kapatıyor; VLM'in hedefi öpüşme + iç çamaşırı/taciz.
+
+### Qwen3-VL-2B Boys TAM bölüm (696 çekim, çekim ortası kare, CPU ~8 sn/çekim yük altında)
+- opus: öpüşme 0.89; 679 temiz çekimde maks 0.22 → 0.5 eşiği temiz ayırıyor (tek öpüşme olayı, GoT bekleniyor).
+- ic: taciz 0.53, banyo 0.45; en yüksek "negatif" 30:36 = 0.78 → kareye baktım: güvenlik monitöründe iç çamaşırlı
+  kadınlar, kulüp sahnesinin devamı (GT sınırı dar, gerçek pozitif). 23:07 (0.40) tacizin hemen sonrası Deep'in
+  ofisi; 31:43 (0.30) Starlight kostüm, omuzlar açık — sınırda.
+- Kulüp çekimlerinin ortası temiz göründüğü için VLM görmüyor; çok kareli örnekleme ya da dış ref gerek.
+- Entegrasyon taslağı: tara aşamasında aday çekimler (kişi ≥ 1) için 1-3 kare VLM, opus ≥ 0.5 → "opusme" tohumu,
+  ic ≥ 0.5 → "yakinlasma" tohumu; mevcut komsu/sekans/devam katmanları genişletir. GPU'da Vulkan/CUDA derlemesi
+  ile hız ölçülmeli (CPU tam bölüm ~1.5 sa).
+
+### Qwen3-VL-2B GoT TAM bölüm (968 çekim)
+- opus: Tyrion öpüşme 0.60; kule (Jaime-Cersei, giyinik ilişki — dedektörlerin kaçırdığı) 0.92; genelev 0.58.
+  Temiz en yüksekler: 40:48 = 0.77 ve 44:47 = 0.28 Kış Hisarı şöleni, kalabalıkta öpüşen çiftler (GT'de yok, büyük
+  olasılıkla gerçek); 27:21 = 0.40 Ned-Catelyn sarılma. 793 temizde ≥ 0.5 yalnız 1.
+- ic: genelev 0.79, soyma 0.46; temiz maks 0.37. cins: hiçbir olayda ≥ 0.5 değil (işe yaramıyor).
+- VideoMAE skoru GoT'ta yok (durduruldu).
+- decide'a bağlandı: WORK/vlm.json varsa VLM_OPUS (0.5) → "yakinlasma" tohumu; VLM_IC kapalı (kullanıcı kararı).
+- A/B VLM_OPUS (4 bölüm, dış ref kapalı): None → 0.5: GoT 4/6 → 5/6, kaçan 19 → 10 (Tyrion öpüşme %10 → %100),
+  fazla 65 → 68 (40:47 şölen öpüşmesi). Boys/HotD/Spartacus aynı. 0.3: +27:21 Ned-Catelyn sarılma. KABUL 0.5.
+- AÇIK: vlm.json şimdilik elle (scratchpad/vlm_bolum.py, CPU ~1.5 sa/bölüm). Hattâ almak için: llama.cpp CUDA/
+  Vulkan derlemesi + tara aşamasında yalnız kişi içeren çekimler; GPU tek iş kuralı → korpus işçisi içinde sıralı.
+- 3 kareli VLM ile HotD (klipler): VLM_OPUS 0.5 → kaçan 28 → 4, fazla 38 aynı. Spartacus aynı (kaçan 0).
+- 3 kareli VLM Boys (696 çekim): opus öpüşme 1.0 (temiz maks 0.25). ic: taciz 0.53, KULÜP 0.53 (tek kare 0.01),
+  banyo 0.63; temiz ≥ 0.5 yalnız 30:36 (kulüp devamı, güvenlik monitörü). VLM_IC 0.5 Boys'taki 3 kaçan olayı
+  kapatır; ama iç çamaşırı/mayo atla-mı-karart-mı kullanıcı kararı → varsayılan kapalı, A/B ile sunulacak.
+- 3 kareli VLM, 4 bölüm A/B (tools/gercek_ab.py, out/gercek/ab/): VLM kapalı kaçan 108 / fazla 241 →
+  VLM_OPUS 0.5: 75 / 244 (GoT 19→10, HotD 28→4) → + VLM_IC 0.5: 64 / 248 (Boys 61→50, fazla +4).
+  VLM_OPUS 0.5 varsayılan kalır; VLM_IC kullanıcı kararına kadar kapalı (karartma inceleme sayfasında sorulacak).

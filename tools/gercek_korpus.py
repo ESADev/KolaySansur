@@ -37,7 +37,8 @@ KAT = ROOT / "research" / "gercek" / "disref"
 KOR = ROOT / "research" / "gercek" / "korpus"
 VID = Path.home() / "Videos" / "gercek" / "korpus"
 DL = Path.home() / "Videos" / "gercek" / "korpus_indir"
-PAY = 75.0            # hizalanmamış liste ±60 sn kayabiliyor (GoT HBO Max −64)
+PAY = 75
+DURGUN, YENIDEN_MAX = 900, 2     # sn büyümesiz indirme → rqbit yeniden; bu kadar yeniden başlatmadan sonra bırak.0            # hizalanmamış liste ±60 sn kayabiliyor (GoT HBO Max −64)
 # İndirme bütçesi (kullanıcı 2026-11-27: "370 gb indirme yapmak istemiyorum, 50 gb ile başla"). Kaynaklar silinse de
 # indirilen toplam bayt sayılır; dolunca indirici durur. Artırmak: out/gercek/korpus/butce_gb dosyasına sayı yaz.
 BUTCE_GB = 50
@@ -135,6 +136,12 @@ def _se_re(o):
     return re.compile(rf"s0?{o['sezon']}[ ._-]*e0?{o['bolum']}(?!\d)", re.I)
 
 
+def _ad_uyar(ad: str, dizi: str) -> bool:
+    """Torrent adı dizinin adıyla başlamalı ("LEGO ONE PIECE S01E01" ≠ One Piece; 2026-11-27)."""
+    n = lambda t: re.sub(r"^the ", "", re.sub(r"[^a-z0-9]+", " ", t.lower()).strip())  # noqa: E731
+    return n(ad).startswith(n(dizi))
+
+
 def bul(o):
     """→ (magnet, dosya regex | None, ad)."""
     if o["tur"] == "dizi":
@@ -145,14 +152,15 @@ def bul(o):
                 tor = jget(f"https://eztvx.to/api/get-torrents?imdb_id={o['imdb'].lstrip('t')}&limit=100").get(
                     "torrents") or []
                 for t in tor:
-                    if rx.search(t.get("filename", "") or t.get("title", "")) and int(t.get("seeds", 0)) > 0:
+                    ad_ = t.get("filename", "") or t.get("title", "")
+                    if rx.search(ad_) and _ad_uyar(ad_, o["dizi"]) and int(t.get("seeds", 0)) > 0:
                         adaylar.append((int(t["seeds"]), int(t.get("size_bytes", 0)), t["magnet_url"], t["filename"]))
             except Exception as e:
                 log(f"eztv: {e}")
         q = f"{o['dizi']} S{o['sezon']:02d}E{o['bolum']:02d}"
         try:
             for t in jget("https://apibay.org/q.php?q=" + urllib.parse.quote(q)):
-                if t["id"] != "0" and rx.search(t["name"]) and int(t["seeders"]) > 0:
+                if t["id"] != "0" and rx.search(t["name"]) and _ad_uyar(t["name"], o["dizi"]) and int(t["seeders"]) > 0:
                     adaylar.append((int(t["seeders"]), int(t["size"]), _mag(t["info_hash"], t["name"]), t["name"]))
         except Exception as e:
             log(f"apibay: {e}")
@@ -161,7 +169,7 @@ def bul(o):
         if not adaylar:
             try:
                 for t in jget("https://apibay.org/q.php?q=" + urllib.parse.quote(f"{o['dizi']} S{o['sezon']:02d}")):
-                    if t["id"] != "0" and int(t["seeders"]) > 2 and not rx.search(t["name"]):
+                    if t["id"] != "0" and int(t["seeders"]) > 2 and not rx.search(t["name"]) and _ad_uyar(t["name"], o["dizi"]):
                         paket = (_mag(t["info_hash"], t["name"]), t["name"])
                         break
             except Exception:
@@ -234,11 +242,34 @@ def indir_kes(o):
     durum_yaz(slug, asama="indiriliyor", torrent=ad)
     log(f"{slug}: indiriliyor ← {ad}")
     cmd = ["rqbit", "download", "-e", "-o", str(hedef), mag] + (["-r", rx] if rx else [])
-    with open(hedef / "dl.log", "w") as lf:
-        try:
-            subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, timeout=3 * 3600)
-        except subprocess.TimeoutExpired:
-            pass
+    # Durgunluk bekçisi: VPN yeniden bağlanınca rqbit eşleri "ölü" sayıp toparlanamıyordu (A Serious Man %67'de
+    # 3 sa, Music and Lyrics metadata yok; 2026-11-27). Klasör DURGUN sn büyümezse rqbit yeniden başlatılır (inen
+    # parçalar korunur); YENIDEN_MAX kez durgunsa öğe bırakılır.
+    t0, durgun_say = time.time(), 0
+    while True:
+        with open(hedef / "dl.log", "a") as lf:
+            pr = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT)
+            son_b, son_t, durgun = -1, time.time(), False
+            while pr.poll() is None:
+                time.sleep(30)
+                b = sum(x.stat().st_size for x in hedef.rglob("*") if x.is_file())
+                if b > son_b:
+                    son_b, son_t = b, time.time()
+                elif time.time() - son_t > DURGUN or time.time() - t0 > 3 * 3600:
+                    durgun = True
+                    pr.terminate()
+                    try:
+                        pr.wait(30)
+                    except subprocess.TimeoutExpired:
+                        pr.kill()
+                        pr.wait()
+                    break
+        if not durgun or time.time() - t0 > 3 * 3600:
+            break
+        durgun_say += 1
+        log(f"{slug}: indirme durgun ({son_b / 1e6:.0f} MB), yeniden başlatma {durgun_say}")
+        if durgun_say > YENIDEN_MAX:
+            break
     vids = sorted((p for p in hedef.rglob("*") if p.suffix.lower() in VIDEO_UZ and p.stat().st_size > 50e6),
                   key=lambda p: p.stat().st_size, reverse=True)
     if rx:
@@ -335,6 +366,16 @@ def klipler(slug):
     return sorted((VID / slug).glob("klip_*"), key=lambda k: int(k.name.split("_")[1]))
 
 
+VLM_ADIM = True    # CPU: GPU belleğiyle çakışmaz; 54 çekim ~2 dk (Princess Bride klip 5481, 2026-11-27)
+
+
+def _vlm_bitti(k):
+    try:
+        return json.loads((k / "vlm.json").read_text()).get("_bitti", False)
+    except Exception:
+        return False
+
+
 def gpu_sira():
     pl = json.loads((KOR / "plan.json").read_text())
     for o in pl:
@@ -352,14 +393,38 @@ def gpu_sira():
                     log(f"{slug}/{k.name}: analiz")
                     subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", str(v), "-w", str(k), "--mod",
                                     "gercek"], cwd=ROOT, stdout=open(k / "analiz.log", "w"), stderr=subprocess.STDOUT)
+                if VLM_ADIM and (k / "analysis.json").exists() and not _vlm_bitti(k):
+                    # Aynı GPU sırasında (tek GPU işi): Qwen3-VL öpüşme/iç çamaşırı puanı → klip/vlm.json
+                    log(f"{slug}/{k.name}: vlm")
+                    subprocess.run([sys.executable, "-m", "kolaysansur.gercek.vlm", str(k), "--cpu"], cwd=ROOT,
+                                   stdout=open(k / "vlm.out", "w"), stderr=subprocess.STDOUT)
             eksik = [k.name for k in klipler(slug) if not (k / "analysis.json").exists() or not (k / "tara.npz").exists()]
             if eksik:
-                durum_yaz(slug, asama="hata", hata=f"analiz eksik: {eksik}")
+                # Geçici GPU bellek hatası (başka bir GPU işiyle çakışma) olabilir: bir kez yeniden dene
+                n_ = d.get("deneme", 0) + 1
+                durum_yaz(slug, asama="kesildi" if n_ < 2 else "hata", deneme=n_, hata=f"analiz eksik: {eksik}")
                 return True
             try:
                 olc(o)
             except Exception as e:
                 durum_yaz(slug, asama="hata", hata=f"olc: {e}"[:300])
+            return True
+    # Boş zaman: VLM'siz ölçülmüş öğelere VLM geri doldurma (CPU), sonra yeniden ölçüm (2026-11-27 gece)
+    if VLM_ADIM:
+        for o in pl:
+            if durum(o["slug"]).get("asama") != "olculdu":
+                continue
+            eksik = [k for k in klipler(o["slug"]) if (k / "analysis.json").exists() and not _vlm_bitti(k)]
+            if not eksik:
+                continue
+            for k in eksik:
+                log(f"{o['slug']}/{k.name}: vlm (geri doldurma)")
+                subprocess.run([sys.executable, "-m", "kolaysansur.gercek.vlm", str(k), "--cpu"], cwd=ROOT,
+                               stdout=open(k / "vlm.out", "w"), stderr=subprocess.STDOUT)
+            try:
+                olc(o)
+            except Exception as e:
+                durum_yaz(o["slug"], asama="hata", hata=f"olc: {e}"[:300])
             return True
     return False
 
@@ -414,7 +479,8 @@ def olc(o, seviye="kadin"):
     tum_ref = set()
     for f in o["skp"]:
         ref = DR.oku(KAT / "vs" / f)
-        ofs, fark = hizala_seyrek(ref, sig)
+        # Hizalama tüm satırlarla (HARIC dahil: Princess Bride'da gömleksiz erkek satırları çıkınca ofset −5 → −25 kaydı)
+        ofs, fark = hizala_seyrek(DR.oku(KAT / "vs" / f, haric=False), sig)
         olay = []
         for a, b, et in ref:
             a2, b2 = a + ofs, b + ofs
