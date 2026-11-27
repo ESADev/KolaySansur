@@ -84,3 +84,10 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
 - 3 kareli VLM, 4 bölüm A/B (tools/gercek_ab.py, out/gercek/ab/): VLM kapalı kaçan 108 / fazla 241 →
   VLM_OPUS 0.5: 75 / 244 (GoT 19→10, HotD 28→4) → + VLM_IC 0.5: 64 / 248 (Boys 61→50, fazla +4).
   VLM_OPUS 0.5 varsayılan kalır; VLM_IC kullanıcı kararına kadar kapalı (karartma inceleme sayfasında sorulacak).
+
+## Dilimli NudeNet (SAHI tarzı) — REDDEDİLDİ (2026-11-28 01:10)
+- 1 fps, tam kare vs 3×3 örtüşmeli yarım-boy dilimler (CPU), After Hours iki klip.
+- Hedef kaçaklar: pencereden ilişki 21:48 tam 0.00 → dilim 0.10; duvar resmi 37:12 tam 0.01 → dilim 0.14. Yakalanmadı.
+- Dışarıda dilim ≥0.3: 10/218 ve 9/118 kare (tam karede 4 ve 0). 20:08-20:17 tepeler zaten yakalanan topless olayı.
+- Sonuç: küçük/arka plan içeriğin sorunu çözünürlük değil (pencere/resim içeriği karanlık-bulanık, dilimde de seçilmiyor).
+  Bu sınıf dış referansa (VideoSkip) bırakılır; hizalama iyileştirmesi daha verimli.

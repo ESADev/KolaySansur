@@ -503,7 +503,9 @@ def olc(o, seviye="kadin"):
             tum_ref |= {t for t in range(int(a2) - 3, int(np.ceil(b2)) + 3)}
             olay.append({"t": [round(a2, 1), round(b2, 1)], "etiket": et, "sn": len(sn),
                          "kapsanan": len(sn & atl_sn), "oran": round(len(sn & atl_sn) / max(len(sn), 1), 3)})
-        sonuc["skp"][f] = {"ofset": ofs, "fark": round(fark, 3), "olaylar": olay}
+        sonuc["skp"][f] = {"ofset": ofs, "fark": round(fark, 3), "olaylar": olay,
+                           # zayıf hizalamada liste konumu belirsiz: olaylar ölçüme güvenilir girmez (ozet ayırır)
+                           "zayif": bool(fark < DR.MIN_FARK)}
     kap_sn = {t for a, b in kapsam for t in range(int(a), int(b))}
     fazla = sorted((atl_sn & kap_sn) - tum_ref)
     sonuc["fazla_sn"] = len(fazla)
@@ -530,10 +532,12 @@ def ozet():
         p = KOR / o["slug"] / "sonuc.json"
         if p.exists():
             s = json.loads(p.read_text())
-            for k in ("olay", "yakalanan", "ref_sn", "kacan_sn", "fazla_sn", "kapsam_sn"):
-                T[k] += s[k]
+            zayif = all(x["fark"] < DR.MIN_FARK for x in s["skp"].values())
+            if not zayif:     # tüm listeleri zayıf hizalanan film toplama girmez (olay konumu belirsiz)
+                for k in ("olay", "yakalanan", "ref_sn", "kacan_sn", "fazla_sn", "kapsam_sn"):
+                    T[k] += s[k]
             print(f"  {o['slug']:45s} {s['yakalanan']:3d}/{s['olay']:<3d} kaçan {s['kacan_sn']:5d}/{s['ref_sn']:<5d} "
-                  f"fazla {s['fazla_sn']:4d}")
+                  f"fazla {s['fazla_sn']:4d}" + ("  [hizalama zayıf, toplam dışı]" if zayif else ""))
     if T:
         print(f"TOPLAM {T['yakalanan']}/{T['olay']} olay, kaçan {T['kacan_sn']}/{T['ref_sn']} sn "
               f"(%{100 * T['kacan_sn'] / max(T['ref_sn'], 1):.1f}), fazla {T['fazla_sn']} sn / {T['kapsam_sn']} klip sn")

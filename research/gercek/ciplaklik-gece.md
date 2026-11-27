@@ -257,3 +257,21 @@ Kaçan karelerine baktım:
   Kare denetimi (ben): uzaktan, kapı aralığından görülen dizüstü ekranı (~30 px). Ekrandaki görüntü bu çözünürlükte
   seçilemiyor; dedektör de göremez. Düşük öncelik: çok küçük ekran/fotoğraf içi çıplaklık sınıfı. Dış ref varsa
   (bu filmde var) zaten liste atlatır; hizalama tutmadığı için atlamaz → tek olaylı listelerde hizalama sınırı.
+
+## After Hours (2026-11-28 00:30) — 4/9, kaçan 39/94, fazla 44
+- Kaçanlar: iç çamaşırı 11:41 (kullanıcı kararı bekleyen sınıf), pencereden uzak ilişki 21:48 (VLM ≤0.03, küçük),
+  duvar resmi 37:12 (VLM 0.14/0.17), erkek öpüşmesi 56:25 ve 56:45 (blur 1). 56:16 çekimi VLM 0.98 → yakalandı;
+  56:37 çekimi 0.38 (eşik 0.5 altı), 56:51 0.0007. Tek örnekle eşik düşürülmez (4 GT A/B'de 0.5 seçildi).
+  Sınıf notu: küçük/arka plan içerik (pencere, ekran, duvar resmi) VLM ve dedektörlerin ortak kör noktası.
+
+## Zayıf hizalama + A Beautiful Life / Alien (2026-11-28 01:30)
+- disref.araliklar: fark < MIN_FARK ise aralık ofset 0 ile bulunan ofset arasını birlikte kapsar (kaçan > fazla).
+  Korpus ozet: tüm listeleri zayıf hizalanan film toplam dışı (After the Hunt).
+- A Beautiful Life "Sex 2" 2831-2969: 13. çekime kadar öpüşme (kiss 0.82, VLM 0.995) atlanıyor; 14-15. çekimler
+  (2869-2931, 62 sn) atlanmıyor: NudeNet kadın açıklığı ≤0.06, Freepik orta 0.37, VLM opus 0.41 / 0.07. Görsel
+  olarak örtülü ilişki / yatak bağlamı (SINIR: yatak bağlamı atlanır). Köprü: 13 ve 16 atlanıyor, arası 62 sn >
+  DEVAM_MAX 60 — tek örnekle değiştirilmedi.
+- Alien "Nudity 3" 105:42-108:27 (153 sn): VLM ic 0.85/0.88/0.51 (iç çamaşırı sınıfı, VLM_IC kapalı → kullanıcı
+  kararı), sinyal ort 0.18. Kullanıcıya örnek olarak sorulacak listede.
+- SONRAKİ YÖNTEM: VLM'e 3. soru "yatak": iki kişi yatakta / örtülü yakınlaşma. Aday çekim: opus ≥0.2 ya da kiss
+  komşusu. GT 4 bölümde AUC + korpus kaçan. Ağır iş (llama ~3 GB): korpus işçisi boşken ya da onun VLM adımına ekle.

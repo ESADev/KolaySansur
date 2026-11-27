@@ -140,3 +140,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   ≥15 sn uzak, çıplaklık sinyali < 0.25, kadın izi olan 20 sn-2 dk kesitler; kişi×hareket×ışık×renk açgözlü seçim,
   film başı ≤3. İlk koşu: 6 filmden 37 aday, 16 seçildi (10.3 dk); "aydınlık" hücresi boş (eşik 0.5 yüksek olabilir).
   Korpus büyüdükçe 29 Kasım sabahı yeniden koş, sonra kesit render + sızıntı taraması + kare denetimi.
+- (00:35) Tekrarlayan kaçak sınıfı: küçük/arka plan içerik (After the Hunt dizüstü ekranı, After Hours pencere +
+  duvar resmi, About Time arka plan fotoğrafı). Sonraki YÖNTEM bloğu: dilimli tespit (SAHI tarzı, kareyi 2×2/3×3
+  kırpıp NudeNet) ya da VLM'e kırpık soru — önce maliyet/kaçan kazancı ölç (yalnız aday çekimlerde).

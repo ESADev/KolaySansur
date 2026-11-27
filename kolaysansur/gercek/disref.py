@@ -133,11 +133,15 @@ def araliklar(work: str | Path, src: str | None = None) -> tuple[list, list]:
             bilgi.append(f"{f.name}: tara.npz yok, ofset 0 varsayıldı")
         else:
             o, fark = hizala(tum, v)
-            if fark < MIN_FARK:
-                print(f"UYARI: {f.name} hizalaması zayıf (fark {fark:.3f}); ofset {o:+d} sn yine uygulanıyor",
-                      file=sys.stderr)
-        bilgi.append(f"{f.name}: {len(ref)} aralık, ofset {o:+d} sn, fark {fark:.3f}")
-        out += [[max(0.0, a + o - PAD), b + o + PAD, f"{f.stem}:{k}"] for a, b, k in ref]
+        # Zayıf hizalamada (After the Hunt fark 0.006, tek olay: ofset −28 rastgele) ofset 0 ile bulunanı birlikte
+        # kapsa: kaçan fazladan kötü. Güçlü hizalamalarda gerçek ofsetler −25..+3 sn, 0 iyi bir öncül.
+        lo, hi = (min(0, o), max(0, o)) if fark < MIN_FARK else (o, o)
+        if fark < MIN_FARK:
+            print(f"UYARI: {f.name} hizalaması zayıf (fark {fark:.3f}); ofset 0 ile {o:+d} arası kapsanıyor",
+                  file=sys.stderr)
+        bilgi.append(f"{f.name}: {len(ref)} aralık, ofset {o:+d} sn, fark {fark:.3f}"
+                     + (" (zayıf: 0 ile birleşik)" if lo != hi else ""))
+        out += [[max(0.0, a + lo - PAD), b + hi + PAD, f"{f.stem}:{k}"] for a, b, k in ref]
     return out, bilgi
 
 
