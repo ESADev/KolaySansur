@@ -80,6 +80,9 @@ DEVAM_K, DEVAM_MAX = 3, 60.0
 DEVAM_TOL = 1
 VLM_OPUS: float | None = 0.5   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
 VLM_IC: float | None = None     # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı)
+# Yatak/örtülü yakınlaşma sorusu (2026-11-28, tools/gercek_vlm_soru.py, 603 korpus çekimi): AUC 0.78; ≥0.3'te poz %15,
+# neg %0.6; sistemin kaçırdığı 30 liste çekiminden 4'ünü ekler (A Beautiful Life örtülü ilişki 0.44), 2 yeni fazla.
+VLM_YATAK: float | None = 0.3
 DEVAM_KOPRU = True   # yalnız iki atlama arasını köprüle (serbest uzatma GoT'ta temiz sahneye taşıyordu)
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 OWNERLESS_MIN, OWNERLESS_STRONG = 0.7, 0.85
@@ -926,7 +929,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     # VLM tohumu (Qwen3-VL-2B evet/hayır, WORK/vlm.json: {çekim: {t, opus, cins, ic}}): dedektörlerin göremediği
     # giyinik öpüşme/ilişki ve iç çamaşırı/mayo. 2026-11-27 tam bölüm: opus Boys öpüşme 0.89 (temiz maks 0.22),
     # GoT kule (giyinik ilişki) 0.92, şölen kalabalığında öpüşen çiftler 0.77. None: kapalı.
-    if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None):
+    if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None
+                                                                    or VLM_YATAK is not None):
         kapli = {sc["shot"] for sc in scenes if sc["action"] == "skip"}
         for k_, r_ in json.loads((Path(work) / "vlm.json").read_text()).items():
             if not k_.isdigit():
@@ -939,6 +943,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 neden.append(f"vlm_opus:{r_['opus']:.2f}")
             if VLM_IC is not None and r_.get("ic", 0) >= VLM_IC:
                 neden.append(f"vlm_ic:{r_['ic']:.2f}")
+            if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK:
+                neden.append(f"vlm_yatak:{r_['yatak']:.2f}")
             if not neden:
                 continue
             a_, b_ = analysis["shots"][n_]

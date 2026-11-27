@@ -371,7 +371,8 @@ VLM_ADIM = True    # CPU: GPU belleğiyle çakışmaz; 54 çekim ~2 dk (Princess
 
 def _vlm_bitti(k):
     try:
-        return json.loads((k / "vlm.json").read_text()).get("_bitti", False)
+        from kolaysansur.gercek import vlm as _v
+        return _v.bitti(json.loads((k / "vlm.json").read_text()))
     except Exception:
         return False
 

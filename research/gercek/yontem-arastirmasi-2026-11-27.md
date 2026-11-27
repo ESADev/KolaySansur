@@ -91,3 +91,13 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
 - Dışarıda dilim ≥0.3: 10/218 ve 9/118 kare (tam karede 4 ve 0). 20:08-20:17 tepeler zaten yakalanan topless olayı.
 - Sonuç: küçük/arka plan içeriğin sorunu çözünürlük değil (pencere/resim içeriği karanlık-bulanık, dilimde de seçilmiyor).
   Bu sınıf dış referansa (VideoSkip) bırakılır; hizalama iyileştirmesi daha verimli.
+
+## VLM "yatak" sorusu — KABUL, eşik 0.3 (2026-11-28 02:50)
+- tools/gercek_vlm_soru.py: korpus, iyi hizalanmış listelerde ilişki/yakınlaşma etiketli 127 çekim (in bed, sensual,
+  rape, sex scene, "Sex 2"...) + 476 olay dışı çekim, orta kare.
+- AUC 0.777. ≥0.3: poz %15, neg %0.6 (3/476). Poz 127'nin 97'si sistemce zaten atlanıyor; kalan 30'dan 4'ünü yeni
+  yakalar (A Beautiful Life 14-15. çekim örtülü ilişki 0.44, About Time 0.36-0.60), 2 yeni fazla (en yüksek neg
+  About Time 0.76 — listede yok, bakılmadı).
+- Düşük duyarlılığın sebebi büyük ölçüde etiket gürültüsü: liste bütün sahneyi işaretler, çekimlerin çoğu yüz/konuşma.
+- Uygulama: vlm.SORU["yatak"], video.VLM_YATAK 0.3. Eski vlm.json'lar yalnız eksik soruyla tamamlanır (vlm.bitti
+  _sorular'a bakar); korpus işçisi boşta geri doldurur. GT 4 bölümde A/B henüz yok (yatak puanı yok) — SIRADA.

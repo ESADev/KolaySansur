@@ -29,6 +29,9 @@ SORU = {
     "opus": "Are two people kissing each other on the lips in this image? Answer Yes or No.",
     "ic": ("Is any person in this image wearing only underwear, lingerie or a swimsuit, or dancing in a sexually "
            "provocative way? Answer Yes or No."),
+    # 2026-11-28: örtülü/giyinik ilişki ve yatak bağlamı (SINIR: yatak bağlamı atlanır). tools/gercek_vlm_soru.py
+    "yatak": ("Are two people in bed together, or is a couple being physically intimate or having sex (even if "
+              "covered by sheets or clothed)? Answer Yes or No."),
 }
 MIN_KARE = 8          # bundan kısa çekim puanlanmaz
 GENISLIK = 448
@@ -86,6 +89,11 @@ def p_yes(url: str, jpg: bytes, soru: str) -> float:
     return y / (y + n) if y + n > 0 else 0.0
 
 
+def bitti(out: dict) -> bool:
+    """Tüm sorular puanlandı mı (eski dosyalarda _sorular yok: opus+ic)."""
+    return bool(out.get("_bitti")) and set(out.get("_sorular", ["ic", "opus"])) >= set(SORU)
+
+
 def puanla(work: str | Path, gpu: bool = True) -> Path:
     """WORK/analysis.json çekimlerini puanla → WORK/vlm.json (yarım kalırsa kaldığı yerden sürer)."""
     work = Path(work)
@@ -93,28 +101,31 @@ def puanla(work: str | Path, gpu: bool = True) -> Path:
     fps = a["fps"]
     out_p = work / "vlm.json"
     out = json.loads(out_p.read_text()) if out_p.exists() else {}
-    if out.get("_bitti"):
+    if bitti(out):
         return out_p
     with open(work / "vlm.log", "a") as log:
         pr, url = _sunucu(gpu, log)
         try:
             for i, (b, e) in enumerate(a["shots"]):
-                if str(i) in out or e + 1 - b < MIN_KARE:
+                eksik = [k for k in SORU if k not in out.get(str(i), {})]
+                if not eksik or e + 1 - b < MIN_KARE:
                     continue
                 # Uzun çekimde tek orta kare yetmiyor (Princess Bride 93:49 uzun öpüşme orta karede 0.39): 3 kare, maks
                 kesir = (0.5,) if (e + 1 - b) / fps <= UZUN_SN else (0.2, 0.5, 0.8)
-                r_ = {"t": round((b + e) / 2 / fps, 2)}
+                # Sonradan eklenen soru (yatak) eski vlm.json'larda yalnız eksik anahtar için sorulur
+                r_ = dict(out.get(str(i), {})) or {"t": round((b + e) / 2 / fps, 2)}
                 for f_ in kesir:
                     j = _kare(a["source"], (b + f_ * (e - b)) / fps)
                     if not j:
                         continue
-                    for k, q in SORU.items():
-                        r_[k] = max(r_.get(k, 0.0), round(p_yes(url, j, q), 4))
+                    for k in eksik:
+                        r_[k] = max(r_.get(k, 0.0), round(p_yes(url, j, SORU[k]), 4))
                 if len(r_) > 1:
                     out[str(i)] = r_
                 if i % 25 == 0:
                     out_p.write_text(json.dumps(out))
             out["_bitti"] = True
+            out["_sorular"] = sorted(SORU)
             out_p.write_text(json.dumps(out))
         finally:
             pr.terminate()
