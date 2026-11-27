@@ -376,6 +376,20 @@ def _vlm_bitti(k):
         return False
 
 
+def _cuda_hazir(bekle: int = 300, deneme: int = 12) -> bool:
+    """Yeni süreçte CUDA oturumu açılabiliyor mu. 2026-11-27 22:26: işçi GPU "busy or unavailable" iken başladı, tüm
+    modeller sessizce CPU'ya düştü (1 kare/sn, 6 yerine). GPU gelene kadar bekle; gelmezse CPU'da devam."""
+    kod = ("import kolaysansur.gpu as g, onnxruntime as o; m='models/cutie_onnx/pixel_readout.onnx'; "
+           "import sys; sys.exit(0 if 'CUDAExecutionProvider' in o.InferenceSession(m, providers=g.providers(m))"
+           ".get_providers() else 1)")
+    for i in range(deneme):
+        if subprocess.run([sys.executable, "-c", kod], cwd=ROOT, capture_output=True).returncode == 0:
+            return True
+        log(f"CUDA yok ({i + 1}/{deneme}), {bekle} sn bekleniyor")
+        time.sleep(bekle)
+    return False
+
+
 def gpu_sira():
     pl = json.loads((KOR / "plan.json").read_text())
     for o in pl:
@@ -390,6 +404,7 @@ def gpu_sira():
                     subprocess.run([sys.executable, "tools/gercek_tara.py", str(k), "--src", str(v)], cwd=ROOT,
                                    stdout=open(k / "tara.log", "w"), stderr=subprocess.STDOUT)
                 if not (k / "analysis.json").exists():
+                    _cuda_hazir()
                     log(f"{slug}/{k.name}: analiz")
                     subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", str(v), "-w", str(k), "--mod",
                                     "gercek"], cwd=ROOT, stdout=open(k / "analiz.log", "w"), stderr=subprocess.STDOUT)

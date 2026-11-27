@@ -131,3 +131,12 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   700 → SigLIP Softmax OOM; 1200 → RTMDet OOM ama CPU yedeği (büyük harf hatası düzeltildi) → tam geçti, tepe
   6.3 GB (masaüstüne 1.8 GB). Güvenlik: ks-vram.timer (30 sn) boş < 800 MiB → ks-gpu durdurulur, gpu.log'a satır.
   Nabızda: gpu.log'da "VRAM bekçisi" görürsen nedenini bul, tavanı düşürüp yeniden başlat.
+- (22:45) Kullanıcı 2 gün yok. Tembih: uzun/tam film render etme, kısa seçilmiş kesitler, çok iterasyon
+  (memory render-secimi). kitty, GPU analizi sürerken çöküyordu (VRAM boşken açıldı); kullanıcı yokken ks-gpu açık,
+  dönünce kapat ya da tavanı düşür.
+- (22:57) İşçi 22:26'da GPU "CUDA failure 46: busy or unavailable" iken başlamış, tüm modeller CPU'ya düştü (1 kare/sn).
+  Yeni süreçte CUDA sağlamdı. gpu_sira artık her analizden önce _cuda_hazir() (5 dk arayla 12 deneme). Yeniden başlatıldı.
+- (23:40) Gün 2 hazırlığı: tools/gercek_karartma_aday.py (render yok) → out/gercek/karartma/adaylar.json. Atlamaya
+  ≥15 sn uzak, çıplaklık sinyali < 0.25, kadın izi olan 20 sn-2 dk kesitler; kişi×hareket×ışık×renk açgözlü seçim,
+  film başı ≤3. İlk koşu: 6 filmden 37 aday, 16 seçildi (10.3 dk); "aydınlık" hücresi boş (eşik 0.5 yüksek olabilir).
+  Korpus büyüdükçe 29 Kasım sabahı yeniden koş, sonra kesit render + sızıntı taraması + kare denetimi.

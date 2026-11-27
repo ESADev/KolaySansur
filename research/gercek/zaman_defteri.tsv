@@ -6,3 +6,5 @@
 2026-11-27 17:00	2026-11-27 19:30	ilerleme	VLM hatta (vlm.py, korpus adımı, analyze), 3 kare, geri doldurma
 2026-11-27 19:30	2026-11-27 21:40	ilerleme	çökme kök nedeni (cache-ram), kalıcı servisler, VLM A/B, VRAM taşması
 2026-11-27 21:40	2026-11-27 22:35	ilerleme	VRAM tavanı+bekçi, commit, Flash Gordon hizalamaya VLM sinyali (kaçan 235→173)
+2026-11-27 22:40	2026-11-27 23:00	ilerleme	CUDA busy → CPU düşüşü, analiz öncesi CUDA kontrolü
+2026-11-27 23:15	2026-11-27 23:45	ilerleme	karartma aday seçici (çeşitlilik matrisi)
