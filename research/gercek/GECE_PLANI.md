@@ -160,3 +160,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (11:40) İnceleme sayfası hazır: tools/gercek_inceleme.py (127.0.0.1:8765). Yalnız sızıntısız + "denetim":"temiz"
   klipler; 6 etiket + not → out/gercek/karartma/yorumlar.json (anında); 4 yazılı karar (yatakta sarılı çift, iç
   çamaşırı, kulüp arka planı, erkek iç çamaşırı). Playwright ile denendi, kayıt çalışıyor.
+
+## 2026-11-28 23:00 — NVIDIA sürücü durumu bozuldu
+- Kernel: "NVRM: GspRmAlloc failed ... KernelChannelGroupApi alloc RPC ... failed" (ilk 27 Kasım 21:26, 99 satır).
+  CUDA "busy or unavailable" GPU boşken bile; kitty SIGSEGV'leri muhtemelen aynı kök (GL kanal ayrılamıyor).
+- Çözüm: yeniden başlatma (kullanıcı yapıyor). Sonra: ks-gpu linger ile kendisi açılır; CUDA sınaması (_cuda_hazir) var.
+- Sıradaki: karartma seti render (gercek_karartma_set.py render) — ks-gpu durdurulup.
