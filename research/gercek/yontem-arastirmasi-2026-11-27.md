@@ -119,3 +119,8 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
 - İnleme CLAP istemi daha önce GoT'ta AUC 0.50-0.62 (zayıf). YENİ: ses SÜREKLİLİĞİ. BHC kulübü CLAP benzerliği
   içeride 0.62-0.96, dışarıda 0.19-0.42 (SigLIP 0.76-0.90 / 0.68-0.78). video.SES_SIM (kapalı) eklendi; GT
   GoT/Boys + korpus A/B için ses.npz toplu çıkarılıyor (HotD/Spartacus klip videoları diskte yok).
+- SES_SIM A/B (2026-11-28 15:00): GT GoT 0.8 kaçan aynı, fazla 134 → 161; 0.7 kaçan 10 → 6, fazla 290; Boys aynı.
+  Korpus (yeni filmlerle 149 olay): None 92 kaçan 1667 uzak 986 | 0.8 102 kaçan 1310 (−357) uzak 1328 (+342) |
+  0.7 105 kaçan 1209 uzak 1685. Kazanan: Blade Runner 2049 −121, About Time −95, Clockwork −68 (+129 fazla),
+  Flash Gordon −60. Takas ~1:1 ve temiz GT'de yalnız fazla → KAPALI. Ses sürekliliği tek başına mekân sınırı
+  değil (müzik sahneler arasında taşıyor). Belki görsel+ses birlikte (ikisi de ≥ eşik) — sonraki deneme adayı.
