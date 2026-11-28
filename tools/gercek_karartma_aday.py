@@ -29,6 +29,7 @@ OUT = ROOT / "out/gercek/karartma"
 GUVEN = 15.0        # atlamaya en yakın mesafe (sn)
 CIPLAK = 0.25       # kesit içi maks çıplaklık sinyali
 MIN_SN, MAX_SN = 20.0, 120.0
+LISTE_PAY = 20.0    # dış liste olayına ek pay (GUVEN'e eklenir): hizalama ±5 sn oynar
 
 
 def _renk(src: str, t: float) -> tuple[float, float, float]:
@@ -50,6 +51,17 @@ def cekimler(k: Path) -> list[dict]:
     d = json.loads(dp.read_text())
     fps, W = float(a["fps"]), float(a["width"])
     skip = [(s["start"], s["end"]) for s in d["scenes"] if s["action"] == "skip"]
+    # Dış liste olayları da (sistemin KAÇIRDIĞI olay kesite girmesin; korpus klipleri olay çevresinden kesildi).
+    # Hizalaması zayıf (fark < MIN_FARK) ya da sonucu olmayan film hiç aday vermez.
+    sp = ROOT / "research/gercek/korpus" / k.parent.name / "sonuc.json"
+    if not sp.exists():
+        return []
+    so = json.loads(sp.read_text())
+    if any(x["fark"] < DR.MIN_FARK for x in so["skp"].values()):
+        return []
+    a0 = json.loads((k / "offset.json").read_text())["a"]
+    skip += [(o["t"][0] - a0 - LISTE_PAY, o["t"][1] - a0 + LISTE_PAY)
+             for x in so["skp"].values() for o in x["olaylar"]]
     kadin = {int(t) for t, v in d["flagged_tracks"].items() if "female" in v.get("gender", "")}
     sig = DR.sinyal(k / "tara.npz") if (k / "tara.npz").exists() else np.zeros(1)
     out = []

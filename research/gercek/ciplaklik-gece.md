@@ -308,3 +308,5 @@ Kaçan karelerine baktım:
   0.80: GoT fazla 899, HotD 345, Spartacus 194; 0.76: GoT fazla 1064.
   REDDEDİLDİ: çekim ortalaması SigLIP2 gömmesi "mekân"ı ayıramıyor (genelev/şölen/oda aynı paletli iç mekânlar
   0.8+). Kulüp sorunu için mekân değil, arka plan kişi düzeyinde sinyal (kişi kırpığında NudeNet/VLM) gerekir.
+  Korpus (tüm filmler, zayıf dahil): None 70/116 kaçan 1257 uzak fazla 896 | 0.85 86/116 kaçan 934 uzak fazla 1908 |
+  0.80 90/116 kaçan 641 fazla 2543 (BHC kaçan 253 → 38). Kaçan azalıyor ama uzak fazla 2-3 katı; GT ile birlikte red.

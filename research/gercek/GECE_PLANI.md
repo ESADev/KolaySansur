@@ -152,3 +152,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   masaüstüne 970 MB. Tavan eklendi; 40 sn klip testinde tepe 6.8 → 3.9 GB (masaüstü dahil).
 - (09:30) Sıradaki yöntem adayı: mekân yayılımı (striptiz kulübü gibi arka planda süren içerik) — ciplaklik-gece.md.
   Gün 2 (29 Kasım) karartma klip setine geçmeden önce yalnız tasarım notu; uygulama veriye bağlı.
+- (11:15) Gün 2 hattı hazır: tools/gercek_karartma_aday.py (artık dış liste olaylarına ≥35 sn uzak, zayıf hizalı film
+  yok; 17 film 30 kesit 20 dk) + tools/gercek_karartma_set.py render/tara/izgara (set.json). Test #1 (A United
+  Kingdom 54 sn): render+tara+ızgara 4 dk, GPU tepe 4.1 GB, sızıntı maks 0.14, ızgara temiz (ben baktım).
+  29 Kasım: ks-gpu durdur → set render (30 kesit ~2 sa) → tara → ızgaraları tek tek gör → inceleme sayfası
+  (etiketler + not → JSON) + bekleyen kararlar (iç çamaşırı, yatakta sarılı çift, kulüp) yazılı senaryolarla.
