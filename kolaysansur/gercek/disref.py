@@ -23,7 +23,11 @@ KAT = re.compile(r"\b(sex|nud|kiss)", re.I)
 NOT = re.compile(r"\([^)]*\)")
 # Bizim sınırda atlanmayan liste olayları (SINIRLAR.md: gömleksiz erkek atlanmaz). Princess Bride listesinde 6 "shirtless
 # man on stretcher" olayı vardı; dış ref katmanı bunları atlatıyordu (2026-11-27).
-HARIC = re.compile(r"shirtless|bare[- ]?chest|topless (?:man|male|men|boy|guy)|male (?:chest|torso)|men's chest", re.I)
+HARIC = re.compile(r"shirtless|bare[- ]?chest|topless (?:man|male|men|boy|guy)|male (?:chest|torso)|men's chest"
+                   # Sözlü içerik (görsel atlama kapsamı dışı; Avengers Endgame "sex 1 (swearing)" 38 sn): küfür,
+                   # "Sex 2 (talk)", sex word/audio, sexual dialogue, şaka/ima. "naked people talking" görsel, kalır.
+                   r"|\b(?:swearing|profanity|cursing)\b|\((?:talk|sex joke|innuendo)\)|\bsex (?:word|audio)\b"
+                   r"|\bsexual dialogue\b", re.I)
 ARALIK = re.compile(r"\s*(-?[\d:.]+)\s*-->\s*(-?[\d:.]+)")
 EXPOSED = ["FEMALE_BREAST_EXPOSED", "BUTTOCKS_EXPOSED", "FEMALE_GENITALIA_EXPOSED", "MALE_GENITALIA_EXPOSED",
            "ANUS_EXPOSED"]

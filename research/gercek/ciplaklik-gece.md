@@ -284,3 +284,8 @@ Kaçan karelerine baktım:
 - Uzak fazla en çok: Clockwork Orange 183 (bilinen: çıplak manken/sanat), Flash Gordon 124 (kostüm), Allied 103
   (16:39 küvet nude 0.55 + nipples, 38:15 nude 0.55, 67:18 Freepik 0.86 — listede olmayan büyük ihtimalle gerçek
   çıplaklık; bakılmadı), About Time 59. Belirgin yeni sistem hatası sınıfı yok.
+
+## Sözlü liste satırları (2026-11-28 07:30)
+- Avengers Endgame tek olay "sex 1 (swearing)" 38 sn = küfür. disref.HARIC artık sözlü satırları da çıkarır
+  (swearing/profanity, "(talk)", sex word/audio, sexual dialogue, sex joke, innuendo); korpusta ~30 satır.
+  "naked people talking" gibi görsel satırlar kalır. Hizalama yine tüm satırlarla.
