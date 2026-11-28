@@ -275,3 +275,12 @@ Kaçan karelerine baktım:
   kararı), sinyal ort 0.18. Kullanıcıya örnek olarak sorulacak listede.
 - SONRAKİ YÖNTEM: VLM'e 3. soru "yatak": iki kişi yatakta / örtülü yakınlaşma. Aday çekim: opus ≥0.2 ya da kiss
   komşusu. GT 4 bölümde AUC + korpus kaçan. Ağır iş (llama ~3 GB): korpus işçisi boşken ya da onun VLM adımına ekle.
+
+## Korpus fazla ayrımı (2026-11-28 03:10)
+- Klipler liste olaylarının çevresinden kesildiği için korpus "fazla"sının çoğu olaya bitişik (Allied: öpüşme car
+  scene'den 6 sn önce, banyo 1 dk önce, VLM yatak telefon sahnesinden 13 sn önce) — listenin dar çizdiği gerçek
+  içerik olabilir. olc artık fazla_uzak_sn (olay sınırına > 30 sn) ayrı tutar: toplam 1307 sn fazlanın 585'i uzak.
+  Fazla yargısının asıl ölçüsü yine tam GT bölümleri (got/theboys).
+- Uzak fazla en çok: Clockwork Orange 183 (bilinen: çıplak manken/sanat), Flash Gordon 124 (kostüm), Allied 103
+  (16:39 küvet nude 0.55 + nipples, 38:15 nude 0.55, 67:18 Freepik 0.86 — listede olmayan büyük ihtimalle gerçek
+  çıplaklık; bakılmadı), About Time 59. Belirgin yeni sistem hatası sınıfı yok.

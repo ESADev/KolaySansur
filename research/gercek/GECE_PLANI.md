@@ -143,3 +143,5 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (00:35) Tekrarlayan kaçak sınıfı: küçük/arka plan içerik (After the Hunt dizüstü ekranı, After Hours pencere +
   duvar resmi, About Time arka plan fotoğrafı). Sonraki YÖNTEM bloğu: dilimli tespit (SAHI tarzı, kareyi 2×2/3×3
   kırpıp NudeNet) ya da VLM'e kırpık soru — önce maliyet/kaçan kazancı ölç (yalnız aday çekimlerde).
+- KULLANICIYA SORULACAK (inceleme sayfasına): "Evli çift yatakta, giyinik, örtü altında sarılı yatıp konuşuyor
+  (GoT S01E01 47:00, 65 sn), öpüşme/çıplaklık yok — atlansın mı?" Cevaba göre VLM_YATAK açık/kapalı ve GT güncellenir.

@@ -466,6 +466,9 @@ def hizala_seyrek(ref, klip_sinyal):
     return best, bf
 
 
+YAKIN_SN = 30
+
+
 def olc(o, seviye="kadin"):
     import kolaysansur.video as V
     slug = o["slug"]
@@ -492,7 +495,7 @@ def olc(o, seviye="kadin"):
         DR.araliklar = eski
     kapsam = [(a, b) for _, a, b in kl]
     atl_sn = {t for x, y, _ in atla for t in range(int(x), int(np.ceil(y)))}
-    tum_ref = set()
+    tum_ref, tum_ref_ham = set(), set()
     for f in o["skp"]:
         ref = DR.oku(KAT / "vs" / f)
         # Hizalama tüm satırlarla (HARIC dahil: Princess Bride'da gömleksiz erkek satırları çıkınca ofset −5 → −25 kaydı)
@@ -502,6 +505,7 @@ def olc(o, seviye="kadin"):
             a2, b2 = a + ofs, b + ofs
             sn = set(range(int(a2), int(np.ceil(b2))))
             tum_ref |= {t for t in range(int(a2) - 3, int(np.ceil(b2)) + 3)}
+            tum_ref_ham |= {int(a2), int(np.ceil(b2))}
             olay.append({"t": [round(a2, 1), round(b2, 1)], "etiket": et, "sn": len(sn),
                          "kapsanan": len(sn & atl_sn), "oran": round(len(sn & atl_sn) / max(len(sn), 1), 3)})
         sonuc["skp"][f] = {"ofset": ofs, "fark": round(fark, 3), "olaylar": olay,
@@ -510,6 +514,10 @@ def olc(o, seviye="kadin"):
     kap_sn = {t for a, b in kapsam for t in range(int(a), int(b))}
     fazla = sorted((atl_sn & kap_sn) - tum_ref)
     sonuc["fazla_sn"] = len(fazla)
+    # Liste olayına ≤YAKIN_SN bitişik fazla çoğu zaman listenin dar çizdiği gerçek içerik (Allied: öpüşme olaydan 6 sn
+    # önce, banyo 1 dk önce); uzak fazla asıl yanlış atlama. Özet ikisini ayrı gösterir.
+    yakin = {t for t in tum_ref_ham for t in range(t - YAKIN_SN, t + YAKIN_SN + 1)}
+    sonuc["fazla_uzak_sn"] = len(set(fazla) - yakin)
     sonuc["kapsam_sn"] = len(kap_sn)
     ol = [x for s in sonuc["skp"].values() for x in s["olaylar"]]
     sonuc["olay"] = len(ol)
@@ -535,13 +543,13 @@ def ozet():
             s = json.loads(p.read_text())
             zayif = all(x["fark"] < DR.MIN_FARK for x in s["skp"].values())
             if not zayif:     # tüm listeleri zayıf hizalanan film toplama girmez (olay konumu belirsiz)
-                for k in ("olay", "yakalanan", "ref_sn", "kacan_sn", "fazla_sn", "kapsam_sn"):
-                    T[k] += s[k]
+                for k in ("olay", "yakalanan", "ref_sn", "kacan_sn", "fazla_sn", "kapsam_sn", "fazla_uzak_sn"):
+                    T[k] += s.get(k, 0)
             print(f"  {o['slug']:45s} {s['yakalanan']:3d}/{s['olay']:<3d} kaçan {s['kacan_sn']:5d}/{s['ref_sn']:<5d} "
-                  f"fazla {s['fazla_sn']:4d}" + ("  [hizalama zayıf, toplam dışı]" if zayif else ""))
+                  f"fazla {s['fazla_sn']:4d} (uzak {s.get('fazla_uzak_sn', '?'):>4})" + ("  [hizalama zayıf, toplam dışı]" if zayif else ""))
     if T:
         print(f"TOPLAM {T['yakalanan']}/{T['olay']} olay, kaçan {T['kacan_sn']}/{T['ref_sn']} sn "
-              f"(%{100 * T['kacan_sn'] / max(T['ref_sn'], 1):.1f}), fazla {T['fazla_sn']} sn / {T['kapsam_sn']} klip sn")
+              f"(%{100 * T['kacan_sn'] / max(T['ref_sn'], 1):.1f}), fazla {T['fazla_sn']} sn (uzak {T['fazla_uzak_sn']}) / {T['kapsam_sn']} klip sn")
 
 
 if __name__ == "__main__":

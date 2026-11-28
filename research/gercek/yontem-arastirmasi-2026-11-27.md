@@ -101,3 +101,8 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
 - Düşük duyarlılığın sebebi büyük ölçüde etiket gürültüsü: liste bütün sahneyi işaretler, çekimlerin çoğu yüz/konuşma.
 - Uygulama: vlm.SORU["yatak"], video.VLM_YATAK 0.3. Eski vlm.json'lar yalnız eksik soruyla tamamlanır (vlm.bitti
   _sorular'a bakar); korpus işçisi boşta geri doldurur. GT 4 bölümde A/B henüz yok (yatak puanı yok) — SIRADA.
+- GT A/B (2026-11-28 02:50, ≥2 kişili çekimler puanlandı): VLM_YATAK None / 0.3 / 0.5 → tek fark GoT 46:59-48:04
+  +65 sn fazla (0.3 ve 0.5 aynı; çekim yatak 0.54). Kaçan değişmedi (GT'de örtülü ilişki örneği yok).
+  Kare denetimi (ben): Ned-Catelyn yatakta, giyinik, kürk altında sarılı konuşuyor. GT "temiz" demişti; SINIRLAR
+  "seks öncesi/sonrası çarşaf altında sakin yatak sahnesi atlanır" ile çatışıyor → KULLANICIYA SORU (yazılı senaryo).
+  Karar gelene kadar 0.3 (kaçan fazladan kötü).
