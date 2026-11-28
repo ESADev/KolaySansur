@@ -332,3 +332,7 @@ Kaçan karelerine baktım:
 - (17:00) olc'a "bekleyen" ayrımı (BEKLEYEN regex: underwear/bikini/immodest/çıplaklıksız soyunma...): kaçan 1945 sn'nin
   yalnız 140 sn'si bu sınıfta. 16:35 notundaki "%38 yükselişi büyük ölçüde iç çamaşırı" iddiası YANLIŞ; Butch
   Cassidy olayı etiketi yalnız "Sex 2", sınıfı etiketten anlaşılmıyor. Kaçanın çoğu gerçek sistem kaçağı.
+- (17:30) About Time kaçan 153 sn: aynı sahneleri 459.skp %100 kapsanmış sayarken 380.skp daha geniş pencerelerle
+  %32-75 diyor (34:39 "nudity in photo" 87 sn, 46:37 "sex 3" 187 sn). Kaçanın bir kısmı liste pencere genişliği
+  farkı; iki liste çakışınca dar olanın sonucu daha güvenilir olabilir. Ölçüm kuralı değişikliği kullanıcıya sorulmadan
+  yapılmayacak (ölçüt gevşetme riski) — yalnız gözlem.
