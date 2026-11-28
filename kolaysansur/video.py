@@ -1948,6 +1948,8 @@ FACE_HOLD = 12        # kare: izde bulunan yüz, dedektör kaçırsa da bu kadar
 FACE_HOLD_IOU = 0.5   # ...kafa kutusu o kareyle bu kadar örtüşüyorsa
 FACE_MISS_HOLD = 0   # kapalı: yüzü kaçıran en sık neden örtülme; eski maske önüne geçen kişiyi (kadının saçını) açıyordu
 FACE_MIN_FILL = 0.15  # yüz maskesi kutusunun bu oranından azsa açılmaz: arkasını dönen kafada yanak/kulak kırıntısı
+FACE_PARSE_HOLD = True   # yüz kutusu yerindeyken çöken bölütleme maskesi yerine son sağlamı (2026-11-28, Allied titreme)
+FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
                       # (Mentalist 0:31 kalabalık: yüz bir kare bulunup bir kare bulunmuyordu, yüz yanıp sönüyordu)
 DUP_REDIRECT_GAIN = 0.9   # sonraki kare belirgin biçimde daha yakın olmalı (eşitlikte önceki kaynak kalır)
@@ -2288,14 +2290,39 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
 
     fm_prev = []     # [(kutu, maske, son görüldüğü kare)]
     shot_starts = [a_ for a_, _ in analysis["shots"]]
+    parse_iyi = []   # [(kutu, maske, kare, çekim)] son sağlam yüz bölütlemeleri
+
+    def _parse_hold(ham, src_i, shot_):
+        """Yüz kutusu yerinde ama bölütleme maskesi çöktüyse (profil/kenarda BiSeNet kareden kareye 37k → 0.5k px,
+        Allied 22 sn: açık yüz yanıp sönüyordu) son sağlam maske kutu kaymasıyla taşınır."""
+        nonlocal parse_iyi
+        parse_iyi = [e for e in parse_iyi if 0 < src_i - e[2] <= FACE_HOLD and e[3] == shot_]
+        out, yeni = [], []
+        for b, m in ham:
+            eş = max(parse_iyi, key=lambda e: _box_iou(e[0], b), default=None)
+            if eş is not None and _box_iou(eş[0], b) >= FACE_HOLD_IOU and m.sum() < FACE_PARSE_DROP * eş[1].sum():
+                dx, dy = (b[0] + b[2] - eş[0][0] - eş[0][2]) / 2, (b[1] + b[3] - eş[0][1] - eş[0][3]) / 2
+                M = np.float32([[1, 0, dx], [0, 1, dy]])
+                m2 = cv2.warpAffine(eş[1].astype(np.uint8), M, (m.shape[1], m.shape[0]),
+                                    flags=cv2.INTER_NEAREST).astype(bool)
+                out.append((b, m2))
+                yeni.append((b, m2, eş[2], shot_))     # tutulan maske yaşlanır: zinciri FACE_HOLD'la sınırlı
+            else:
+                out.append((b, m))
+                yeni.append((b, m, src_i, shot_))
+        parse_iyi = yeni + [e for e in parse_iyi if not any(_box_iou(e[0], y[0]) >= FACE_HOLD_IOU for y in yeni)]
+        return out
 
     def face_masks_at(src_i, img):
         nonlocal fm_prev
         if src_i not in fm_cache:
             fm_cache.clear()
-            cur = [(b, m) for b, m in be_.face_masks(img)
-                   if m.sum() >= FACE_MIN_FILL * max((b[2] - b[0]) * (b[3] - b[1]), 1)]
             shot_ = bisect_right(shot_starts, src_i)
+            ham = be_.face_masks(img)
+            if FACE_PARSE_HOLD:
+                ham = _parse_hold(ham, src_i, shot_)
+            cur = [(b, m) for b, m in ham
+                   if m.sum() >= FACE_MIN_FILL * max((b[2] - b[0]) * (b[3] - b[1]), 1)]
             held = [(b, m, f0) for b, m, f0 in fm_prev
                     if 0 < src_i - f0 <= FACE_MISS_HOLD and bisect_right(shot_starts, f0) == shot_
                     and not any(_box_iou(b, cb) >= 0.3 for cb, _ in cur)]

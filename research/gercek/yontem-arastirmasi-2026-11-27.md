@@ -131,3 +131,13 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
   BHC kulüp 50 çekim: ≥0.5 tam 2 → kırpık 4; ≥0.3 2 → 7. BHC kulüp dışı 0/16. GoT temiz 150 çekim: ≥0.5 0 → 1,
   ≥0.3 0 → 9. Kazanç küçük (kulüp hâlâ %8-14), maliyet kişi başına NudeNet. REDDEDİLDİ (şimdilik).
   Kulüp sınıfı için kalan aday: çok kareli VLM (GPU) — "arka planda çıplak/yarı çıplak dansçı var mı".
+
+## Karartma: maske kararlılığı araştırması (2026-11-28 23:25, ajan)
+- Sızıntı kökü adayı: prop_cutie.py tek nesneli döngü (kişiler ayrı izleniyor, birlikte softmax yok) → maskeler
+  üst üste binebilir. Öneri 1: Cutie çok nesneli birlikte normalize + RTMDet karelerinde argmax; başka izin SCRFD
+  yüz kutusu (+%35 yukarı) kadın maskesinden çıkarılır (örtüşmede siyah tarafı).
+- Yüz titremesi: iz bazında histerezis (aç 2-3, kapa 4-6 kare), 5 nokta + One-Euro elips, profil oranı kapısı;
+  optik akışla maske taşıma (örtülmede risk). SAM2.1-tiny add_new_mask (Apache) A/B adayı; DEVA CC BY-NC-SA (kod değil
+  fikir), XMem++ GPL. Depth-Anything-V2-Small (Apache) derinlik sırası yedek.
+- Uygulanan (23:30): FACE_PARSE_HOLD — SCRFD kutusu yerindeyken BiSeNet maskesi < 0.5 × son sağlam ise son sağlam
+  maske kutu kaymasıyla taşınır (Allied 22 sn profil: maske 37k → 0.5k px kareden kareye).
