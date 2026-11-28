@@ -289,3 +289,6 @@ Kaçan karelerine baktım:
 - Avengers Endgame tek olay "sex 1 (swearing)" 38 sn = küfür. disref.HARIC artık sözlü satırları da çıkarır
   (swearing/profanity, "(talk)", sex word/audio, sexual dialogue, sex joke, innuendo); korpusta ~30 satır.
   "naked people talking" gibi görsel satırlar kalır. Hizalama yine tüm satırlarla.
+- Back to the Future 0/3 (27 sn): hepsi "sex 1" hafif — pencereden röntgen (kadın uzakta, kombinezonla; iç çamaşırı
+  sınıfı → kullanıcı kararı), uyluk tutma 2 sn, sütyene dokunma 7 sn (taciz). Görsel dedektör sınıfı yok; VLM opus/
+  yatak düşük olmalı. Düşük öncelik; seviye-1 ayrımı ileride ölçümde ayrı raporlanabilir.
