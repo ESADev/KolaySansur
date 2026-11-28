@@ -109,3 +109,13 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
 - Korpus etkisi (geri doldurma bitti, 2026-11-28 13:00, zayıf hizalılar hariç): None 71/116 kaçan 943 uzak fazla 884
   | 0.3 75/116 kaçan 776 (−167) uzak fazla 914 (+30, After Hours 28) | 0.5 72/116 kaçan 836. 0.3 KALIR.
   Kazananlar: A Beautiful Life −61, Black Bag −58, Allied −30, Alien −10.
+
+## Bağımsız ajan araştırması: arka plan içerik + görsel kanıtsız bağlam (2026-11-28 14:05)
+- Öneriler (öncelik sırası): 1) ses: CLAP/PANNs ile ses sürekliliği ve inleme/nefes ipuçları; 2) SDH altyazı
+  "[moaning]" regex + diyalog penceresine küçük LLM; 3) tüm çekim sinyallerini ±N çekim penceresinde birleştiren
+  küçük model (VideoSkip etiketiyle, film bazlı CV); 4) kişi kırpığı + aydınlatma ile arka plan taraması; 5) çok
+  kareli video-VLM (SmolVLM2-2.2B Apache, Qwen3-VL çoklu görüntü), GPU Q4.
+- Altyazı: korpusta gömülü İngilizce altyazı yok (0 dosya) → dış servis gerekir, şimdilik dışarıda.
+- İnleme CLAP istemi daha önce GoT'ta AUC 0.50-0.62 (zayıf). YENİ: ses SÜREKLİLİĞİ. BHC kulübü CLAP benzerliği
+  içeride 0.62-0.96, dışarıda 0.19-0.42 (SigLIP 0.76-0.90 / 0.68-0.78). video.SES_SIM (kapalı) eklendi; GT
+  GoT/Boys + korpus A/B için ses.npz toplu çıkarılıyor (HotD/Spartacus klip videoları diskte yok).

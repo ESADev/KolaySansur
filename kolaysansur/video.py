@@ -87,6 +87,7 @@ VLM_YATAK: float | None = 0.3
 # kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
 # MEKAN_TOL uyumsuz çekim atlayarak, her yöne MEKAN_MAX sn. None: kapalı. A/B: research/gercek/ciplaklik-gece.md
 MEKAN_SIM: float | None = None
+SES_SIM: float | None = None     # aynı yayılım CLAP ses gömmesiyle (WORK/ses.npz, tools/gercek_ses.py); A/B bekliyor
 MEKAN_TOL, MEKAN_MAX, MEKAN_MIN_TOHUM = 2, 300.0, 2
 DEVAM_KOPRU = True   # yalnız iki atlama arasını köprüle (serbest uzatma GoT'ta temiz sahneye taşıyordu)
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
@@ -1011,9 +1012,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                             ekle.setdefault(j_, t_)
                         zincir.append(j_)
                         j_ += yon
-            if MEKAN_SIM is not None:
-                # tohumlar zaman içinde ≤ 120 sn aralıklı kümelere ayrılır; her küme ≥ MEKAN_MIN_TOHUM çekimse mekândır
-                ts_ = sorted(t for t in tohum if t in M_)
+            def _yay(V_, esik, etiket):
+                """Çıplaklık tohum kümelerinden (≤120 sn aralıklı, ≥ MEKAN_MIN_TOHUM çekim) V_ gömmesi kümenin
+                ortalamasına ≥ esik benzeyen komşu çekimlere yayar (MEKAN_TOL uyumsuz, her yöne MEKAN_MAX sn)."""
+                ts_ = sorted(t for t in tohum if t in V_)
                 kume, kumeler = [], []
                 for t in ts_:
                     if kume and analysis["shots"][t][0] / fps - analysis["shots"][kume[-1]][1] / fps > 120:
@@ -1025,16 +1027,16 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 for kume in kumeler:
                     if len(kume) < MEKAN_MIN_TOHUM:
                         continue
-                    C_ = np.mean([M_[t] for t in kume], 0)
+                    C_ = np.mean([V_[t] for t in kume], 0)
                     C_ /= np.linalg.norm(C_) + 1e-8
                     for yon, bas in ((1, kume[-1]), (-1, kume[0])):
                         j_, sure_, kacik, aday = bas + yon, 0.0, 0, []
-                        while 0 <= j_ < len(analysis["shots"]) and j_ in M_:
+                        while 0 <= j_ < len(analysis["shots"]) and j_ in V_:
                             a_, b_ = analysis["shots"][j_]
                             sure_ += (b_ + 1 - a_) / fps
                             if sure_ > MEKAN_MAX:
                                 break
-                            if float(M_[j_] @ C_) >= MEKAN_SIM or j_ in kapsam:
+                            if float(V_[j_] @ C_) >= esik or j_ in kapsam:
                                 for k in aday:
                                     ekle.setdefault(k, kume[0])
                                 aday, kacik = [], 0
@@ -1046,10 +1048,22 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                                     break
                                 aday.append(j_)
                             j_ += yon
-                        # içerideki (kümeler arası) çekimler de: ilk ve son tohum arası
                     for j_ in range(kume[0] + 1, kume[-1]):
-                        if j_ in M_ and j_ not in kapsam and float(M_[j_] @ C_) >= MEKAN_SIM:
+                        if j_ in V_ and j_ not in kapsam and float(V_[j_] @ C_) >= esik:
                             ekle.setdefault(j_, kume[0])
+
+            if MEKAN_SIM is not None:
+                _yay(M_, MEKAN_SIM, "mekan")
+            # Ses sürekliliği (2026-11-28, araştırma ajanı önerisi): kulüp müziği gibi mekânı ses taşır. BHC kulübü
+            # CLAP benzerliği içeride 0.62-0.96, dışarıda 0.19-0.42 (SigLIP'te 0.76-0.90 / 0.68-0.78).
+            if SES_SIM is not None and (Path(work) / "ses.npz").exists():
+                zs_ = np.load(Path(work) / "ses.npz")
+                st_ = np.searchsorted(np.asarray(starts), (zs_["t"] * fps).astype(int), side="right") - 1
+                A_ = {}
+                for n_ in np.unique(st_).tolist():
+                    m_ = zs_["emb"][st_ == n_].astype(np.float32).mean(0)
+                    A_[n_] = m_ / (np.linalg.norm(m_) + 1e-8)
+                _yay(A_, SES_SIM, "ses")
             for j_, t_ in sorted(ekle.items()):
                 a_, b_ = analysis["shots"][j_]
                 scenes.append({
