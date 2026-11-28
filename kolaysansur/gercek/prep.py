@@ -36,6 +36,7 @@ MALE_TAG, MALE_GAP = 0.6, 0.2
 # yüzü girebiliyor (25:09 Catelyn ↔ Ned). Yüzü erkek, beden ortancası ≥ 0.02 olan 129 iz: elle bakılan 36'nın neredeyse
 # hepsi kadın (Sansa, Catelyn, Arya, hizmetçiler). Mentalist'te bu durumda 1 iz.
 BODY_OVER_FACE = 0.02
+FACE_SPLIT_BODY = True   # yüz oyları bölünmüş izde beden ≥ BODY_OVER_FACE → kadın (aşağıda)
 FEW_FACES = 3
 FEW_FACES_BODY = 0.015   # beden bu değerin altındaysa az yüzlü 'erkek' kararı korunur (GoT 855 infaz: tek erkek yüz, beden 0.011)
 FEW_FACES_MALE_BODY, FEW_FACES_DISAGREE = -0.008, 0.1   # az yüzlü "kadın": beden bunun altında ve bir yüz örneği < 0.1
@@ -315,6 +316,12 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
                 bodyg = "female"
         ball = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
         if fg == "male" and ball and float(np.median(ball)) >= BODY_OVER_FACE:
+            fg = "female"
+        # Yüz oyları bölünmüş (ortalama |m| < 0.3) ama beden açıkça kadın: kısa saçlı/üniformalı kadın yüzü kimi karede
+        # kesin erkek okunuyor (Annihilation Lena: +0.85 ×5, −0.77 ×8). fg None iken "kesin" yüz örnekleri kendi
+        # etiketini koruyordu → o kareler açık. GoT/Boys'ta 240 iz; 16 kırpımda 13 kadın, 1 karışık, 2 belirsiz. 2026-11-29.
+        if (FACE_SPLIT_BODY and fg is None and ball and float(np.median(ball)) >= BODY_OVER_FACE
+                and any("yas" in x["tags"] for x in tr["samples"])):
             fg = "female"
         # Az yüz örneği (< FEW_FACES) erkek diyor ama beden erkek demiyor: yüz komşunun olabilir (Mentalist 0:31 iz 377:
         # muhabir kadın, tek yüz örneği arkadaki adamın yüzü −0.85, beden +0.001). Yalnız erkek yönü (tesettürde güvenli).

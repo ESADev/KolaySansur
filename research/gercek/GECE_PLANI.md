@@ -184,3 +184,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   9 iz. Tüm izi karartmak erkeği de karartır; yalnız adayı karartmak dansın kalanında açık bırakır. Asıl çözüm
   çok nesneli takip (Cutie birlikte normalize) — sonraki gün işi.
 - #13 Amadeus da arena OOM (Resize 179 MB). #14 Beautiful Mind: arkası dönük adam beden skoruyla kararıyor (fazla).
+- #29 Back to the Future: 17 yaşındaki Lorraine (oyuncu 23) kimlik kümesinde çocuk (cocuk_skor ortancası 0.011-0.017,
+  KIMLIK_COCUK_ESIK 0.005) → açık. Arya (~11) da 0.011: skor ergen ile çocuğu ayıramıyor. Eşik kullanıcı kararı; sayfadan çıkarıldı.
+- #27 Endgame: küçük kız çoğunlukla açık (doğru), bir çekimde kararıyor. #24/#25/#28: profil/ense yüz tam kararıp açılıyor (güvenli yön).
+- #30 Annihilation: Lena (kısa saç, üniforma) yüz oyları bölünmüş (+0.85 ×5, −0.77 ×8) → fg None, "kesin" erkek yüz
+  örnekleri etiketini koruyordu → açık. FACE_SPLIT_BODY (prep.py): fg None + beden ≥ 0.02 → kadın. GoT/Boys 240 iz;
+  16 kırpım: 13 kadın (Starlight, Sansa...), 1 karışık, 2 belirsiz. Atlama GT açık/kapalı birebir aynı. #30 yeniden render.

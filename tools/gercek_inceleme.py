@@ -25,6 +25,9 @@ KARARLAR = [
     {"id": "kulup_arka", "soru": "Striptiz kulübünde konuşan iki polis; arka planda yarı çıplak dansçılar görünüyor "
      "(Beverly Hills Cop). Dansçılar ön plandayken sistem atlıyor, yalnız arka plandayken atlamıyor.",
      "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
+    {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
+     "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
+     "Bugün ikisi de açık kalıyor.", "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},
     {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla görünüyor (listelerde 'male, underwear'). "
      "Kadın yok.", "secenek": ["atlansın", "atlanmasın"]},
 ]
