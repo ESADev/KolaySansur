@@ -16,10 +16,12 @@ import json
 import subprocess
 from pathlib import Path
 
+import sys
 import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 OUT = ROOT / "out/gercek/karartma"
 KORPUS = Path.home() / "Videos/gercek/korpus"
 W, H = 160, 90
@@ -89,7 +91,13 @@ def olc(a: dict) -> dict:
         if max(x, y) > ESIK_KARE * W * H:
             anlar.append([i, round(i / fps, 2), x, y])
     # eksik / yüz: maskeli kareler
-    flag = json.loads((w / "decision_kadin_oz.json").read_text())["flagged_tracks"]
+    # işaretli izler render'ın kullandığı güncel kodla (decision_kadin_oz.json eski kodla yazılmış olabilir)
+    import contextlib, io
+    import kolaysansur.video as V
+    an2 = json.loads((w / "analysis.json").read_text())
+    cc = np.load(w / "ccip.npy") if (w / "ccip.npy").exists() else None
+    with contextlib.redirect_stderr(io.StringIO()):
+        flag = V.decide(an2, "kadin", cc, w)["flagged_tracks"]
     kadin = {int(t) for t, v in flag.items() if "female" in v.get("gender", "")}
     sx, sy = W / an["width"], H / an["height"]
     eksik, yuz, bak = [], [], 0
@@ -125,7 +133,20 @@ def olc(a: dict) -> dict:
                 pay = float((kara[i] & kg).sum() / kg.sum())
                 if pay > YUZ_PAY:
                     yuz.append([i, round(i / fps, 2), c["track"], round(pay, 2)])
-    return {"no": a["no"], "kare": n, "kayma": o, "alan_%": round(100 * alan / max(gecerli.sum(), 1), 1),
+    # işaretsiz şüpheli: kesitte görünen, işaretlenmemiş, JoyTag 1girl ya da sırt skoru kadın diyen büyük iz
+    supheli = []
+    gor = {}
+    for i in range(n):
+        for c in an["frames"][f0 + i].get("chars", []):
+            gor[str(c["track"])] = gor.get(str(c["track"]), 0) + 1
+    for t, k in gor.items():
+        if t in flag or k < fps or t not in an["tracks"]:
+            continue
+        ss = an["tracks"][t]["samples"]
+        med = lambda key: float(np.median([x["tags"].get(key, 0) for x in ss]))  # noqa: E731
+        if med("h") >= 0.25 and (med("1girl") >= 0.5 or med("sirt_skor") >= 0.005):
+            supheli.append([t, k, round(med("1girl"), 2), round(med("sirt_skor"), 3), round(med("kadin_skor"), 3)])
+    return {"no": a["no"], "kare": n, "supheli_iz": supheli, "kayma": o, "alan_%": round(100 * alan / max(gecerli.sum(), 1), 1),
             "acilma_%": round(100 * acil / max(alan, 1), 2), "tasma_%": round(100 * tas / max(alan, 1), 2),
             "titreme_anlari": anlar, "eksik": eksik, "yuz": yuz, "bakilan_kadin_kare": bak}
 
@@ -146,7 +167,8 @@ def main():
         kp.write_text(json.dumps(K, ensure_ascii=False, indent=1))
         print(f"#{r['no']:2d} kayma {r['kayma']:+d} alan {r['alan_%']:5.1f}%  açılma {r['acilma_%']:5.2f}%  "
               f"taşma {r['tasma_%']:5.2f}%  titreme {len(r['titreme_anlari']):3d}  "
-              f"eksik {len(r['eksik']):3d}/{r['bakilan_kadin_kare']}  yüz {len(r['yuz']):3d}", flush=True)
+              f"eksik {len(r['eksik']):3d}/{r['bakilan_kadin_kare']}  yüz {len(r['yuz']):3d}  "
+              f"şüpheli iz {r['supheli_iz']}", flush=True)
 
 
 if __name__ == "__main__":
