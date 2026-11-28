@@ -179,3 +179,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   erkek → genel gevşetme yok. Bilinen sınıf: karanlıkta kısa saçlı/androjen kadın. #12 sayfadan çıkarıldı (eksik).
 - #9 Argo: render GPU arena OOM (1200 MB, Resize 398 MB) → set sonunda 2000 MB ile yeniden.
 - #10 BTTF, #11 Endgame, #8 Princess Bride: temiz (Endgame ilk karede yatakta çocuk şüphesi, karanlık).
+- #16 After Hours: arkada dans eden çift tek izde birleşik (erkek yüz çoğunluğu, arada 0.91/0.98 kadın yüzü);
+  sırtı açık kadın karartılmıyor → sayfadan çıkarıldı. GoT/Boys'ta "erkek izinde art arda kesin kadın yüzü adası"
+  9 iz. Tüm izi karartmak erkeği de karartır; yalnız adayı karartmak dansın kalanında açık bırakır. Asıl çözüm
+  çok nesneli takip (Cutie birlikte normalize) — sonraki gün işi.
+- #13 Amadeus da arena OOM (Resize 179 MB). #14 Beautiful Mind: arkası dönük adam beden skoruyla kararıyor (fazla).

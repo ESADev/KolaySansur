@@ -24,7 +24,8 @@ from .. import gpu
 from .models import fetch
 
 SIZE = 512
-SCALE = 1.8          # kırpım kenarı / SCRFD kutusunun uzun kenarı (CelebA-HQ kırpımlarına yakın oran)
+PARSE_BATCH = 4      # tek çağrıdaki en çok yüz (GPU arena sınırı)
+SCALE = 1.8         # kırpım kenarı / SCRFD kutusunun uzun kenarı (CelebA-HQ kırpımlarına yakın oran)
 FACE_CLASSES = (1, 2, 3, 4, 5, 6, 10, 11, 12, 13)
 # delik doldurmada bile açılmayacak sınıflar: kulak, küpe, boyun, kolye, giysi, saç, şapka
 NEVER_CLASSES = (7, 8, 9, 14, 15, 16, 17, 18)
@@ -156,8 +157,11 @@ class FaceParser:
             return np.zeros((0, SIZE, SIZE), np.uint8), []
         x = np.stack(crops)[..., ::-1].astype(np.float32)
         x = ((x - MEAN) / STD).transpose(0, 3, 1, 2)
-        logits = self.sess.run([self.out], {self.inp: np.ascontiguousarray(x)})[0]
-        return logits.argmax(1).astype(np.uint8), Ms
+        # Parça parça: kalabalıkta (Amadeus saray, ~17 yüz) tek toplu çağrı Resize'da 338 MB isteyip GPU arenasını
+        # aşıyordu (2026-11-29). Yüz başına çıktı 19×512×512 float.
+        labs = [self.sess.run([self.out], {self.inp: np.ascontiguousarray(x[i:i + PARSE_BATCH])})[0].argmax(1)
+                for i in range(0, len(x), PARSE_BATCH)]
+        return np.concatenate(labs).astype(np.uint8), Ms
 
     def masks(self, img_bgr: np.ndarray, boxes, kpss=None) -> list[np.ndarray]:
         """Her yüz için kare boyutunda bool yüz maskesi (saç, kulak, boyun, şapka, giysi hariç)."""
