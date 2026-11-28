@@ -456,17 +456,17 @@ def hizala_seyrek(ref, klip_sinyal):
     for a, s in klip_sinyal:
         v[int(a):int(a) + len(s)] = np.maximum(v[int(a):int(a) + len(s)], s)
         ok[int(a):int(a) + len(s)] = True
-    best, bf = 0, -9.0
+    egri = {}
     for o_ in range(-int(PAY) + 5, int(PAY) - 4):
         m = np.zeros(T, bool)
         for a, b, _ in ref:
             m[max(int(a + o_), 0):max(min(int(b + o_), T), 0)] = True
         i, d = m & ok, ~m & ok
-        if i.sum() >= 3 and d.sum() >= 3:
-            f = float(v[i].mean() - v[d].mean())
-            if f > bf:
-                best, bf = o_, f
-    return best, bf
+        # Olay penceresinin çoğu klip dışına taşan ofset geçersiz: ortalama birkaç kapsanan saniyeden hesaplanıp
+        # arama sınırına yapışıyordu (Being There, Black Bag: −70 = sınır, 2026-11-28).
+        if i.sum() >= 3 and d.sum() >= 3 and i.sum() >= 0.8 * m.sum():
+            egri[o_] = float(v[i].mean() - v[d].mean())
+    return DR.ic_tepe(egri)
 
 
 YAKIN_SN = 30

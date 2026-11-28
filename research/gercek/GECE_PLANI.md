@@ -157,3 +157,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   Kingdom 54 sn): render+tara+ızgara 4 dk, GPU tepe 4.1 GB, sızıntı maks 0.14, ızgara temiz (ben baktım).
   29 Kasım: ks-gpu durdur → set render (30 kesit ~2 sa) → tara → ızgaraları tek tek gör → inceleme sayfası
   (etiketler + not → JSON) + bekleyen kararlar (iç çamaşırı, yatakta sarılı çift, kulüp) yazılı senaryolarla.
+- (11:40) İnceleme sayfası hazır: tools/gercek_inceleme.py (127.0.0.1:8765). Yalnız sızıntısız + "denetim":"temiz"
+  klipler; 6 etiket + not → out/gercek/karartma/yorumlar.json (anında); 4 yazılı karar (yatakta sarılı çift, iç
+  çamaşırı, kulüp arka planı, erkek iç çamaşırı). Playwright ile denendi, kayıt çalışıyor.

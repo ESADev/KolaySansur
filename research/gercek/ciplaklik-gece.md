@@ -310,3 +310,11 @@ Kaçan karelerine baktım:
   0.8+). Kulüp sorunu için mekân değil, arka plan kişi düzeyinde sinyal (kişi kırpığında NudeNet/VLM) gerekir.
   Korpus (tüm filmler, zayıf dahil): None 70/116 kaçan 1257 uzak fazla 896 | 0.85 86/116 kaçan 934 uzak fazla 1908 |
   0.80 90/116 kaçan 641 fazla 2543 (BHC kaçan 253 → 38). Kaçan azalıyor ama uzak fazla 2-3 katı; GT ile birlikte red.
+
+## Hizalamada sınır tepesi (2026-11-28 12:30)
+- Being There ve Black Bag ofset tam −70 (seyrek arama sınırı): fark eğrisi sınıra doğru tekdüze artıyordu (sinyal
+  klibin başında yoğun). disref.ic_tepe: yalnız iç tepe, iki yandaki çukura göre ≥ 0.02 belirgin; yoksa (0, 0.0)
+  → zayıf. Hem canlı hizala hem korpus hizala_seyrek kullanır.
+- Değişen: Black Bag −70 → 0 (fark 0.055, 1/2, kaçan 61 → 34); After the Hunt, Asteroid City, Beverly Hills Cop
+  → 0/zayıf; Being There → zayıf. GoT/Boys canlı ofsetleri aynı (−63/+2, 0). Toplam (zayıflar hariç) 75/116,
+  kaçan %25.8.

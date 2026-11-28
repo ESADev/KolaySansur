@@ -18,3 +18,4 @@ research/gercek/disref/katalog.json
 research/gercek/disref/*.skp
 research/gercek/denetim/
 research/gercek/korpus/
+.playwright-mcp/

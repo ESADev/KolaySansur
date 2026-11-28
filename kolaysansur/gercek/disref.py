@@ -85,18 +85,45 @@ def sinyal(tara: str | Path) -> np.ndarray:
     return v
 
 
+BELIRGIN = 0.02     # iç tepenin iki yanındaki çukura göre en az yüksekliği (gürültü tümseği değil)
+
+
+def ic_tepe(egri: dict[int, float]) -> tuple[int, float]:
+    """Ofset → fark eğrisinden en iyi İÇ tepe. Arama sınırındaki tepe yapaydır (eğri sınıra doğru tekdüze artar:
+    Being There, Black Bag −70, 2026-11-28); iç tepe yoksa (0, 0.0) → çağıran zayıf sayar."""
+    if not egri:
+        return 0, 0.0
+    ks = sorted(egri)
+    lo, hi = ks[0], ks[-1]
+    def belirgin(o):
+        # her iki yönde, daha yüksek bir noktaya (ya da sınıra) varana dek inilen en derin çukur
+        dus = []
+        for yon in (-1, 1):
+            k, mn = o + yon, egri[o]
+            while lo <= k <= hi and egri.get(k, -9) <= egri[o]:
+                mn = min(mn, egri.get(k, mn))
+                k += yon
+            dus.append(egri[o] - mn)
+        return min(dus)
+
+    ic = [o for o in ks[1:-1] if egri[o] >= egri.get(o - 1, -9) and egri[o] >= egri.get(o + 1, -9)
+          and min(o - lo, hi - o) > 5 and belirgin(o) >= BELIRGIN]
+    if not ic:
+        return 0, 0.0
+    o = max(ic, key=lambda k: egri[k])
+    return o, egri[o]
+
+
 def hizala(ref: list, v: np.ndarray, arama: int = ARAMA) -> tuple[int, float]:
     """(ofset, fark): fark = aralık içi ortalama sinyal − dışı."""
-    best, bf = 0, -9.0
+    egri = {}
     for o in range(-arama, arama + 1):
         m = np.zeros(len(v), bool)
         for a, b, _ in ref:
             m[max(int(a + o), 0):max(min(int(b + o), len(v)), 0)] = True
         if m.any() and (~m).any():
-            f = float(v[m].mean() - v[~m].mean())
-            if f > bf:
-                best, bf = o, f
-    return best, bf
+            egri[o] = float(v[m].mean() - v[~m].mean())
+    return ic_tepe(egri)
 
 
 def dosyalar(work: Path, src: str | None) -> list[Path]:
