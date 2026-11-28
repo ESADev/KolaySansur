@@ -58,6 +58,7 @@ KAFALI_YUZSUZ_ESIK = 0.005
 KISI_ESIK = 0.0
 SIRT_ESIK = -0.005
 HEADLESS_WOMAN = 0.02
+SIRT_KAFALI = 0.01   # kafalı-yüzsüz izde sırt skoru bunun üstündeyse kadın (genel skor eşiğin altında kalsa da)
 # Skorlar kafasız izde iyi/kötüyü tek başına ayırmıyor (Mentalist'te elle bakılan 48 iz: kişi/sırt skorları
 # örtüşüyor). Ayıran iz uzunluğu: yanlışların çoğu 1-3 örneklik (<1 sn) bulanık bacak/yürüyüş/kâğıt parçası,
 # sırtı dönük gerçek kadınlar ≥ 5 örnek. Kısa yanlış kararma ekranda çakan siyah leke olarak görünüyordu.
@@ -305,6 +306,13 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
         # 1'i kadındı (kalabalık); geri kalanı erkek/kişi olmayan parça (GoT 13:00 infaz: firarinin bedeni 0.000-0.006).
         esik = KAFALI_YUZSUZ_ESIK if tid in headed and not any("yas" in x["tags"] for x in tr["samples"]) else KADIN_ESIK
         bodyg = None if not bs else ("female" if float(np.median(bs)) >= esik else "male")
+        if bodyg == "male" and esik == KAFALI_YUZSUZ_ESIK and len(tr["samples"]) >= HEADLESS_MIN_SAMPLES:
+            # Kafası görülen ama yüzü hiç görülmeyen arkası dönük kadın: genel skor saçta yanılıyor (About Time 3:18
+            # at kuyruklu sarışın 0.0016), sırt skoru net (0.019). GoT/Boys'ta yalnız 4 iz döner: 2 kadın, 1 karışık,
+            # 1 çocuk (güvenli yönde). 2026-11-28 karartma seti.
+            _m = lambda k: float(np.median([x["tags"][k] for x in tr["samples"] if k in x["tags"]] or [np.nan]))
+            if _m("sirt_skor") >= SIRT_KAFALI and _m("kisi_skor") >= KISI_ESIK:
+                bodyg = "female"
         ball = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
         if fg == "male" and ball and float(np.median(ball)) >= BODY_OVER_FACE:
             fg = "female"
