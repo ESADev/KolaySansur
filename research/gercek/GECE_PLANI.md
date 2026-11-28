@@ -192,3 +192,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   16 kırpım: 13 kadın (Starlight, Sansa...), 1 karışık, 2 belirsiz. Atlama GT açık/kapalı birebir aynı. #30 yeniden render.
 - 01:40 tüm set render'lı, sızıntı yok. FACE_SPLIT_BODY yalnız #13 (+1 iz) ve #30'u (+2 iz) etkiliyor; ikisi yeniden render
   → #30 Lena kararıyor. Kalan: #30 önde yürüyen uzak kadın (beden −0.016) açık. Sayfa dışı: #12 Alien, #16 After Hours, #29 BTTF.
+- 01:50 REDDEDİLEN (ölçüldü):
+  * #1 UK sızıntı = adam izi (472) kadın sayılıyor: yüz örneği yok, beden 0.007, kafasız kuralı. "JoyTag (1girl−1boy) ≤ −0.2
+    ise erkek" denendi: GoT'ta Daenerys'in arkadan sarı saç izleri (4045/4063) −0.24/−0.20 → kaçan. Bırakıldı (fazla, güvenli).
+  * #16 dans çifti: "erkek izinde art arda ≥0.85 kadın yüzü adası → kadın" denendi: GoT/Boys 7 adayın hepsi erkek
+    (Bran, Homelander, Hughie... yüz modeli yanılgısı). Bırakıldı. Asıl çözüm çok nesneli takip (Cutie birlikte) — gündüz işi.
+- DURUM 01:55: set bitti, sayfa ks-inceleme servisinde (127.0.0.1:8765), 27 klip + 5 karar. ks-gpu yeniden başlatıldı.
