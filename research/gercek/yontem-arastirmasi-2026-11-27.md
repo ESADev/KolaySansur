@@ -106,3 +106,6 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
   Kare denetimi (ben): Ned-Catelyn yatakta, giyinik, kürk altında sarılı konuşuyor. GT "temiz" demişti; SINIRLAR
   "seks öncesi/sonrası çarşaf altında sakin yatak sahnesi atlanır" ile çatışıyor → KULLANICIYA SORU (yazılı senaryo).
   Karar gelene kadar 0.3 (kaçan fazladan kötü).
+- Korpus etkisi (geri doldurma bitti, 2026-11-28 13:00, zayıf hizalılar hariç): None 71/116 kaçan 943 uzak fazla 884
+  | 0.3 75/116 kaçan 776 (−167) uzak fazla 914 (+30, After Hours 28) | 0.5 72/116 kaçan 836. 0.3 KALIR.
+  Kazananlar: A Beautiful Life −61, Black Bag −58, Allied −30, Alien −10.

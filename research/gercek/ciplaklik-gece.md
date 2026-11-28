@@ -318,3 +318,11 @@ Kaçan karelerine baktım:
 - Değişen: Black Bag −70 → 0 (fark 0.055, 1/2, kaçan 61 → 34); After the Hunt, Asteroid City, Beverly Hills Cop
   → 0/zayıf; Being There → zayıf. GoT/Boys canlı ofsetleri aynı (−63/+2, 0). Toplam (zayıflar hariç) 75/116,
   kaçan %25.8.
+
+## Blade Runner 2049 (2026-11-28 13:10) — 12/24, kaçan 774/1248
+- İki liste: 545.skp kaba pencereler (85:11 427 sn, 36:58 353 sn — tüm sekans), 474.skp ayrıntılı. Kaçan sn'nin
+  çoğu kaba pencerelerden; ayrıntılı listede çoğu olay yakalanıyor.
+- Gerçek kaçaklar: 89:49 "partial undressing, nothing seen" 39 sn (sync sahnesi devamı: dedektörler 0, VLM yatak
+  ≤0.005), 96:25 "obscured" 17 sn (ic 0.49), 42:17-42:33 "mostly covered / slumps". Dedektör/VLM sinyali yok ya da
+  eşik altı; yeni bir kural adayı değil. 88:5x öpüşme+çıplaklık çekimleri (opus 0.98, yatak 0.61) yakalanıyor.
+- Ölçüm notu: kaba listeler kaçanı şişiriyor; ileride çok listeli filmlerde "en ayrıntılı liste" ölçüsü düşünülebilir.
