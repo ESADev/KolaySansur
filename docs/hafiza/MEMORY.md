@@ -1,6 +1,6 @@
 - [Test verisi indirme sınırı](no-nsfw-test-downloads.md) — anime explicit ≤5; canlı çekim VideoSkip korpusu explicit dahil ama 50 GB bütçe
 - [KolaySansur bağlamı](kolaysansur-project.md) — İslami hassasiyet, offline ilk hedef, sahne atlama, GuvenliIzle ilişkisi
-- [Süreç öldürme ve GPU işleri](process-kill-and-gpu-jobs.md) — pkill -f kendini öldürür, SIGSTOP öldürür, tek GPU işi, systemd-run MemoryMax; kuyruğa kontrol dosyası koy, çalışan betik yerinde yazılır
+- [Süreç öldürme ve GPU işleri](process-kill-and-gpu-jobs.md) — pkill -f yok, SIGSTOP yok, tek GPU işi, MemoryMax; kitty/CUDA çökerse önce journalctl -k NVRM
 - [Kural değişikliği doğrulama](rule-change-verification.md) — karar farkı + görsel ızgara + sıralı kare + sayısal taramalar; odak render tools/odak.py
 - [Checkpoint çıktıları](checkpoint-outputs.md) — git etiketi + out/checkpoints/<tarih>_<ad>/ videolar + NOT.md
 - [CCIP kimlik sınırı](ccip-identity-limits.md) — aynı formalı kadınları ayıramıyor; eşik/çok kare/karşılıklı benzerlik denendi, işe yaramadı
@@ -16,3 +16,4 @@
 - [VideoSkip referansı](videoskip-referans.md) — insan yapımı atlama listeleri, çok değerli; disref katmanı + korpus kaynağı
 - [Kalıcı servisler](kalici-servisler.md) — ks-gpu/ks-indir/ks-uyanik/ks-vpn systemd user servisleri, linger açık; ikinci kopya açma
 - [Render seçimi](render-secimi.md) — tam film render yok; kısa seçilmiş kesitler, çok iterasyon
+- [Boşta bekleme yok](bosta-bekleme.md) — GPU durunca CPU işine geç; kullanıcının yokluğunu mesajından çıkar

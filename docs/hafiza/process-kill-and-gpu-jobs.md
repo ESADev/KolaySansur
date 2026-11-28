@@ -42,6 +42,8 @@ KÖK NEDEN (aynı akşam bulundu): llama-server'ın istem önbelleği `--cache-r
 görüntü istemi önbelleğe eklendi, VLM sunucusu 3 GB → 7.1 GB şişti. gercek/vlm.py artık `--cache-ram 0` verir
 (sabit ~3 GB). Yeni bir yerel model sunucusu açınca RSS'ini birkaç dakika sonra tekrar ölç: model boyutu ≠ süreç belleği.
 
-**Kitty çökmesi (2026-11-28 20:13):** ks-gpu çalışırken (GPU %96, 1.8 GB boş VRAM) kitty açılır açılmaz SIGSEGV
-(coredumpctl). Boş VRAM eşiği yetmiyor; GPU yükü de çökertiyor. Kullanıcı masaüstündeyse ks-gpu DURUR, kullanıcı
-"gidiyorum" demeden tekrar başlatılmaz.
+**Kitty çökmesi / CUDA "busy or unavailable" (2026-11-28):** asıl kök NVIDIA sürücü durumu bozulmasıydı —
+`journalctl -k | grep NVRM` → "GspRmAlloc failed ... KernelChannelGroupApi alloc" (27 Kasım 21:26'dan beri). VRAM
+tavanı/watchdog bunu çözmez; yalnız yeniden başlatma çözdü. Masaüstü uygulaması çökerse ya da GPU boşken CUDA
+reddederse İLK iş kernel logu; ilk NVRM satırının zamanı = bozulmanın başlangıcı. Yeniden başlatma kullanıcıya önerilir
+(Claude oturumu da kapanır, `claude --continue`).
