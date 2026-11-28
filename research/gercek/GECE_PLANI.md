@@ -145,3 +145,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   kırpıp NudeNet) ya da VLM'e kırpık soru — önce maliyet/kaçan kazancı ölç (yalnız aday çekimlerde).
 - KULLANICIYA SORULACAK (inceleme sayfasına): "Evli çift yatakta, giyinik, örtü altında sarılı yatıp konuşuyor
   (GoT S01E01 47:00, 65 sn), öpüşme/çıplaklık yok — atlansın mı?" Cevaba göre VLM_YATAK açık/kapalı ve GT güncellenir.
+- (05:00) İndirici 00:50'den beri An Ideal Husband'da takılıydı (90 sn'de 16 KB): bekçi st_size (seyrek ön ayırma)
+  ve her baytı "büyüme" sayıyordu, 3 sa sınırı da yalnız durgun dalında. Düzeltme: gerçek blok + 15 dk'da ≥20 MB,
+  3 sa sınırı her turda. ks-indir yeniden başlatıldı.

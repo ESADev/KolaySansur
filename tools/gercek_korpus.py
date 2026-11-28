@@ -38,7 +38,8 @@ KOR = ROOT / "research" / "gercek" / "korpus"
 VID = Path.home() / "Videos" / "gercek" / "korpus"
 DL = Path.home() / "Videos" / "gercek" / "korpus_indir"
 PAY = 75
-DURGUN, YENIDEN_MAX = 900, 2     # sn büyümesiz indirme → rqbit yeniden; bu kadar yeniden başlatmadan sonra bırak.0            # hizalanmamış liste ±60 sn kayabiliyor (GoT HBO Max −64)
+DURGUN, YENIDEN_MAX = 900, 2     # sn ilerlemesiz indirme → rqbit yeniden; bu kadar yeniden başlatmadan sonra bırak
+DURGUN_MB = 20      # DURGUN sn içinde bundan az gerçek ilerleme = durgun
 # İndirme bütçesi (kullanıcı 2026-11-27: "370 gb indirme yapmak istemiyorum, 50 gb ile başla"). Kaynaklar silinse de
 # indirilen toplam bayt sayılır; dolunca indirici durur. Artırmak: out/gercek/korpus/butce_gb dosyasına sayı yaz.
 BUTCE_GB = 50
@@ -252,10 +253,12 @@ def indir_kes(o):
             son_b, son_t, durgun = -1, time.time(), False
             while pr.poll() is None:
                 time.sleep(30)
-                b = sum(x.stat().st_size for x in hedef.rglob("*") if x.is_file())
-                if b > son_b:
+                # Gerçek blok (st_size seyrek ön ayırmada sabit) ve en az DURGUN_MB ilerleme: An Ideal Husband 4 sa
+                # boyunca 90 sn'de 16 KB büyüdü, "büyüyor" sayıldı; 3 sa sınırı da yalnız durgun dalında bakılıyordu.
+                b = sum(x.stat().st_blocks * 512 for x in hedef.rglob("*") if x.is_file())
+                if b > son_b + DURGUN_MB * 1e6:
                     son_b, son_t = b, time.time()
-                elif time.time() - son_t > DURGUN or time.time() - t0 > 3 * 3600:
+                if time.time() - son_t > DURGUN or time.time() - t0 > 3 * 3600:
                     durgun = True
                     pr.terminate()
                     try:
