@@ -470,6 +470,9 @@ def hizala_seyrek(ref, klip_sinyal):
 
 
 YAKIN_SN = 30
+# Kullanıcı kararı bekleyen sınıflar (iç çamaşırı/mayo/açık giysi, çıplaklıksız soyunma): kaçanları ayrı raporlanır
+BEKLEYEN = re.compile(r"underwear|lingerie|bikini|swimsuit|bathing suit|\bbra\b|panties|immodest|cleavage|"
+                      r"undress(?!.*(nud|breast|naked))|nothing seen|revealing|skimpy|costume", re.I)
 
 
 def olc(o, seviye="kadin"):
@@ -510,6 +513,7 @@ def olc(o, seviye="kadin"):
             tum_ref |= {t for t in range(int(a2) - 3, int(np.ceil(b2)) + 3)}
             tum_ref_ham |= {int(a2), int(np.ceil(b2))}
             olay.append({"t": [round(a2, 1), round(b2, 1)], "etiket": et, "sn": len(sn),
+                         "bekleyen": bool(BEKLEYEN.search(et)),
                          "kapsanan": len(sn & atl_sn), "oran": round(len(sn & atl_sn) / max(len(sn), 1), 3)})
         sonuc["skp"][f] = {"ofset": ofs, "fark": round(fark, 3), "olaylar": olay,
                            # zayıf hizalamada liste konumu belirsiz: olaylar ölçüme güvenilir girmez (ozet ayırır)
@@ -527,6 +531,7 @@ def olc(o, seviye="kadin"):
     sonuc["yakalanan"] = sum(x["oran"] >= 0.8 for x in ol)
     sonuc["ref_sn"] = sum(x["sn"] for x in ol)
     sonuc["kacan_sn"] = sum(x["sn"] - x["kapsanan"] for x in ol)
+    sonuc["kacan_bekleyen_sn"] = sum(x["sn"] - x["kapsanan"] for x in ol if x["bekleyen"])
     (KOR / slug / "sonuc.json").write_text(json.dumps(sonuc, ensure_ascii=False, indent=1))
     durum_yaz(slug, asama="olculdu")
     log(f"{slug}: {sonuc['yakalanan']}/{sonuc['olay']} olay, kaçan {sonuc['kacan_sn']}/{sonuc['ref_sn']} sn, "
@@ -546,13 +551,14 @@ def ozet():
             s = json.loads(p.read_text())
             zayif = all(x["fark"] < DR.MIN_FARK for x in s["skp"].values())
             if not zayif:     # tüm listeleri zayıf hizalanan film toplama girmez (olay konumu belirsiz)
-                for k in ("olay", "yakalanan", "ref_sn", "kacan_sn", "fazla_sn", "kapsam_sn", "fazla_uzak_sn"):
+                for k in ("olay", "yakalanan", "ref_sn", "kacan_sn", "fazla_sn", "kapsam_sn", "fazla_uzak_sn",
+                      "kacan_bekleyen_sn"):
                     T[k] += s.get(k, 0)
             print(f"  {o['slug']:45s} {s['yakalanan']:3d}/{s['olay']:<3d} kaçan {s['kacan_sn']:5d}/{s['ref_sn']:<5d} "
                   f"fazla {s['fazla_sn']:4d} (uzak {s.get('fazla_uzak_sn', '?'):>4})" + ("  [hizalama zayıf, toplam dışı]" if zayif else ""))
     if T:
         print(f"TOPLAM {T['yakalanan']}/{T['olay']} olay, kaçan {T['kacan_sn']}/{T['ref_sn']} sn "
-              f"(%{100 * T['kacan_sn'] / max(T['ref_sn'], 1):.1f}), fazla {T['fazla_sn']} sn (uzak {T['fazla_uzak_sn']}) / {T['kapsam_sn']} klip sn")
+              f"(%{100 * T['kacan_sn'] / max(T['ref_sn'], 1):.1f}; bunun {T['kacan_bekleyen_sn']} sn'si kullanıcı kararı bekleyen sınıf), fazla {T['fazla_sn']} sn (uzak {T['fazla_uzak_sn']}) / {T['kapsam_sn']} klip sn")
 
 
 if __name__ == "__main__":

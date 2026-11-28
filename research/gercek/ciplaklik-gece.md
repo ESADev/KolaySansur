@@ -326,3 +326,9 @@ Kaçan karelerine baktım:
   ≤0.005), 96:25 "obscured" 17 sn (ic 0.49), 42:17-42:33 "mostly covered / slumps". Dedektör/VLM sinyali yok ya da
   eşik altı; yeni bir kural adayı değil. 88:5x öpüşme+çıplaklık çekimleri (opus 0.98, yatak 0.61) yakalanıyor.
 - Ölçüm notu: kaba listeler kaçanı şişiriyor; ileride çok listeli filmlerde "en ayrıntılı liste" ölçüsü düşünülebilir.
+- (16:35) Yeni filmler: Butch Cassidy 0/2 kaçan 242/259 (22:10 "Sex 2" 200 sn — silah zoruyla soyunma sahnesi,
+  iç çamaşırı sınıfı; hizalama sınırda 0.058, ofset −41), CODA/Cars zayıf hizalı (toplam dışı). Korpus kaçan %38
+  yükselişi büyük ölçüde iç çamaşırı/soyunma (kullanıcı kararı) ve kaba liste pencerelerinden.
+- (17:00) olc'a "bekleyen" ayrımı (BEKLEYEN regex: underwear/bikini/immodest/çıplaklıksız soyunma...): kaçan 1945 sn'nin
+  yalnız 140 sn'si bu sınıfta. 16:35 notundaki "%38 yükselişi büyük ölçüde iç çamaşırı" iddiası YANLIŞ; Butch
+  Cassidy olayı etiketi yalnız "Sex 2", sınıfı etiketten anlaşılmıyor. Kaçanın çoğu gerçek sistem kaçağı.
