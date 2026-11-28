@@ -83,6 +83,11 @@ VLM_IC: float | None = None     # iç çamaşırı/mayo eşiği; kullanıcı kar
 # Yatak/örtülü yakınlaşma sorusu (2026-11-28, tools/gercek_vlm_soru.py, 603 korpus çekimi): AUC 0.78; ≥0.3'te poz %15,
 # neg %0.6; sistemin kaçırdığı 30 liste çekiminden 4'ünü ekler (A Beautiful Life örtülü ilişki 0.44), 2 yeni fazla.
 VLM_YATAK: float | None = 0.3
+# Mekân yayılımı (2026-11-28, Beverly Hills Cop striptiz kulübü 257 sn: çıplak dansçı 2 çekimde, kalan 50 çekim aynı
+# kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
+# MEKAN_TOL uyumsuz çekim atlayarak, her yöne MEKAN_MAX sn. None: kapalı. A/B: research/gercek/ciplaklik-gece.md
+MEKAN_SIM: float | None = None
+MEKAN_TOL, MEKAN_MAX, MEKAN_MIN_TOHUM = 2, 300.0, 2
 DEVAM_KOPRU = True   # yalnız iki atlama arasını köprüle (serbest uzatma GoT'ta temiz sahneye taşıyordu)
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 OWNERLESS_MIN, OWNERLESS_STRONG = 0.7, 0.85
@@ -1006,6 +1011,45 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                             ekle.setdefault(j_, t_)
                         zincir.append(j_)
                         j_ += yon
+            if MEKAN_SIM is not None:
+                # tohumlar zaman içinde ≤ 120 sn aralıklı kümelere ayrılır; her küme ≥ MEKAN_MIN_TOHUM çekimse mekândır
+                ts_ = sorted(t for t in tohum if t in M_)
+                kume, kumeler = [], []
+                for t in ts_:
+                    if kume and analysis["shots"][t][0] / fps - analysis["shots"][kume[-1]][1] / fps > 120:
+                        kumeler.append(kume)
+                        kume = []
+                    kume.append(t)
+                if kume:
+                    kumeler.append(kume)
+                for kume in kumeler:
+                    if len(kume) < MEKAN_MIN_TOHUM:
+                        continue
+                    C_ = np.mean([M_[t] for t in kume], 0)
+                    C_ /= np.linalg.norm(C_) + 1e-8
+                    for yon, bas in ((1, kume[-1]), (-1, kume[0])):
+                        j_, sure_, kacik, aday = bas + yon, 0.0, 0, []
+                        while 0 <= j_ < len(analysis["shots"]) and j_ in M_:
+                            a_, b_ = analysis["shots"][j_]
+                            sure_ += (b_ + 1 - a_) / fps
+                            if sure_ > MEKAN_MAX:
+                                break
+                            if float(M_[j_] @ C_) >= MEKAN_SIM or j_ in kapsam:
+                                for k in aday:
+                                    ekle.setdefault(k, kume[0])
+                                aday, kacik = [], 0
+                                if j_ not in kapsam:
+                                    ekle.setdefault(j_, kume[0])
+                            else:
+                                kacik += 1
+                                if kacik > MEKAN_TOL:
+                                    break
+                                aday.append(j_)
+                            j_ += yon
+                        # içerideki (kümeler arası) çekimler de: ilk ve son tohum arası
+                    for j_ in range(kume[0] + 1, kume[-1]):
+                        if j_ in M_ and j_ not in kapsam and float(M_[j_] @ C_) >= MEKAN_SIM:
+                            ekle.setdefault(j_, kume[0])
             for j_, t_ in sorted(ekle.items()):
                 a_, b_ = analysis["shots"][j_]
                 scenes.append({

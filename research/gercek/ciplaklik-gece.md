@@ -302,3 +302,9 @@ Kaçan karelerine baktım:
 - Aday yöntem: "mekân yayılımı" — tohum çekimlerinin mekân kümesi (SigLIP benzerliği ≥ eşik, zaman penceresi) içinde
   arka plan kişi/ten sinyali olan çekimler. Korpusta striptiz/dans etiketli pozitif çok az (yalnız About Time) → GT'de
   ölçülemiyor; kulüp sahneli film (Boys 29:44 kulüp, GoT Dothraki dans) ile denenmeli. ÇOK BÜYÜK değil ama veri az.
+- MEKAN_SIM prototipi (video.py, varsayılan None) GT A/B (dış ref kapalı):
+  None: GoT 5/6 kaçan 10 fazla 134 | HotD kaçan 4 fazla 38 | Spartacus fazla 98 | Boys aynı
+  0.85: GoT 6/6 kaçan 0 fazla 420 | HotD kaçan 0 fazla 278 | Spartacus fazla 153
+  0.80: GoT fazla 899, HotD 345, Spartacus 194; 0.76: GoT fazla 1064.
+  REDDEDİLDİ: çekim ortalaması SigLIP2 gömmesi "mekân"ı ayıramıyor (genelev/şölen/oda aynı paletli iç mekânlar
+  0.8+). Kulüp sorunu için mekân değil, arka plan kişi düzeyinde sinyal (kişi kırpığında NudeNet/VLM) gerekir.
