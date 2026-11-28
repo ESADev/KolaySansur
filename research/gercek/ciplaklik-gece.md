@@ -292,3 +292,13 @@ Kaçan karelerine baktım:
 - Back to the Future 0/3 (27 sn): hepsi "sex 1" hafif — pencereden röntgen (kadın uzakta, kombinezonla; iç çamaşırı
   sınıfı → kullanıcı kararı), uyluk tutma 2 sn, sütyene dokunma 7 sn (taciz). Görsel dedektör sınıfı yok; VLM opus/
   yatak düşük olmalı. Düşük öncelik; seviye-1 ayrımı ileride ölçümde ayrı raporlanabilir.
+
+## Beverly Hills Cop striptiz kulübü (2026-11-28 09:30) — 0/2, kaçan 253/273 (hizalama zayıf 0.025, toplam dışı)
+- "Nudity 3" 257 sn kulüp sahnesi. Klipte 7 sn sinyal > 0.5 (karanlık kulüp ışığı), 2 kısa atlama. VLM ic yalnız
+  3/56 çekimde ≥ 0.5 (dansçılar arka planda, çekimlerin çoğu polislerin konuşması). VLM_IC açılsa da çözmez.
+- Eksik kavram: MEKÂN düzeyi bağlam. Tohumlar (çıplak dansçı) mekânın birkaç çekiminde; aynı mekândaki diğer
+  çekimler (SigLIP sahne benzerliği) arka planda aynı içeriği taşıyor. DEVAM köprüsü yalnız iki atlama arasını
+  bağlıyor, sahnenin geri kalanına yayılmıyor (bilerek: GoT'ta temiz sahneye taşıyordu).
+- Aday yöntem: "mekân yayılımı" — tohum çekimlerinin mekân kümesi (SigLIP benzerliği ≥ eşik, zaman penceresi) içinde
+  arka plan kişi/ten sinyali olan çekimler. Korpusta striptiz/dans etiketli pozitif çok az (yalnız About Time) → GT'de
+  ölçülemiyor; kulüp sahneli film (Boys 29:44 kulüp, GoT Dothraki dans) ile denenmeli. ÇOK BÜYÜK değil ama veri az.

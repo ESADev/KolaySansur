@@ -150,3 +150,5 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   3 sa sınırı her turda. ks-indir yeniden başlatıldı.
 - (05:58) gercek_tara.py kendi ORT oturumlarını açıyordu, KS_GPU_ARENA_MB tavanı yoktu: Argo tarasında 6.3 GB,
   masaüstüne 970 MB. Tavan eklendi; 40 sn klip testinde tepe 6.8 → 3.9 GB (masaüstü dahil).
+- (09:30) Sıradaki yöntem adayı: mekân yayılımı (striptiz kulübü gibi arka planda süren içerik) — ciplaklik-gece.md.
+  Gün 2 (29 Kasım) karartma klip setine geçmeden önce yalnız tasarım notu; uygulama veriye bağlı.
