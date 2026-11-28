@@ -141,3 +141,5 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
   fikir), XMem++ GPL. Depth-Anything-V2-Small (Apache) derinlik sırası yedek.
 - Uygulanan (23:30): FACE_PARSE_HOLD — SCRFD kutusu yerindeyken BiSeNet maskesi < 0.5 × son sağlam ise son sağlam
   maske kutu kaymasıyla taşınır (Allied 22 sn profil: maske 37k → 0.5k px kareden kareye).
+- SIRT_KAFALI 0.01 (prep.py, 23:30): kafalı-yüzsüz izde sırt skoru kadın → kadın. Atlama GT dört kümede birebir aynı
+  (GoT 5/6 10/134, Boys 2/4 61/40, HotD 4/4 4/38, Spartacus 3/3 0/98). Karartma #3 (About Time) sarışın işaretlendi.

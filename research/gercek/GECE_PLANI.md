@@ -166,3 +166,11 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   CUDA "busy or unavailable" GPU boşken bile; kitty SIGSEGV'leri muhtemelen aynı kök (GL kanal ayrılamıyor).
 - Çözüm: yeniden başlatma (kullanıcı yapıyor). Sonra: ks-gpu linger ile kendisi açılır; CUDA sınaması (_cuda_hazir) var.
 - Sıradaki: karartma seti render (gercek_karartma_set.py render) — ks-gpu durdurulup.
+
+## 2026-11-28/29 gece — karartma seti iterasyon günlüğü
+- 23:10 render başladı (30 kesit, ~2 dk/klip). Kusur aracı tools/gercek_karartma_kusur.py.
+- Düzeltme 1 (23:22): FACE_PARSE_HOLD — Allied #2 profil yüz titremesi (BiSeNet maskesi 37k ↔ 0.5k px).
+- Düzeltme 2 (23:30): SIRT_KAFALI — About Time #3 arkası dönük sarışın karartılmıyordu (kafalı, yüzsüz, sırt 0.019).
+  Atlama GT değişmedi. #1-#7 eski kodla render edildi → set bitince yeniden render + önce/sonra kusur ölçümü.
+- Izgara gözlemleri #4-#8: temiz; Princess Bride kalabalığı arkası dönük kadınlar kararıyor (birleşik siyah bant),
+  sağ kenarda birkaç kişi açık. #1 United Kingdom: yakın çekimde kadın maskesi erkeğin başına taşıyor (fazla).
