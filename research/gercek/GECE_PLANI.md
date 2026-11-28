@@ -190,3 +190,5 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - #30 Annihilation: Lena (kısa saç, üniforma) yüz oyları bölünmüş (+0.85 ×5, −0.77 ×8) → fg None, "kesin" erkek yüz
   örnekleri etiketini koruyordu → açık. FACE_SPLIT_BODY (prep.py): fg None + beden ≥ 0.02 → kadın. GoT/Boys 240 iz;
   16 kırpım: 13 kadın (Starlight, Sansa...), 1 karışık, 2 belirsiz. Atlama GT açık/kapalı birebir aynı. #30 yeniden render.
+- 01:40 tüm set render'lı, sızıntı yok. FACE_SPLIT_BODY yalnız #13 (+1 iz) ve #30'u (+2 iz) etkiliyor; ikisi yeniden render
+  → #30 Lena kararıyor. Kalan: #30 önde yürüyen uzak kadın (beden −0.016) açık. Sayfa dışı: #12 Alien, #16 After Hours, #29 BTTF.
