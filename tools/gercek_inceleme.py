@@ -3,7 +3,7 @@
   python tools/gercek_inceleme.py            # http://127.0.0.1:8765  (yalnız bu makine)
 
 Sayfaya yalnız set.json'da render'ı olan, sızıntı taraması temiz ("sizinti": false) ve Claude'un ızgarasını görüp
-"denetim": "temiz" işaretlediği klipler girer. Yorumlar out/gercek/karartma/yorumlar.json'a anında yazılır.
+denetim.json'da "denetim": "temiz" işaretlediği klipler girer. Yorumlar out/gercek/karartma/yorumlar.json'a anında yazılır.
 Kararlar (KARARLAR) yazılı senaryodur, görüntü göstermez (memory kullaniciya-haram-gosterme).
 """
 from __future__ import annotations
@@ -63,7 +63,8 @@ function kaydet(d){fetch('/kaydet',{method:'POST',body:JSON.stringify(Y)}).then(
 function sayac(){const n=document.querySelectorAll('.kart.klip').length,b=Object.values(Y.klip).filter(x=>x.etiket&&x.etiket.length).length;
  document.getElementById('sayac').textContent=`${b} / ${n} klip işaretlendi · ${Object.keys(Y.karar).length} / ${KR.length} karar`}
 function kart(k){const y=Y.klip[k.no]||(Y.klip[k.no]={etiket:[],not:''});const d=document.createElement('div');d.className='kart klip';
- d.innerHTML=`<div class="bas"><b>#${k.no}</b><span>${k.hucre.join(' · ')} · ${Math.round(k.sn)} sn</span></div>
+ d.innerHTML=`<div class="bas"><b>#${k.no} · ${k.film}</b><span>${k.hucre.join(' · ')} · ${Math.round(k.sn)} sn</span></div>
+ ${k.not?`<div class="durum" style="height:auto">Benim notum: ${k.not}</div>`:''}
  <video controls preload="metadata" src="/klip/${String(k.no).padStart(2,'0')}.mp4"></video>
  <div class="etiket"></div><textarea placeholder="not (isteğe bağlı)"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.etiket'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
@@ -106,8 +107,16 @@ class H(SimpleHTTPRequestHandler):
             self.wfile.write(b)
         elif self.path == "/set":
             s = json.loads((OUT / "set.json").read_text()) if (OUT / "set.json").exists() else []
+            # Claude denetimi ayrı dosyada (render set.json'u bellekten yeniden yazdığı için orada kayboluyordu)
+            dp = OUT / "denetim.json"
+            den = json.loads(dp.read_text()) if dp.exists() else {}
+            for a in s:
+                if str(a["no"]) in den:
+                    a["denetim"] = den[str(a["no"])]["denetim"]
+                    a["claude_not"] = den[str(a["no"])].get("not", "")
             # Güvenlik: yalnız render'ı olan, sızıntısız ve Claude denetiminden "temiz" geçen klipler
-            self._json([{"no": a["no"], "hucre": a["hucre"], "sn": a["sn"]} for a in s
+            self._json([{"no": a["no"], "hucre": a["hucre"], "sn": a["sn"], "film": a["film"].removeprefix("film_").replace("_", " "),
+                         "not": a.get("claude_not", "")} for a in s
                         if a.get("render") and a.get("sizinti") is False and a.get("denetim") == "temiz"])
         elif self.path == "/yorum":
             self._json(json.loads(YORUM.read_text()) if YORUM.exists() else {})

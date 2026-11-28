@@ -174,3 +174,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   Atlama GT değişmedi. #1-#7 eski kodla render edildi → set bitince yeniden render + önce/sonra kusur ölçümü.
 - Izgara gözlemleri #4-#8: temiz; Princess Bride kalabalığı arkası dönük kadınlar kararıyor (birleşik siyah bant),
   sağ kenarda birkaç kişi açık. #1 United Kingdom: yakın çekimde kadın maskesi erkeğin başına taşıyor (fazla).
+- #12 Alien: Ripley karartılmıyor. Yüz cinsiyeti zayıf erkek (1girl−1boy ort. −0.34, 58 yüz), beden 0.015
+  (< BODY_OVER_FACE 0.02). GoT/Boys'ta aynı bantta (ort −0.3..−0.4, beden 0.01-0.02) 88+25 iz var, çoğu uzun saçlı
+  erkek → genel gevşetme yok. Bilinen sınıf: karanlıkta kısa saçlı/androjen kadın. #12 sayfadan çıkarıldı (eksik).
+- #9 Argo: render GPU arena OOM (1200 MB, Resize 398 MB) → set sonunda 2000 MB ile yeniden.
+- #10 BTTF, #11 Endgame, #8 Princess Bride: temiz (Endgame ilk karede yatakta çocuk şüphesi, karanlık).
