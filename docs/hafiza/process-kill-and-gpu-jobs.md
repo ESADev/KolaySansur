@@ -41,3 +41,7 @@ because system is running low on memory") gelirse bu bir hata bildirimidir: heme
 KÖK NEDEN (aynı akşam bulundu): llama-server'ın istem önbelleği `--cache-ram` varsayılanı 8192 MiB; her yeni
 görüntü istemi önbelleğe eklendi, VLM sunucusu 3 GB → 7.1 GB şişti. gercek/vlm.py artık `--cache-ram 0` verir
 (sabit ~3 GB). Yeni bir yerel model sunucusu açınca RSS'ini birkaç dakika sonra tekrar ölç: model boyutu ≠ süreç belleği.
+
+**Kitty çökmesi (2026-11-28 20:13):** ks-gpu çalışırken (GPU %96, 1.8 GB boş VRAM) kitty açılır açılmaz SIGSEGV
+(coredumpctl). Boş VRAM eşiği yetmiyor; GPU yükü de çökertiyor. Kullanıcı masaüstündeyse ks-gpu DURUR, kullanıcı
+"gidiyorum" demeden tekrar başlatılmaz.
