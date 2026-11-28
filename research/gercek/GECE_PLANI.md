@@ -148,3 +148,5 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (05:00) İndirici 00:50'den beri An Ideal Husband'da takılıydı (90 sn'de 16 KB): bekçi st_size (seyrek ön ayırma)
   ve her baytı "büyüme" sayıyordu, 3 sa sınırı da yalnız durgun dalında. Düzeltme: gerçek blok + 15 dk'da ≥20 MB,
   3 sa sınırı her turda. ks-indir yeniden başlatıldı.
+- (05:58) gercek_tara.py kendi ORT oturumlarını açıyordu, KS_GPU_ARENA_MB tavanı yoktu: Argo tarasında 6.3 GB,
+  masaüstüne 970 MB. Tavan eklendi; 40 sn klip testinde tepe 6.8 → 3.9 GB (masaüstü dahil).

@@ -7,7 +7,7 @@
   python tools/gercek_tara.py out/gercek/got_s01e01            # analysis.json'daki kaynak
   python tools/gercek_tara.py out/gercek/theboys --src VIDEO   # analizsiz
 """
-import argparse, json, sys, time
+import argparse, json, os, sys, time
 from pathlib import Path
 
 import cv2
@@ -26,7 +26,11 @@ CLIP_STD = np.array([0.26862954, 0.26130258, 0.27577711], np.float32)
 
 def sess(path):
     import onnxruntime as ort
-    provs = [("CUDAExecutionProvider", {"cudnn_conv_algo_search": "HEURISTIC"}), "CPUExecutionProvider"]
+    cuda = {"cudnn_conv_algo_search": "HEURISTIC", "arena_extend_strategy": "kSameAsRequested"}
+    # ks-gpu'nun KS_GPU_ARENA_MB tavanı burada da (2026-11-28: tara 6.3 GB aldı, masaüstüne 970 MB kaldı)
+    if os.environ.get("KS_GPU_ARENA_MB"):
+        cuda["gpu_mem_limit"] = str(int(float(os.environ["KS_GPU_ARENA_MB"]) * 1024 * 1024))
+    provs = [("CUDAExecutionProvider", cuda), "CPUExecutionProvider"]
     return ort.InferenceSession(str(path), providers=provs)
 
 
