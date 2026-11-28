@@ -124,3 +124,10 @@ Gerçek öpüşme çekimi (5:34) 0.59; temiz en yüksekler 0.50 (15:20 anne-kız
   0.7 105 kaçan 1209 uzak 1685. Kazanan: Blade Runner 2049 −121, About Time −95, Clockwork −68 (+129 fazla),
   Flash Gordon −60. Takas ~1:1 ve temiz GT'de yalnız fazla → KAPALI. Ses sürekliliği tek başına mekân sınırı
   değil (müzik sahneler arasında taşıyor). Belki görsel+ses birlikte (ikisi de ≥ eşik) — sonraki deneme adayı.
+- YAY_BIRLIKTE (0.8 görsel, 0.7 ses): GoT kaçan 10 → 4 ama fazla 134 → 301; Boys aynı; korpus kaçan 1667 → 1158,
+  uzak fazla 986 → 1684. REDDEDİLDİ. Sonuç: çekim düzeyi gömmelerle (görsel, ses, ikisi) yayılım ailesi kapandı —
+  fazla maliyeti hep kazanca eşit ya da büyük. Sıradaki aday kişi kırpığı (arka plan kişisi) ya da çok kareli VLM.
+- Kişi kırpığı + CLAHE + NudeNet (2026-11-28 15:55, CPU; 3 kare/çekim; güçlü + zayıf ≥0.2 kişi kutuları):
+  BHC kulüp 50 çekim: ≥0.5 tam 2 → kırpık 4; ≥0.3 2 → 7. BHC kulüp dışı 0/16. GoT temiz 150 çekim: ≥0.5 0 → 1,
+  ≥0.3 0 → 9. Kazanç küçük (kulüp hâlâ %8-14), maliyet kişi başına NudeNet. REDDEDİLDİ (şimdilik).
+  Kulüp sınıfı için kalan aday: çok kareli VLM (GPU) — "arka planda çıplak/yarı çıplak dansçı var mı".

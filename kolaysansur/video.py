@@ -87,8 +87,8 @@ VLM_YATAK: float | None = 0.3
 # kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
 # MEKAN_TOL uyumsuz çekim atlayarak, her yöne MEKAN_MAX sn. None: kapalı. A/B: research/gercek/ciplaklik-gece.md
 MEKAN_SIM: float | None = None
-SES_SIM: float | None = None
-YAY_BIRLIKTE: tuple | None = None   # (görsel eşik, ses eşik): ikisi birden geçmeli     # aynı yayılım CLAP ses gömmesiyle (WORK/ses.npz, tools/gercek_ses.py); A/B bekliyor
+SES_SIM: float | None = None     # aynı yayılım CLAP ses gömmesiyle (WORK/ses.npz); A/B 2026-11-28: kapalı
+YAY_BIRLIKTE: tuple | None = None   # (görsel eşik, ses eşik): ikisi birden geçmeli
 MEKAN_TOL, MEKAN_MAX, MEKAN_MIN_TOHUM = 2, 300.0, 2
 DEVAM_KOPRU = True   # yalnız iki atlama arasını köprüle (serbest uzatma GoT'ta temiz sahneye taşıyordu)
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
