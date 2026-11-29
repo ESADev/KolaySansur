@@ -17,6 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out/gercek/karartma"
 YORUM = OUT / "yorumlar.json"
 ETIKETLER = ["tamam", "kaçak / kayma", "titreme", "fazla karartma", "eksik karartma", "yüz/saç kusuru"]
+GECE = ("Notlarındaki maddelerin çoğu düzeltildi; klipler yeniden işlendi. Yeniden bakman gerekenler: "
+        "<b>#2, #3, #6, #7, #10, #11, #13, #16, #19, #21, #23, #25, #30</b> (her kartta \"YENİ\" notu var). "
+        "Açık kalanlar: #10 garsonun Marty arkasındaki ~0.5 sn'si, #17 oyuncak, #19 karanlık profil yüz, #20 maskeler, "
+        "#23 yan aynadaki küçük yansıma. #15 için bir sorum var. Yeni karar soruları: saç tutamı, kalça yakın planı. "
+        "Atlama tarafı: öpüşme/yakınlaşma ile çıplaklık arası köprü açıldı (kaçan −%12); #10'daki pencere sahnesi "
+        "artık listeden atlanıyor.")
 KARARLAR = [
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
      "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn). Görsel: sahnenin başı, bugünkü hâl (Catelyn karartılmış).", "gorsel": ["yatak_sarili.jpg"], "secenek": ["atlansın", "atlanmasın"]},
@@ -65,6 +71,7 @@ textarea{width:100%;box-sizing:border-box;margin-top:8px;min-height:44px;backgro
 <h1>Karartma inceleme</h1>
 <div class="ust">Her klip için uyan etiketleri seç, gerekirse not yaz (ör. "0:23'te sağdaki kadının kolu açıldı").
 Her değişiklik anında kaydedilir. Klipler otomatik çıplaklık taramasından ve benim kare denetimimden geçti.</div>
+<div class="kart" style="margin-top:12px"><b>Bu gece (30 Kas)</b><div class="ust" style="margin-top:6px">__GECE__</div></div>
 <h2>Bekleyen kararlar</h2><div id="kararlar"></div>
 <h2>Klipler</h2><div id="klipler"></div>
 </main><script>
@@ -110,7 +117,8 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             b = (SAYFA.replace("__ETIKETLER__", json.dumps(ETIKETLER, ensure_ascii=False))
-                 .replace("__KARARLAR__", json.dumps(KARARLAR, ensure_ascii=False))).encode()
+                 .replace("__KARARLAR__", json.dumps(KARARLAR, ensure_ascii=False))
+                 .replace("__GECE__", GECE)).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(b)))
