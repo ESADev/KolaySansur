@@ -302,3 +302,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   gama 0.5 0.587; ≥ 0.3 isabet %4. Ön işleme kazandırmıyor (Children of Men doğum sahnesi 162 sn kaçan bu sınıfta).
   Kaçan sınıf dökümü: nudity 2 925 sn (BR2049 352 sn'lik kaba liste aralığı dahil), sex 2 520, sex 3 476, nudity 3 243.
 - (02:14) Render #7 #10 #13 #16 doğrulandı (#10 liste atlaması 20 sn, #16 kalça odağı çekim düzeyine taşındı: JoyTag yürürken düşüyordu). Kısa iz VLM About Time: 17 dönüşün hepsi kadın ya da kadın afişi.
+- (02:32) Kafalı VLM payı %60→%50: #30 sırt çantalı kadın 25 (0.93/0.89/0.78/0.38) kaçıyordu; GoT +2 (756 pelerinli belirsiz, 6058 kalabalık). #3 About Time kısa iz 496 artık kararıyor; kadrajdan çıkınca Cutie yayması sütun kenarında 24 kare şerit tutuyordu → stabilize.UC_MIN (tespit aralığı dışında küçülen yayma atılır), A/B sürüyor.
