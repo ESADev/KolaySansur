@@ -213,3 +213,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - Boys vlm_iz tam: çift 65 adaydan 1 geçer (1901 kırmızı bereli kadın, önceden açık). Kadın sorusu 9 adaydan 5 geçer:
   1457/1533/1993/5876 kalabalıkta kadın (önceden açık → kaçan kapandı), 1138 Hughie (kırpımda Robin; öpüşme sahnesi, zaten atlanıyor).
 - GoT çift: 903 Bran (+Jon eli; çocuk muafiyeti), 1828 Catelyn+üstat birleşik iz (Catelyn önceden açık → kapanıyor).
+- GoT vlm_iz tam (çift 155, kadın 63 aday). Kadın sorusu 16 geçer: ~7 gerçek kadın (Dothraki düğünü, mavi başörtülü,
+  kapüşonlu genç kadın) önceden açık → kapanıyor; 3 Bran (çocuk muafiyeti sürüyor); ~6 erkek (kırpımda yanındaki kadın,
+  %15 pay komşuyu alıyor) → fazla. Takas kabul (kaçan > fazla). Atlama GT birebir aynı (GoT 6/6 2/234, Boys 3/4 23/47).
+  İyileştirme adayı: kadın kırpımında payı 0.15→0.05 (komşu girmesin) — yeniden ölç.
