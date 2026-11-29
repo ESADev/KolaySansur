@@ -37,6 +37,7 @@ MALE_TAG, MALE_GAP = 0.6, 0.2
 # hepsi kadın (Sansa, Catelyn, Arya, hizmetçiler). Mentalist'te bu durumda 1 iz.
 BODY_OVER_FACE = 0.02
 KADIN_VLM = 0.75
+ERKEK_VLM = 0.25   # ters yön: yüzsüz zayıf kadın izi, kırpımların ≥ %75'i ≤ ERKEK_VLM → erkek (vlm_iz "erkek")
 IKI_ESIK, IKI_MIN = 0.5, 2   # vlm_iz.json: ≥ IKI_MIN kırpım ≥ IKI_ESIK → çift izi, kadın gibi karartılır (çift dönerken
                              # kırpım bazen tek kişi: After Hours 5 kırpımın 4ü 0.77-0.93, 3 kırpımda ortanca 0.22)
 FACE_SPLIT_BODY = True   # yüz oyları bölünmüş izde beden ≥ BODY_OVER_FACE → kadın (aşağıda)
@@ -371,6 +372,9 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             bodyg = rs[tid]
         elif fg is None and tid in rs_male:
             bodyg = "male"
+        ez = vlm_iz.get("erkek", {}).get(tid)
+        if fg is None and bodyg != "male" and ez and len(ez) >= 3 and sum(p_ <= ERKEK_VLM for p_ in ez) >= 0.75 * len(ez):
+            bodyg = "male"      # kırpımda "kadın mı" ≤ 0.25: A United Kingdom adam 472, GoT 7051/7647 (2026-11-29)
         cs = [x["tags"]["cocuk_skor"] for x in tr["samples"] if "cocuk_skor" in x["tags"] and "yas" in x["tags"]]
         child = id_child[tid] if tid in id_child else (len(cs) >= COCUK_MIN_N and float(np.median(cs)) >= COCUK_ESIK)
         for s in tr["samples"]:

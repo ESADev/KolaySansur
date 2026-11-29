@@ -159,6 +159,7 @@ def iz_adaylari(analysis: dict) -> list[str]:
     return out
 
 
+ERKEK_EN_COK = 80   # ters yön adayı üst sınırı (GoT'ta 552 aday; CPU VLM ~3 sn/kırpım)
 KADIN_SORU = "Is the person in the center of this image a woman or a girl? Answer Yes or No."
 
 
@@ -217,30 +218,62 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti"):
+    if out.get("_bitti") == 2:          # 1: iki+kadin (eski), 2: + erkek (ters yön)
         return out_p
     a = json.loads((work / "analysis.json").read_text())
     cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
     _split_identity_switch(a, cc)
     isler = ([("iki", t, IKI_SORU, IZ_KIRPIM, 0.0) for t in iz_adaylari(a) if t not in out["iki"]]
              + [("kadin", t, KADIN_SORU, 5, 0.15) for t in kadin_adaylari(a) if t not in out["kadin"]])
-    if isler:
-        with open(work / "vlm.log", "a") as log:
-            pr, url = _sunucu(gpu, log)
-            try:
-                cap = cv2.VideoCapture(a["source"])
-                for k, t, soru, n, pay in isler:
-                    out[k][t] = [round(p_yes(url, j, soru), 3) for j in _iz_kirp(work, a, t, cap, n, pay)]
-                    out_p.write_text(json.dumps(out))
-            finally:
-                pr.terminate()
-                try:
-                    pr.wait(20)
-                except subprocess.TimeoutExpired:
-                    pr.kill()
-    out["_bitti"] = True
+    _iz_sor(work, a, out, out_p, isler, gpu)
+    out.setdefault("erkek", {})          # 2. aşama: decide iki/kadin puanlarını görerek ters yön adaylarını seçer
+    out_p.write_text(json.dumps(out))
+    _iz_sor(work, a, out, out_p, [("erkek", t, KADIN_SORU, 5, 0.15) for t in erkek_adaylari(work)
+                                  if t not in out["erkek"]], gpu)
+    out["_bitti"] = 2
     out_p.write_text(json.dumps(out))
     return out_p
+
+
+def _iz_sor(work: Path, a: dict, out: dict, out_p: Path, isler: list, gpu: bool) -> None:
+    import cv2
+    if not isler:
+        return
+    with open(work / "vlm.log", "a") as log:
+        pr, url = _sunucu(gpu, log)
+        try:
+            cap = cv2.VideoCapture(a["source"])
+            for k, t, soru, n, pay in isler:
+                out[k][t] = [round(p_yes(url, j, soru), 3) for j in _iz_kirp(work, a, t, cap, n, pay)]
+                out_p.write_text(json.dumps(out))
+        finally:
+            pr.terminate()
+            try:
+                pr.wait(20)
+            except subprocess.TimeoutExpired:
+                pr.kill()
+
+
+def erkek_adaylari(work: Path, en_cok: int = ERKEK_EN_COK) -> list[str]:
+    """Ters yön: decide'ın kadın diye kararttığı, yüzü hiç görülmemiş (yas yok), beden kanıtı zayıf (< BODY_OVER_FACE)
+    izler; en çok örnekli en_cok tanesi. A United Kingdom iz 472 (karısıyla yan yana adam, beden 0.007) burada.
+    Test 2026-11-29: 36 izde 3 "erkek" (üçü de erkek), 30 rastgele GoT izinde kadın açılmadı, Daenerys saçı 0.64-0.85."""
+    import contextlib
+    import io
+    import numpy as np
+    from ..video import decide
+    from .prep import BODY_OVER_FACE
+    an = json.loads((work / "analysis.json").read_text())
+    cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
+    with contextlib.redirect_stderr(io.StringIO()):
+        fl = decide(json.loads((work / "analysis.json").read_text()), "kadin", cc, work)["flagged_tracks"]
+    out = []
+    for t in fl:
+        ss = an["tracks"].get(t, {}).get("samples", [])
+        b = [x["tags"]["kadin_skor"] for x in ss if "kadin_skor" in x["tags"]]
+        if len(ss) >= 5 and not any("yas" in x["tags"] for x in ss) and (not b or float(np.median(b)) < BODY_OVER_FACE):
+            out.append(t)
+    return sorted(out, key=lambda t: -len(an["tracks"][t]["samples"]))[:en_cok]
 
 
 if __name__ == "__main__":

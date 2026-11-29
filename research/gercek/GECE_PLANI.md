@@ -217,3 +217,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   kapüşonlu genç kadın) önceden açık → kapanıyor; 3 Bran (çocuk muafiyeti sürüyor); ~6 erkek (kırpımda yanındaki kadın,
   %15 pay komşuyu alıyor) → fazla. Takas kabul (kaçan > fazla). Atlama GT birebir aynı (GoT 6/6 2/234, Boys 3/4 23/47).
   İyileştirme adayı: kadın kırpımında payı 0.15→0.05 (komşu girmesin) — yeniden ölç.
+- Ters yön testi (36 iz): "kadın mı" ≥%75 kırpım ≤0.25 → 3 iz (UK 472 adam, GoT 7051 sakallı adam, 7647 kalabalıkta adam),
+  üçü de erkek; 30 rastgele GoT izinde kadın açılmadı; Daenerys saç 0.64-0.85 kadın kaldı.
+  Uygulandı: vlm.erkek_adaylari (decide'ın karattığı yüzsüz, beden<0.02 izler, en çok 80) → vlm_iz "erkek";
+  prep ERKEK_VLM=0.25 → bodyg male. vlm_iz _bitti=2. Çalışıyor: vlm-erkek (29 set klibi + Boys + GoT), sonra
+  set yeniden render + GT ölç.
