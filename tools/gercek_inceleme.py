@@ -28,6 +28,10 @@ KARARLAR = [
     {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
      "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
      "Şu an ikisi de karartılıyor (aşağıdaki görsel: Lorraine, bugünkü hâl).", "gorsel": ["ergen_kiz.jpg"], "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},
+    {"id": "sac_tutam", "soru": "Yüze düşen saç tutamları (30 Kas gece değişikliği): baş dönünce saçın açılmaması için "
+     "bölütlemenin 'saç' dediği pikseller artık yüz açıklığından çıkarılıyor. Yan etkisi: yüzün üstüne düşen tutamlar "
+     "küçük siyah oyuklar olarak kalıyor (görsel: Airplane, yeni hâl). Bu oyuklar rahatsız ediyor mu?",
+     "gorsel": ["sac_tutam.jpg"], "secenek": ["kalsın (saç kapalı olsun)", "yüzün içinde kalan tutamlar açılsın"]},
     {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla görünüyor (listelerde 'male, underwear'). "
      "Kadın yok.", "secenek": ["atlansın", "atlanmasın"]},
 ]
