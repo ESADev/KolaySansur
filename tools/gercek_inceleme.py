@@ -124,9 +124,50 @@ class H(SimpleHTTPRequestHandler):
         elif self.path == "/yorum":
             self._json(json.loads(YORUM.read_text()) if YORUM.exists() else {})
         elif self.path.startswith("/klip/"):
-            super().do_GET()
+            self._klip()
         else:
             self.send_error(404)
+
+    def _klip(self):
+        """Range destekli video (telefon tarayıcıları 206 olmadan oynatmıyor, 2026-11-29)."""
+        ad = Path(self.path.split("?")[0]).name
+        p = OUT / "klip" / ad
+        if not ad.endswith(".mp4") or not p.is_file():
+            return self.send_error(404)
+        n = p.stat().st_size
+        a, b, kod = 0, n - 1, 200
+        r = self.headers.get("Range", "")
+        if r.startswith("bytes="):
+            x, _, y = r[6:].split(",")[0].partition("-")
+            if x:
+                a, b = int(x), (min(int(y), n - 1) if y else n - 1)
+            elif y:
+                a = max(n - int(y), 0)
+            kod = 206
+        if a > b or a >= n:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{n}")
+            self.end_headers()
+            return
+        self.send_response(kod)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(b - a + 1))
+        if kod == 206:
+            self.send_header("Content-Range", f"bytes {a}-{b}/{n}")
+        self.end_headers()
+        try:
+            with open(p, "rb") as f:
+                f.seek(a)
+                kalan = b - a + 1
+                while kalan > 0:
+                    blok = f.read(min(1 << 16, kalan))
+                    if not blok:
+                        break
+                    self.wfile.write(blok)
+                    kalan -= len(blok)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def do_POST(self):
         if self.path != "/kaydet":
@@ -145,5 +186,6 @@ class H(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    print(f"http://127.0.0.1:{port}")
-    ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+    host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"   # Tailscale adresi: telefondan inceleme (yalnız tailnet)
+    print(f"http://{host}:{port}")
+    ThreadingHTTPServer((host, port), H).serve_forever()
