@@ -30,12 +30,15 @@ COCUK_ESIK, COCUK_MIN_N = 0.016, 2
 # taşıyorsa çocuk kararı kümenin ortancasıyla verilir: Sansa −0.008, Arya 0.011, Bran 0.035.
 # Ergenlik eşiği kullanıcı kararı (Arya kapansın mı): KIMLIK_COCUK_ESIK.
 KIMLIK_ESIK, KIMLIK_MIN_N = 0.5, 20
-KIMLIK_COCUK_ESIK = 0.005
+KIMLIK_COCUK_ESIK = 0.02   # 2026-11-29: 0.005 → 0.02. Ergen (Lorraine 17: 0.0085, Arya ~11: 0.011) kapanır; küçük çocuk 0.035-0.05 muaf
 MALE_TAG, MALE_GAP = 0.6, 0.2
 # Yüz "erkek" ama beden belirgin kadın: GoT'ta yüz modeli loş ışıkta kadın yüzünü sık erkek sanıyor ve kırpıma komşunun
 # yüzü girebiliyor (25:09 Catelyn ↔ Ned). Yüzü erkek, beden ortancası ≥ 0.02 olan 129 iz: elle bakılan 36'nın neredeyse
 # hepsi kadın (Sansa, Catelyn, Arya, hizmetçiler). Mentalist'te bu durumda 1 iz.
 BODY_OVER_FACE = 0.02
+KADIN_VLM = 0.75
+IKI_ESIK, IKI_MIN = 0.5, 2   # vlm_iz.json: ≥ IKI_MIN kırpım ≥ IKI_ESIK → çift izi, kadın gibi karartılır (çift dönerken
+                             # kırpım bazen tek kişi: After Hours 5 kırpımın 4ü 0.77-0.93, 3 kırpımda ortanca 0.22)
 FACE_SPLIT_BODY = True   # yüz oyları bölünmüş izde beden ≥ BODY_OVER_FACE → kadın (aşağıda)
 FEW_FACES = 3
 FEW_FACES_BODY = 0.015   # beden bu değerin altındaysa az yüzlü 'erkek' kararı korunur (GoT 855 infaz: tek erkek yüz, beden 0.011)
@@ -292,6 +295,7 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
     if analysis.get("_prep_tesettur"):
         return
     analysis["_prep_tesettur"] = True
+    vlm_iz = analysis.get("_vlm_iz", {})
     headed = {str(c["track"]) for f in analysis["frames"] for c in f.get("chars", []) if c["heads"]}
     id_child = _identity_child(analysis, ccip)
     rs = _reverse_shot(analysis) if RS_MIN <= 1 else {}
@@ -335,6 +339,17 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             dd = [x["tags"].get("1girl", 0) - x["tags"].get("1boy", 0) for x in tr["samples"] if "yas" in x["tags"]]
             if min(dd) < FEW_FACES_DISAGREE:
                 fg = None
+        # Çift izi: takip sarılan/dans eden iki kişiyi tek iz yapmış (vlm.iz_puanla kırpım sorusu). İzin tamamı
+        # karartılır — erkek de kararır (fazla) ama kadın açık kalmaz. After Hours 2026-11-29.
+        iz_p = vlm_iz.get("iki", {}).get(tid)
+        if iz_p and sum(p_ >= IKI_ESIK for p_ in iz_p) >= IKI_MIN:
+            fg = "female"
+        # Belirsiz bant (yüz zayıf erkek, beden 0..0.02): kırpıma "kadın mı" sorusu, kırpımların ≥ %75'i ≥ KADIN_VLM.
+        # Alien Ripley 0.77/0.94/0.81 (yüz −0.34..−0.55, kısa saç); GoT 19 izde geçen 2 (ikisinde de kırpımda kadın),
+        # Bran 0.70, atlı korucu 0.72 geçmez. 2026-11-29.
+        kz = vlm_iz.get("kadin", {}).get(tid)
+        if fg == "male" and kz and len(kz) >= 3 and sum(p_ >= KADIN_VLM for p_ in kz) >= 0.75 * len(kz):
+            fg = "female"
         if fg is None and tid not in headed:
             med = lambda k: float(np.median([x["tags"][k] for x in tr["samples"] if k in x["tags"]] or [np.nan]))
             kisi, sirt = med("kisi_skor"), med("sirt_skor")

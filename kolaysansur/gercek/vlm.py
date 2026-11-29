@@ -136,10 +136,118 @@ def puanla(work: str | Path, gpu: bool = True) -> Path:
     return out_p
 
 
+# İz kırpımı: "iki kişi sarılıyor/dans ediyor mu" (2026-11-29, After Hours 16). Takip sarılan/dans eden çifti tek iz
+# yapınca iz erkek yüz çoğunluğuyla açık kalıyor, kadın açılıyordu. Tam karede model arka plandaki dansı görmüyor
+# (15 karede maks 0.12); izin kendi kırpımında çift 4/5 karede 0.77-0.93, tek başına erkek izleri 0.00-0.17.
+IKI_SORU = "Are two people dancing together or embracing in this image? Answer Yes or No."
+IZ_KIRPIM = 5
+
+
+def iz_adaylari(analysis: dict) -> list[str]:
+    """Çift adayı izler: yüz çoğunluğu kadın değil ama en az bir yüz örneği belirgin kadın (1girl−1boy ≥ 0.5) ve beden
+    ortancası ≥ 0. GoT 66, Boys 6 iz (8857/5871 izden); After Hours'ta yalnız dans eden çift."""
+    import numpy as np
+    from .prep import _face_gender
+    out = []
+    for t, tr in analysis["tracks"].items():
+        ss = tr["samples"]
+        if len(ss) < 5 or _face_gender(ss) == "female":
+            continue
+        fs = [x["tags"].get("1girl", 0) - x["tags"].get("1boy", 0) for x in ss if "yas" in x["tags"]]
+        if fs and max(fs) >= 0.5 and float(np.median([x["tags"].get("kadin_skor", -1) for x in ss])) >= 0:
+            out.append(t)
+    return out
+
+
+KADIN_SORU = "Is the person in the center of this image a woman or a girl? Answer Yes or No."
+
+
+def kadin_adaylari(analysis: dict) -> list[str]:
+    """Belirsiz bant: yüz zayıf erkek (−0.7 < ortalama, _face_gender male), beden 0..BODY_OVER_FACE. Alien Ripley
+    (yüz −0.34..−0.55, beden 0.009..0.02) burada; GoT'ta 39 iz, çoğu erkek. Karar prep.KADIN_VLM (3 kırpımın en küçüğü)."""
+    import numpy as np
+    from .prep import BODY_OVER_FACE, _face_gender
+    out = []
+    for t, tr in analysis["tracks"].items():
+        ss = tr["samples"]
+        fs = [x["tags"].get("1girl", 0) - x["tags"].get("1boy", 0) for x in ss if "yas" in x["tags"]]
+        b = [x["tags"]["kadin_skor"] for x in ss if "kadin_skor" in x["tags"]]
+        if (len(ss) >= 5 and fs and b and _face_gender(ss) == "male" and float(np.mean(fs)) > -0.7
+                and 0.0 <= float(np.median(b)) < BODY_OVER_FACE):
+            out.append(t)
+    return out
+
+
+def _iz_kirp(work: Path, analysis: dict, t: str, cap, n: int = IZ_KIRPIM, pay: float = 0.0) -> list[bytes]:
+    import cv2
+    import numpy as np
+    tr = analysis["tracks"][t]
+    fs = [f for f in range(tr["first"], tr["last"] + 1) if (work / "masks" / f"{f:06d}.png").exists()]
+    out = []
+    for f in fs[::max(1, len(fs) // n)][:n]:
+        k = [i for i, c in enumerate(analysis["frames"][f].get("chars", [])) if str(c["track"]) == t]
+        lab = cv2.imread(str(work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
+        if not k or lab is None:
+            continue
+        ys, xs = np.nonzero(lab == k[0] + 1)
+        if not len(xs):
+            continue
+        cap.set(cv2.CAP_PROP_POS_FRAMES, f)
+        ok, img = cap.read()
+        if not ok:
+            continue
+        sx, sy = img.shape[1] / lab.shape[1], img.shape[0] / lab.shape[0]
+        x1, x2, y1, y2 = xs.min() * sx, (xs.max() + 1) * sx, ys.min() * sy, (ys.max() + 1) * sy
+        px, py = (x2 - x1) * pay, (y2 - y1) * pay * 0.7
+        c = img[int(max(y1 - py, 0)):int(min(y2 + py, img.shape[0])), int(max(x1 - px, 0)):int(min(x2 + px, img.shape[1]))]
+        if c.size:
+            out.append(cv2.imencode(".jpg", c)[1].tobytes())
+    return out
+
+
+def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """İz kırpımlarını puanla → WORK/vlm_iz.json {"iki": {iz: [P]}, "kadin": {iz: [P]}}. İz numaraları decide ile aynı olsun
+    diye kimlik bölmesi (_split_identity_switch) önce uygulanır."""
+    import cv2
+    import numpy as np
+    from ..video import _split_identity_switch
+    work = Path(work)
+    out_p = work / "vlm_iz.json"
+    out = json.loads(out_p.read_text()) if out_p.exists() else {}
+    if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
+        out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
+    out.setdefault("kadin", {})
+    if out.get("_bitti"):
+        return out_p
+    a = json.loads((work / "analysis.json").read_text())
+    cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
+    _split_identity_switch(a, cc)
+    isler = ([("iki", t, IKI_SORU, IZ_KIRPIM, 0.0) for t in iz_adaylari(a) if t not in out["iki"]]
+             + [("kadin", t, KADIN_SORU, 5, 0.15) for t in kadin_adaylari(a) if t not in out["kadin"]])
+    if isler:
+        with open(work / "vlm.log", "a") as log:
+            pr, url = _sunucu(gpu, log)
+            try:
+                cap = cv2.VideoCapture(a["source"])
+                for k, t, soru, n, pay in isler:
+                    out[k][t] = [round(p_yes(url, j, soru), 3) for j in _iz_kirp(work, a, t, cap, n, pay)]
+                    out_p.write_text(json.dumps(out))
+            finally:
+                pr.terminate()
+                try:
+                    pr.wait(20)
+                except subprocess.TimeoutExpired:
+                    pr.kill()
+    out["_bitti"] = True
+    out_p.write_text(json.dumps(out))
+    return out_p
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--cpu", action="store_true")
+    ap.add_argument("--iz", action="store_true", help="yalnız iz kırpımı (çift) puanı")
     x = ap.parse_args()
-    print(puanla(x.work, gpu=not x.cpu), file=sys.stderr)
+    print((iz_puanla if x.iz else puanla)(x.work, gpu=not x.cpu), file=sys.stderr)

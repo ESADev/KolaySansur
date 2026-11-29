@@ -198,3 +198,12 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   * #16 dans çifti: "erkek izinde art arda ≥0.85 kadın yüzü adası → kadın" denendi: GoT/Boys 7 adayın hepsi erkek
     (Bran, Homelander, Hughie... yüz modeli yanılgısı). Bırakıldı. Asıl çözüm çok nesneli takip (Cutie birlikte) — gündüz işi.
 - DURUM 01:55: set bitti, sayfa ks-inceleme servisinde (127.0.0.1:8765), 27 klip + 5 karar. ks-gpu yeniden başlatıldı.
+- 07:00–08:10 (kullanıcı: "feedback gerekmiyor, çalış"):
+  * #29 BTTF: KIMLIK_COCUK_ESIK 0.005→0.02 (Lorraine 0.0085, Arya 0.011 kapanır; küçük çocuklar 0.035-0.05 muaf). Yalnız #29 değişti, atlama GT aynı.
+  * #16 After Hours: tam kare VLM arka plan dansını görmüyor (15 kare maks 0.12). İz kırpımına "iki kişi dans/sarılma" sorusu:
+    çift 4/5 kırpım 0.50-0.94, tek erkekler ~0. vlm.iz_puanla → WORK/vlm_iz.json (analiz akışında puanla'dan sonra);
+    prep: ≥2 kırpım ≥0.5 → izin tamamı karartılır. Adaylar: yüz çoğunluğu kadın değil + bir yüz ≥0.5 kadın + beden ≥0 (GoT 66, Boys 6).
+  * #12 Alien: belirsiz bant (yüz zayıf erkek >−0.7, beden 0..0.02) kırpıma "kadın mı" sorusu, ≥%75 kırpım ≥0.75 → kadın.
+    Ripley 0/52/67/81 + iz 7 geçiyor. GoT ilk 19 iz: geçen ikisinde kırpımda kadın var; Bran (çocuk muafiyeti zaten) ve korucu geçmiyor.
+    GT tam ölçüm (Boys+GoT vlm_iz) arka planda: vlm-iz-gt.
+  * Sayfa: 30 klipten 30'u temiz.

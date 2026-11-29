@@ -322,6 +322,10 @@ def vpn_bagli() -> bool:
     """Torrent yalnız Windscribe VPN bağlıyken (kullanıcı 2026-11-27: "torrent indirirken windscribe kullanmayı unutma")."""
     # windscribe-cli aynı anda iki kez çağrılınca ikisi de boş döner (paralel indiriciler): kilit + yeniden deneme
     import fcntl
+    # Uygulama (GUI) kapalıyken windscribe-cli onu açmaya çalışıyor; servisin ekranı olmadığından Qt çöküyor
+    # (2026-11-29: reboot sonrası 216 SIGABRT). Uygulamayı ks-vpn bekçisi açar; burada yalnız bakılır.
+    if subprocess.run(["pgrep", "-x", "Windscribe"], capture_output=True).returncode != 0:
+        return False
     KOR.mkdir(parents=True, exist_ok=True)
     with open(KOR / ".vpn_kilit", "w") as kf:
         fcntl.flock(kf, fcntl.LOCK_EX)

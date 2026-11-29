@@ -62,6 +62,7 @@ def main() -> None:
             from .gercek import vlm
             print("  VLM puanı (öpüşme / iç çamaşırı)…", file=sys.stderr)
             vlm.puanla(args.work, gpu=False)
+            vlm.iz_puanla(args.work, gpu=False)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video

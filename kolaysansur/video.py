@@ -686,6 +686,9 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         if gp is not None and gp.exists():
             z = np.load(gp)
             gomme = {str(t): e.astype(np.float32) for t, e in zip(z["tids"], z["emb"])}
+        vp_ = Path(work) / "vlm_iz.json" if work is not None else None
+        if vp_ is not None and vp_.exists():
+            analysis["_vlm_iz"] = json.loads(vp_.read_text())
         prep_tesettur(analysis, masks_, ccip, gomme)
         level = _replace(level, min_char_height=min(level.min_char_height, MIN_CHAR_H))
 
