@@ -269,3 +269,10 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   genişletildi (kaynak önce/sonra CONT_GAP içinde, ortak kare yok). GoT +11, Boys +5 devam; çoğu aynı kadının bulanık
   parçası, 1 yanlış (Boys 2754 A-Train afişi). 1236-1245 arası kadın Marty maskesine karışık (130'da 2 baş) — açık.
 - Kafalı-yüzsüz VLM: Annihilation 39 → 0.97 (düzeldi); Boys 17 aday → 3 kadına döner (790, 3457, 3497) — üçü de kadın.
+- (03:50) #7 31 sn ve #13 12/16 sn yeni render'da düzeldi (karelerle doğrulandı).
+  * #3 About Time 0-1 sn: kadrajdan çıkan kadın 496 yalnız 3 örnek (kafasız kural ≥5 ister). Eşik denemesi: GoT/Boys
+    146 adayın ~%30'u kadın (el, at, kürk) → reddedildi. VLM "kisa" aşaması (3-4 örnek, yüzsüz, kafasız; GoT 172, Boys 67).
+  * #30 Annihilation 34 sn: sırt çantalı kadın 25/27 arasında gidip geliyor; 25 kafalı-yüzsüz, sırt −0.007 → kafalı
+    VLM sırt alt sınırı −0.005→−0.01 (GoT +14, Boys +7 aday).
+  * #21 26 sn: uzak kadın 56 (594 dup zinciri) iz içi devamla işaretleniyor — yeniden render bekliyor.
+  * #23 25 sn: yan ayna panelindeki küçük ikinci yansıma dedektörde yok (karede tek kişi). Dedektör sınırı, açık.

@@ -57,6 +57,8 @@ BEL_YARI = 1.0
 # Açıklık: şerit ∩ iz maskesinde giysi modelinin BACAK dediği piksel payı (payda: modelin kişi dediği pikseller).
 TEN_ESIK = 0.08
 TEN_MIN_PX = 150      # maske çözünürlüğünde (960x540) bundan küçük şerit ölçülmez (uzak figür: oran gürültülü)
+ODAK_ESIK = 0.5      # kalça odağı (ass_focus) kayan ortanca eşiği; bkz. Serit.odak
+ODAK_ARA = 10        # kare: en yakın örnek bu kadar uzaktaysa odak kararı uygulanmaz
 ACIK_PAY = 1 / 3      # iz × çekim: ölçümlerin bu payı eşiği geçerse açık
 BAGLAM_MIN, BAGLAM_PAY = 2, 0.6   # ölçümsüz iz: çekimde ≥ BAGLAM_MIN ölçülmüş izin bu payı açıksa açık
 ARA_MAX = 3 * ADIM    # anahtar nokta ara değeri: örneğe bu kadar kareden uzaksa şerit çizilmez
@@ -465,6 +467,19 @@ class Serit:
         for t, ss in self.iz.items():
             self.acik[t] = [iz_acik[(t, x[3])] if (t, x[3]) in iz_acik else baglam.get(x[3], False) for x in ss]
         self.fr = {t: np.array([x[0] for x in ss]) for t, ss in self.iz.items()}
+        # Kalça odağı: giyinik de olsa arkadan kalça yakın planı (kullanıcı 2026-11-30, Batman #16 30 sn: "yürüyen adamın
+        # kalça çizgisi görünüyor, karartılmalı"). Poz bu yakın planda güvensiz (tüm noktalar 0) → şerit yerine izin o
+        # karedeki tüm maskesi. JoyTag ass_focus 3 örnek kayan ortancası ≥ ODAK_ESIK; GoT/Boys'ta işaretsiz izde
+        # tek örnekli tetikler (asker sırtı, kalabalık) ortancada düşüyor.
+        self.odak: dict[str, tuple] = {}
+        for t, tr in analysis["tracks"].items():
+            ss = sorted(tr["samples"], key=lambda x: x["frame"])
+            v = [x["tags"].get("ass_focus", 0) for x in ss]
+            if sum(x >= ODAK_ESIK for x in v) < 3:     # 2 örnekli tetik: GoT 6968 yüz, Boys 685 ayakta adam
+                continue
+            med = [float(np.median(v[max(0, k - 1):k + 2])) >= ODAK_ESIK for k in range(len(v))]
+            if any(med):
+                self.odak[t] = (np.array([x["frame"] for x in ss]), np.array(med))
 
     def _kp(self, t: str, i: int, kutu_i):
         fr, ss = self.fr[t], self.iz[t]
@@ -503,6 +518,17 @@ class Serit:
         out, labels = None, None
         for k, c in enumerate(chars):
             t = str(c["track"])
+            if t in self.odak:
+                fr_, md_ = self.odak[t]
+                j = int(np.argmin(np.abs(fr_ - src)))
+                if md_[j] and abs(int(fr_[j]) - src) <= ODAK_ARA:
+                    if labels is None:
+                        labels = self.masks(src)
+                        if labels is None:
+                            return None
+                    m = labels == k + 1
+                    out = m if out is None else out | m
+                    continue
             if t not in self.iz:
                 continue
             if labels is None:

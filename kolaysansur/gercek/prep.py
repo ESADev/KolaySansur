@@ -363,6 +363,9 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             else:
                 woman = kisi >= KISI_ESIK and (sirt >= SIRT_ESIK or (bool(bs) and float(np.median(bs)) >= HEADLESS_WOMAN))
             woman = woman and len(tr["samples"]) >= HEADLESS_MIN_SAMPLES
+            kk = vlm_iz.get("kisa", {}).get(tid)
+            if not woman and kk and len(kk) >= 3 and sum(p_ >= KADIN_VLM for p_ in kk) >= 0.75 * len(kk):
+                woman = True    # kısa yüzsüz iz, kırpımda "kadın mı" (About Time #3 0 sn, 2026-11-30)
             uzuv, uzk = med("uzuv_skor"), med("uzuv_kadin")
             el = med("el_skor")
             if (not woman and not np.isnan(uzk) and uzuv >= UZUV_MIN and uzk >= UZUV_KADIN

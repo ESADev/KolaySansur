@@ -179,6 +179,24 @@ def kadin_adaylari(analysis: dict) -> list[str]:
     return out
 
 
+def kisa_adaylari(analysis: dict) -> list[str]:
+    """Kafası/yüzü hiç görülmeyen 3-4 örneklik kısa iz (prep 5 örnek altını kadın saymaz). About Time #3 0-1 sn kadrajdan
+    çıkan kadın 496 (beden 0.015, 3 örnek). Eşikle GoT/Boys 146 adayın ~%30'u kadın (el, at, kürk, bulanık) → VLM."""
+    import numpy as np
+    from .prep import HEADLESS_MIN_SAMPLES, MIN_CHAR_H
+    headed = {str(c["track"]) for f in analysis["frames"] for c in f.get("chars", []) if c["heads"]}
+    md = lambda ss, k: float(np.median([x["tags"][k] for x in ss if k in x["tags"]] or [np.nan]))
+    out = []
+    for t, tr in analysis["tracks"].items():
+        ss = tr["samples"]
+        if not 3 <= len(ss) < HEADLESS_MIN_SAMPLES or t in headed or any("yas" in x["tags"] for x in ss):
+            continue
+        if (md(ss, "kisi_skor") >= 0 and md(ss, "kadin_skor") >= 0.005 and md(ss, "sirt_skor") >= -0.005
+                and max(x.get("h", 1) for x in ss) >= MIN_CHAR_H):
+            out.append(t)
+    return out
+
+
 def kafali_adaylari(analysis: dict) -> list[str]:
     """Kafası görülen, yüzü hiç görülmeyen, beden 0..KAFALI_YUZSUZ_ESIK bandında (prep bunu erkek sayar) iz. Annihilation
     #6 14 sn arkası dönük kadın (beden 0.0049, sırt −0.001) burada. GoT 60, Boys 17 aday (2026-11-30)."""
@@ -191,7 +209,7 @@ def kafali_adaylari(analysis: dict) -> list[str]:
         ss = tr["samples"]
         if len(ss) < 5 or t not in headed or any("yas" in x["tags"] for x in ss):
             continue
-        if 0 <= md(ss, "kadin_skor") < KAFALI_YUZSUZ_ESIK and md(ss, "sirt_skor") >= -0.005 and md(ss, "kisi_skor") >= 0:
+        if 0 <= md(ss, "kadin_skor") < KAFALI_YUZSUZ_ESIK and md(ss, "sirt_skor") >= -0.01 and md(ss, "kisi_skor") >= 0:   # -0.005→-0.01: Annihilation #30 34 sn sırt çantalı kadın 25 (−0.007)
             out.append(t)
     return out
 
@@ -235,21 +253,23 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti") == 3:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali
+    if out.get("_bitti") == 4:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa
         return out_p
     a = json.loads((work / "analysis.json").read_text())
     cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
     _split_identity_switch(a, cc)
     out.setdefault("kafali", {})
+    out.setdefault("kisa", {})
     isler = ([("iki", t, IKI_SORU, IZ_KIRPIM, 0.0) for t in iz_adaylari(a) if t not in out["iki"]]
              + [("kadin", t, KADIN_SORU, 5, 0.15) for t in kadin_adaylari(a) if t not in out["kadin"]]
-             + [("kafali", t, KADIN_SORU, 5, 0.15) for t in kafali_adaylari(a) if t not in out["kafali"]])
+             + [("kafali", t, KADIN_SORU, 5, 0.15) for t in kafali_adaylari(a) if t not in out["kafali"]]
+             + [("kisa", t, KADIN_SORU, 5, 0.15) for t in kisa_adaylari(a) if t not in out["kisa"]])
     _iz_sor(work, a, out, out_p, isler, gpu)
     out.setdefault("erkek", {})          # 2. aşama: decide iki/kadin puanlarını görerek ters yön adaylarını seçer
     out_p.write_text(json.dumps(out))
     _iz_sor(work, a, out, out_p, [("erkek", t, KADIN_SORU, 5, 0.15) for t in erkek_adaylari(work)
                                   if t not in out["erkek"]], gpu)
-    out["_bitti"] = 3
+    out["_bitti"] = 4
     out_p.write_text(json.dumps(out))
     return out_p
 
