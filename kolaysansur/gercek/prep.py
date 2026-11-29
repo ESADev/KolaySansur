@@ -24,6 +24,7 @@ FACE_MIN_N, FACE_MEAN_SURE = 1, 0.3
 # örneklerin ortancası ≥ COCUK_ESIK (≥ COCUK_MIN_N örnek) → 'child' (decide: tesettürden muaf). Arkadan saç/sırt
 # kırpımında yetişkin kadın da +0.012..+0.019 alıyor (Mentalist 2, 201, 470) → yüzsüz örnek sayılmaz.
 COCUK_ESIK, COCUK_MIN_N = 0.016, 2
+COCUK_BEDEN_ESIK, COCUK_BEDEN_MIN = 0.035, 5   # yüzsüz izde beden çocuk skoru
 # Kimlik düzeyinde çocuk (_identity_child): iz tek başına gürültülü (GoT Arya izleri 0.003..0.035, Sansa 0.001..0.015
 # → Arya sahne sahne açık/kapalı, Sansa bir sahnede muaf). ArcFace iz ortalamaları ortalama bağlantıyla kümelenir
 # (kosinüs uzaklığı < KIMLIK_ESIK); GoT'ta Arya, Bran, Sansa kümeleri temiz. Küme ≥ KIMLIK_MIN_N yüz örneği
@@ -319,6 +320,9 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             _m = lambda k: float(np.median([x["tags"][k] for x in tr["samples"] if k in x["tags"]] or [np.nan]))
             if _m("sirt_skor") >= SIRT_KAFALI and _m("kisi_skor") >= KISI_ESIK:
                 bodyg = "female"
+        kf = vlm_iz.get("kafali", {}).get(tid)
+        if bodyg == "male" and kf and len(kf) >= 3 and sum(p_ >= KADIN_VLM for p_ in kf) >= 0.75 * len(kf):
+            bodyg = "female"    # kırpımda "kadın mı": arkası dönük kadın saçı (Annihilation #6 14 sn, 2026-11-30)
         ball = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
         if fg == "male" and ball and float(np.median(ball)) >= BODY_OVER_FACE:
             fg = "female"
@@ -377,6 +381,12 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             bodyg = "male"      # kırpımda "kadın mı" ≤ 0.25: A United Kingdom adam 472, GoT 7051/7647 (2026-11-29)
         cs = [x["tags"]["cocuk_skor"] for x in tr["samples"] if "cocuk_skor" in x["tags"] and "yas" in x["tags"]]
         child = id_child[tid] if tid in id_child else (len(cs) >= COCUK_MIN_N and float(np.median(cs)) >= COCUK_ESIK)
+        if not child and not cs and tid not in id_child:
+            # Yüzsüz iz: beden çocuk skoru (yastıkta yüzü görünmeyen çocuk, Avengers #11 0.042; Bran 0.037-0.039).
+            # GoT 834 yüzsüz kararan izde ≥ 0.035 yalnız 2 (ikisi Bran), ergen kız 0.033 altında kalıyor (2026-11-30)
+            cb = [x["tags"]["cocuk_skor"] for x in tr["samples"] if "cocuk_skor" in x["tags"]]
+            child = len(cb) >= COCUK_BEDEN_MIN and float(np.median(cb)) >= COCUK_BEDEN_ESIK
+        analysis.setdefault("_fg", {})[tid] = fg      # decide: yüzle kesin kadın iz kalabalık kırpım filtresinden muaf
         for s in tr["samples"]:
             t = s["tags"] = dict(s["tags"])
             t.pop("no_humans", None)

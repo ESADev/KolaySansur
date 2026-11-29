@@ -19,12 +19,12 @@ YORUM = OUT / "yorumlar.json"
 ETIKETLER = ["tamam", "kaçak / kayma", "titreme", "fazla karartma", "eksik karartma", "yüz/saç kusuru"]
 KARARLAR = [
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
-     "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn).", "secenek": ["atlansın", "atlanmasın"]},
+     "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn). Görsel: sahnenin başı, bugünkü hâl (Catelyn karartılmış).", "gorsel": ["yatak_sarili.jpg"], "secenek": ["atlansın", "atlanmasın"]},
     {"id": "ic_camasiri", "soru": "Kadın iç çamaşırıyla ya da mayoyla görünüyor (karartma uygulanmış hâlde: "
-     "siyah siluet). Çıplaklık yok. Örn. Alien finali, plajda bikini.", "secenek": ["atlansın", "karartma yeter"]},
+     "siyah siluet). Çıplaklık yok. Örn. Alien finali, plajda bikini. Görsel: Alien finali, bugünkü hâl (Ripley iç çamaşırıyla; karartılmış).", "gorsel": ["ic_camasiri.jpg"], "secenek": ["atlansın", "karartma yeter"]},
     {"id": "kulup_arka", "soru": "Striptiz kulübünde konuşan iki polis; arka planda yarı çıplak dansçılar görünüyor "
-     "(Beverly Hills Cop). Dansçılar ön plandayken sistem atlıyor, yalnız arka plandayken atlamıyor.",
-     "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
+     "(Beverly Hills Cop). Dansçılar ön plandayken sistem atlıyor, yalnız arka plandayken atlamıyor. Görsel: kulüpteki konuşma (dansçılı kareleri göstermedim).",
+     "gorsel": ["kulup_arka.jpg"], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
     {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
      "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
      "Şu an ikisi de karartılıyor (aşağıdaki görsel: Lorraine, bugünkü hâl).", "gorsel": ["ergen_kiz.jpg"], "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},

@@ -250,3 +250,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
      #11 yataktaki çocuk, #20 maskeler, #17 oyuncak lekesi.
   5. Yeni istek: #16 yürüyen adamın poposu (kamera odaklı) karartılsın — erkek avret bandı.
   6. #15 Black Bag: iç çamaşırlıysa atlanabilir (kullanıcı emin değil) → kontrol et.
+- (01:00) #11 yataktaki çocuk: yüzsüz izde beden cocuk_skor ≥ 0.035 (≥5 örnek) → çocuk (COCUK_BEDEN_*). GoT 834 yüzsüz
+  kararan izde ≥0.035 yalnız 2 (Bran), ergen kız 2978 0.033 altında kalıyor. #20 maskeler: yüzsüz, kişi ~0, varsayılan
+  kadın; VLM "gerçek insan mı" sorusu deneniyor (vlm-insan). Yüz kabuğu (FACE_HULL) yazıldı, render denemesi sırada.
+- YÖNTEM (01:10–01:40): #20 maske/peruk başları için VLM "gerçek yaşayan insan mı (maske/manken/heykel/resim değil)"
+  → REDDEDİLDİ: Argo maskeleri 0.02-0.5, GoT gerçek yüzsüz kadınlar da 0.01-0.9 (çoğu <0.1). Film karesini "resim" sayıyor.
+  Sırada: maskeler hareketsiz → iz boyunca maske kutusunun kayması ~0 ve yüz hiç yok → kişi değil (sınama gerek).

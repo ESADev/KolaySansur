@@ -1154,7 +1154,9 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
             feet = lambda f=smp["frame"], t=int(tid), h_=smp.get("h", 1.0), st=smp["tags"].get("sitting", 0): _feet_in_frame(analysis, masks_, f, t, h_, st)
             r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head, feet)
             nheads = sum(len(c["heads"]) for c in analysis["frames"][smp["frame"]].get("chars", []) if c["track"] == int(tid))
-            if mixed_crop(smp["tags"], nheads):
+            if mixed_crop(smp["tags"], nheads) and analysis.get("_fg", {}).get(tid) != "female":
+                # Gerçek mod: cinsiyet izin kendi yüzünden (prep _fg); kalabalıkta kırpıma başka baş girse de
+                # 'kadin' düşmez (Amadeus #13 16 sn: 46 yüzün hepsi kadın, 44 kırpım karışık → açık kalıyordu)
                 # Kırpımda birden çok kişi: sebebin sahibi belli değil, yalnız kadına özgü giysi sayılır
                 # (decide.FEMALE_SPECIFIC). Bakugo + arkasındakiler 'bodysuit 0.54' (S6E5 12:18) düşer,
                 # anne + çocuk kırpımında annenin eteği (S1E1 13:31) kalır.
@@ -1570,7 +1572,7 @@ def to_guvenli_izle(decision: dict) -> list[dict]:
 
 
 # ============================================================================ render
-OWN_HEAD_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+OWN_HEAD_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))   # 15→7 (2026-11-30 #7 Airplane 31 sn: öndeki pilotun kafası kadının saçını açıyordu)
 
 
 class _Masks:
