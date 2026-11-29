@@ -32,6 +32,10 @@ KARARLAR = [
      "bölütlemenin 'saç' dediği pikseller artık yüz açıklığından çıkarılıyor. Yan etkisi: yüzün üstüne düşen tutamlar "
      "küçük siyah oyuklar olarak kalıyor (görsel: Airplane, yeni hâl). Bu oyuklar rahatsız ediyor mu?",
      "gorsel": ["sac_tutam.jpg"], "secenek": ["kalsın (saç kapalı olsun)", "yüzün içinde kalan tutamlar açılsın"]},
+    {"id": "kalca_odak", "soru": "Giyinik ama arkadan kalça yakın planı (Batman #16 30 sn, senin notun üzerine): "
+     "kamera kalçaya odaklandığı çekim boyunca o kişi tamamen karartılıyor; erkek de olsa. Görsel: yeni hâl. "
+     "Tüm kişi yerine yalnız bel-diz bandı istersen poz modeli bu yakın planda çalışmıyor, söylemen lazım.",
+     "gorsel": ["kalca_odak.jpg"], "secenek": ["böyle kalsın", "kalça yakın planı hiç karartılmasın"]},
     {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla görünüyor (listelerde 'male, underwear'). "
      "Kadın yok.", "secenek": ["atlansın", "atlanmasın"]},
 ]

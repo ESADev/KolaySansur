@@ -301,3 +301,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   220 kare vs olaylardan ≥ 60 sn uzak 450 karanlık kare; açıklık sınıfları max güveni AUC ham 0.594, CLAHE 0.583,
   gama 0.5 0.587; ≥ 0.3 isabet %4. Ön işleme kazandırmıyor (Children of Men doğum sahnesi 162 sn kaçan bu sınıfta).
   Kaçan sınıf dökümü: nudity 2 925 sn (BR2049 352 sn'lik kaba liste aralığı dahil), sex 2 520, sex 3 476, nudity 3 243.
+- (02:14) Render #7 #10 #13 #16 doğrulandı (#10 liste atlaması 20 sn, #16 kalça odağı çekim düzeyine taşındı: JoyTag yürürken düşüyordu). Kısa iz VLM About Time: 17 dönüşün hepsi kadın ya da kadın afişi.

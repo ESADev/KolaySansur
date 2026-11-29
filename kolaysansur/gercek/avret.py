@@ -25,6 +25,7 @@ Giysi modeli bacak hizasındaki önkolu BACAK sayıyor: kol_maskesi ölçümden 
 from __future__ import annotations
 
 import json
+from collections import defaultdict
 import os
 import subprocess
 import sys
@@ -58,7 +59,6 @@ BEL_YARI = 1.0
 TEN_ESIK = 0.08
 TEN_MIN_PX = 150      # maske çözünürlüğünde (960x540) bundan küçük şerit ölçülmez (uzak figür: oran gürültülü)
 ODAK_ESIK = 0.5      # kalça odağı (ass_focus) kayan ortanca eşiği; bkz. Serit.odak
-ODAK_ARA = 10        # kare: en yakın örnek bu kadar uzaktaysa odak kararı uygulanmaz
 ACIK_PAY = 1 / 3      # iz × çekim: ölçümlerin bu payı eşiği geçerse açık
 BAGLAM_MIN, BAGLAM_PAY = 2, 0.6   # ölçümsüz iz: çekimde ≥ BAGLAM_MIN ölçülmüş izin bu payı açıksa açık
 ARA_MAX = 3 * ADIM    # anahtar nokta ara değeri: örneğe bu kadar kareden uzaksa şerit çizilmez
@@ -471,15 +471,22 @@ class Serit:
         # kalça çizgisi görünüyor, karartılmalı"). Poz bu yakın planda güvensiz (tüm noktalar 0) → şerit yerine izin o
         # karedeki tüm maskesi. JoyTag ass_focus 3 örnek kayan ortancası ≥ ODAK_ESIK; GoT/Boys'ta işaretsiz izde
         # tek örnekli tetikler (asker sırtı, kalabalık) ortancada düşüyor.
-        self.odak: dict[str, tuple] = {}
+        self.odak: dict[str, set] = {}       # iz → kalça odağı çekimleri
         for t, tr in analysis["tracks"].items():
             ss = sorted(tr["samples"], key=lambda x: x["frame"])
             v = [x["tags"].get("ass_focus", 0) for x in ss]
             if sum(x >= ODAK_ESIK for x in v) < 3:     # 2 örnekli tetik: GoT 6968 yüz, Boys 685 ayakta adam
                 continue
             med = [float(np.median(v[max(0, k - 1):k + 2])) >= ODAK_ESIK for k in range(len(v))]
-            if any(med):
-                self.odak[t] = (np.array([x["frame"] for x in ss]), np.array(med))
+            # Karar iz × çekim: JoyTag skoru adam yürüyüp uzaklaşınca 0.16-0.53'e düşüyor, karartma çekim ortasında
+            # açılıp kapanıyordu (#16 680-710 kapalı, 660-670 ve 720-770 açık). Çekimde ≥ 2 odak örneği → tüm çekim.
+            say = defaultdict(int)
+            for x, m_ in zip(ss, med):
+                if m_:
+                    say[int(shot[x["frame"]])] += 1
+            cek = {sh for sh, n_ in say.items() if n_ >= 2}
+            if cek:
+                self.odak[t] = cek
 
     def _kp(self, t: str, i: int, kutu_i):
         fr, ss = self.fr[t], self.iz[t]
@@ -519,9 +526,7 @@ class Serit:
         for k, c in enumerate(chars):
             t = str(c["track"])
             if t in self.odak:
-                fr_, md_ = self.odak[t]
-                j = int(np.argmin(np.abs(fr_ - src)))
-                if md_[j] and abs(int(fr_[j]) - src) <= ODAK_ARA:
+                if int(self.shot[src]) in self.odak[t]:
                     if labels is None:
                         labels = self.masks(src)
                         if labels is None:
