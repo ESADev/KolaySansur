@@ -8,6 +8,7 @@ for l in p.read_text().splitlines():
     if l.startswith("#") or not l.strip():
         continue
     a, b, tur, *_ = l.split("\t")
+    tur = tur.replace("ö", "o")      # "yöntem" ve "yontem" aynı blok (2026-11-29: 3 blok sayılmadı)
     a, b = (dt.datetime.strptime(x, "%Y-%m-%d %H:%M") for x in (a, b))
     a = max(a, t0)
     if b > a and tur in dk:

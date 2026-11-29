@@ -226,3 +226,14 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   dolduran erkek eli), Boys 4510 (yeşil ceketli adam arkadan). Hepsi kırpımda doğrulandı, açılan kadın yok. GoT sürüyor.
 - GoT ters yön: 80 adaydan 3 erkek (6770 gömleksiz muhafız, 3429 karanlık kare, 5740 miğferli asker) — doğru.
   Set yeniden render: #1 arkadaki adam artık açık (kadın kararlı); #18/#25/#26 görünür fark yok. Atlama GT birebir aynı.
+- YÖNTEM (11:50–12:30): yüzsüz/arkadan cinsiyet için yaya öznitelik modeli (PP-Human PPHGNet_small, PA100k+RAPv2+PETA,
+  mA 95.4, "Female" + Front/Side/Back) paddle2onnx ile ONNX'e çevrildi, bilinen 21 izde denendi → REDDEDİLDİ.
+  Erkekler 5740 (miğferli gömleksiz) 0.82-0.98, 4601 0.81-0.98, 7051 0.95 kadın; Ripley 0.01-0.15, Boys 1533 kadın 0-0.41.
+  Yön çıktısı da film sahnesinde hep "Front". Güvenlik kamerası alanı → film çekimine taşınmıyor. VLM kırpım sorusu kalıyor.
+- YÖNTEM (16:00–17:10): kadın kırpım payı A/B (0.15 → 0.05). GoT: geçen 16 → 9; 6 erkek düşüyor (2147/2673/4601/5428/6850/7545)
+  ama 2 gerçek kadın da (1319 kapüşonlu, 6857 mavi başörtülü) kaçana dönüyor. Boys: fark yok (2005 kalabalıkta kadın doğru,
+  3420 bulanık). Kaçan > fazla → 0.15 kalıyor. Fazlayı azaltmak için başka yol gerek (ör. kırpım merkezinde maske dışını gri).
+- YÖNTEM (17:10–18:20): kırpımda iz maskesi dışını %80 gri (komşu kadın soruyu yanıltmasın) → REDDEDİLDİ.
+  GoT: erkekler yine geçiyor (781/1126/2147/2673/4601/5428/6196/7545), 2 kadın düşüyor (2349, 2387), 10 bilinmeyen iz
+  ekleniyor (gri arka plan herkesi "kadın" yapıyor gibi). Boys: 1138 Hughie düşüyor, 1542 ekleniyor. Kod geri alındı.
+  Sonuç: kadın sorusundaki fazla (GoT ~6 erkek) kırpım biçimiyle çözülmüyor; kabul (kaçan > fazla).
