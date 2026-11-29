@@ -276,7 +276,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
     VLM sırt alt sınırı −0.005→−0.01 (GoT +14, Boys +7 aday).
   * #21 26 sn: uzak kadın 56 (594 dup zinciri) iz içi devamla işaretleniyor — yeniden render bekliyor.
   * #23 25 sn: yan ayna panelindeki küçük ikinci yansıma dedektörde yok (karede tek kişi). Dedektör sınırı, açık.
-- (01:55) #7 12 sn dönen başta saç: dedektör kutuyu buluyor ama bölütleme tamamen saç (m=0, saç 33k px); iz bazlı
+- (01:37) #7 12 sn dönen başta saç: dedektör kutuyu buluyor ama bölütleme tamamen saç (m=0, saç 33k px); iz bazlı
   face_hold son yüz yamasını 12 kare taşıyıp saçı açıyordu. faceparse artık saç maskesini (sınıf 17) veriyor; taşınan
   yamadan, _parse_hold'dan ve yüz kabuğundan saç pikselleri çıkarılır. Test render: 286-298 saç kapalı.
   Yan etki: yüze düşen tutamlar kapanır (tesettür için doğru; "harita" görünürse sor).
