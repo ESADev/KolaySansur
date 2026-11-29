@@ -33,7 +33,10 @@ EXPOSED = ["FEMALE_BREAST_EXPOSED", "BUTTOCKS_EXPOSED", "FEMALE_GENITALIA_EXPOSE
            "ANUS_EXPOSED"]
 ARAMA = 150          # ± sn ofset arama
 PAD = 1.0            # el girişi sınırlar ±1-2 sn: her iki uca
-MIN_FARK = 0.05      # içerideki ortalama sinyal − dışarıdaki: altındaysa hizalama güvenilmez
+MIN_FARK = 0.05
+# Çıplaklık içeren olay satırı: yalnız bunlar tara sinyalinde tepe yapar. Hiç yoksa (BTTF "sex 1" listesi: röntgen,
+# uyluk tutma) hizalama gürültüye oturuyor (BTTF +57/+58 sn, doğrusu 0; kare kontrolü 2026-11-30) → ofset 0.
+SINYALLI = re.compile(r"nud|naked|topless|breast|sex [23]|sex blur|sex blank", re.I)      # içerideki ortalama sinyal − dışarıdaki: altındaysa hizalama güvenilmez
 
 
 def _sn(x: str) -> float:
@@ -162,6 +165,9 @@ def araliklar(work: str | Path, src: str | None = None) -> tuple[list, list]:
         if v is None:
             o, fark = 0, float("nan")
             bilgi.append(f"{f.name}: tara.npz yok, ofset 0 varsayıldı")
+        elif not any(SINYALLI.search(k) for _, _, k in ref):
+            o, fark = 0, MIN_FARK
+            bilgi.append(f"{f.name}: çıplaklık olayı yok, ofset 0")
         else:
             o, fark = hizala(tum, v)
         # Zayıf hizalamada (After the Hunt fark 0.006, tek olay: ofset −28 rastgele) ofset 0 ile bulunanı birlikte

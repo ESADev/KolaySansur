@@ -474,7 +474,7 @@ def hizala_seyrek(ref, klip_sinyal):
 
 
 YAKIN_SN = 30
-SINYALLI = re.compile(r"nud|naked|topless|breast|sex [23]|sex blur|sex blank", re.I)
+SINYALLI = DR.SINYALLI
 # Kullanıcı kararı bekleyen sınıflar (iç çamaşırı/mayo/açık giysi, çıplaklıksız soyunma): kaçanları ayrı raporlanır
 BEKLEYEN = re.compile(r"underwear|lingerie|bikini|swimsuit|bathing suit|\bbra\b|panties|immodest|cleavage|"
                       r"undress(?!.*(nud|breast|naked))|nothing seen|revealing|skimpy|costume", re.I)

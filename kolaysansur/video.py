@@ -1993,6 +1993,7 @@ FACE_MIN_FILL = 0.15  # yüz maskesi kutusunun bu oranından azsa açılmaz: ark
 FACE_PARSE_HOLD = True   # yüz kutusu yerindeyken çöken bölütleme maskesi yerine son sağlamı (2026-11-28, Allied titreme)
 FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey kabuk (kullanıcı 2026-11-30: yüzde "harita"
                          # deseni ve titreme, #2/#16/#19/#21/#23/#25: gölge/sakal/el maskede delik bırakıyordu)
+FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
                       # (Mentalist 0:31 kalabalık: yüz bir kare bulunup bir kare bulunmuyordu, yüz yanıp sönüyordu)
@@ -2282,6 +2283,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         return live_cache[src_]
 
     face_cache = {}
+    sac_cache = {}   # kaynak kare → o karedeki tüm yüz kutularının saç maskesi birleşimi
     face_hold = {}   # iz → [(kaynak kare, kafa kutusu, açılan dikdörtgenin kutuya göre konumu)]
 
     def face_open(box, src_i, img, t_):
@@ -2353,19 +2355,26 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     shot_starts = [a_ for a_, _ in analysis["shots"]]
     parse_iyi = []   # [(kutu, maske, kare, çekim)] son sağlam yüz bölütlemeleri
 
-    def _parse_hold(ham, src_i, shot_):
+    def _parse_hold(ham, src_i, shot_, sacs=None):
         """Yüz kutusu yerinde ama bölütleme maskesi çöktüyse (profil/kenarda BiSeNet kareden kareye 37k → 0.5k px,
         Allied 22 sn: açık yüz yanıp sönüyordu) son sağlam maske kutu kaymasıyla taşınır."""
         nonlocal parse_iyi
         parse_iyi = [e for e in parse_iyi if 0 < src_i - e[2] <= FACE_HOLD and e[3] == shot_]
         out, yeni = [], []
-        for b, m in ham:
+        for k_, (b, m) in enumerate(ham):
             eş = max(parse_iyi, key=lambda e: _box_iou(e[0], b), default=None)
+            m2 = None
             if eş is not None and _box_iou(eş[0], b) >= FACE_HOLD_IOU and m.sum() < FACE_PARSE_DROP * eş[1].sum():
                 dx, dy = (b[0] + b[2] - eş[0][0] - eş[0][2]) / 2, (b[1] + b[3] - eş[0][1] - eş[0][3]) / 2
                 M = np.float32([[1, 0, dx], [0, 1, dy]])
                 m2 = cv2.warpAffine(eş[1].astype(np.uint8), M, (m.shape[1], m.shape[0]),
                                     flags=cv2.INTER_NEAREST).astype(bool)
+                sac = sacs[k_] if sacs is not None and k_ < len(sacs) else None
+                if sac is not None and (m2 & sac).sum() >= FACE_HOLD_SAC * max(m2.sum(), 1):
+                    # Baş dönmüş: bölütleme çökmesi değil, taşınan oval şimdi saçın üstünde (Airplane #7 12 sn,
+                    # kullanıcı "dönerken saç açılıyor")
+                    m2 = None
+            if m2 is not None:
                 out.append((b, m2))
                 yeni.append((b, m2, eş[2], shot_))     # tutulan maske yaşlanır: zinciri FACE_HOLD'la sınırlı
             else:
@@ -2380,10 +2389,16 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             fm_cache.clear()
             shot_ = bisect_right(shot_starts, src_i)
             ham = be_.face_masks(img)
+            sacs_ = list(getattr(be_, "son_sac", []) or [])
+            sac_cache.clear()
+            sac_cache[src_i] = np.logical_or.reduce(sacs_) if sacs_ else None
             if FACE_HULL:
                 ham = [(b, _yuz_kabuk(m)) for b, m in ham]
+                if len(sacs_) == len(ham):
+                    # Kabuk ten parçaları arasındaki saçı da dolduruyordu: saç etiketli piksel açılmaz
+                    ham = [(b, m & ~s_) for (b, m), s_ in zip(ham, sacs_)]
             if FACE_PARSE_HOLD:
-                ham = _parse_hold(ham, src_i, shot_)
+                ham = _parse_hold(ham, src_i, shot_, sacs_ if len(sacs_) == len(ham) else None)
             cur = [(b, m) for b, m in ham
                    if m.sum() >= FACE_MIN_FILL * max((b[2] - b[0]) * (b[3] - b[1]), 1)]
             held = [(b, m, f0) for b, m, f0 in fm_prev
@@ -2416,6 +2431,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     if _box_iou(b0, box) >= FACE_HOLD_IOU and patch.any():
                         m[by1:by2, bx1:bx2] |= cv2.resize(patch.astype(np.uint8), (bx2 - bx1, by2 - by1),
                                                           interpolation=cv2.INTER_NEAREST).astype(bool)
+                sac_ = sac_cache.get(src_i)
+                if sac_ is not None:
+                    # Baş dönünce dedektör kutuyu buluyor ama içi saç: taşınan yama saçı açmasın (Airplane #7 12 sn)
+                    m &= ~sac_
         return m
 
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)

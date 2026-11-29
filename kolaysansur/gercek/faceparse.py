@@ -168,6 +168,7 @@ class FaceParser:
         h, w = img_bgr.shape[:2]
         labs, Ms = self.labels(img_bgr, boxes, kpss)
         out = []
+        self.son_sac = []       # her yüz için kare boyu saç maskesi (video._parse_hold: dönen başta saçı tutmasın)
         kl = kpss if kpss is not None else [None] * len(boxes)
         for lab, M, box, kps in zip(labs, Ms, boxes, kl):
             small = kps is not None and float(box[3] - box[1]) < SMALL_FACE_PX
@@ -186,6 +187,11 @@ class FaceParser:
                 Mr[:, 2] -= (x0, y0)
                 roi = cv2.warpAffine(m, Mr, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderValue=0)
                 full[y0:y1, x0:x1] = roi > 127
+            sac = np.zeros((h, w), bool)
+            if x1 > x0 and y1 > y0:
+                sac[y0:y1, x0:x1] = cv2.warpAffine((lab == 17).astype(np.uint8), Mr, (x1 - x0, y1 - y0),
+                                                   flags=cv2.INTER_NEAREST, borderValue=0).astype(bool)
+            self.son_sac.append(sac)
             bx1, by1, bx2, by2 = [float(v) for v in box]
             mx, my = (bx2 - bx1) * CLIP, (by2 - by1) * CLIP
             cx0, cy0 = max(int(bx1 - mx), 0), max(int(by1 - my), 0)

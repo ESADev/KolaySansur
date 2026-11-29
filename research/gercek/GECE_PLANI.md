@@ -256,7 +256,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - YÖNTEM (01:10–01:40): #20 maske/peruk başları için VLM "gerçek yaşayan insan mı (maske/manken/heykel/resim değil)"
   → REDDEDİLDİ: Argo maskeleri 0.02-0.5, GoT gerçek yüzsüz kadınlar da 0.01-0.9 (çoğu <0.1). Film karesini "resim" sayıyor.
   Sırada: maskeler hareketsiz → iz boyunca maske kutusunun kayması ~0 ve yüz hiç yok → kişi değil (sınama gerek).
-- (02:30) Geri bildirim ilerlemesi:
+- (00:55) Geri bildirim ilerlemesi:
   * Yüz kabuğu (FACE_HULL) render'ı: #2/#16/#19/#21/#23/#25 — #19 ve #21'de "harita" net gitti; sayfa notları yazıldı.
   * #11 yüzsüz çocuk açık (COCUK_BEDEN). #7 kafa oyma çekirdeği 15→7.
   * #13 Amadeus: kalabalık kırpım filtresi (mixed_crop) yüzle kesin kadın izin 'kadin' sebebini düşürüyordu
@@ -265,14 +265,23 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
     (0..0.005, sırt ≥ −0.005, kişi ≥ 0; GoT 60 / Boys 17 aday), ≥%75 kırpım ≥0.75 → kadın. vlm-kafali sürüyor.
   * #20 maskeler: VLM "gerçek insan" reddedildi; açık.
   * #10 52 sn: iz 130 (30 örnek, 4 yüz, 1boy 0.66) — Lorraine'in annesi? incelenecek.
-- (03:10) #10 BTTF 52 sn: garson izi 131 1236-1252 kayıp; 1246-1252 parça iz 153 işaretsiz. Devam kuralı iz İÇİ boşluğa
+- (01:10) #10 BTTF 52 sn: garson izi 131 1236-1252 kayıp; 1246-1252 parça iz 153 işaretsiz. Devam kuralı iz İÇİ boşluğa
   genişletildi (kaynak önce/sonra CONT_GAP içinde, ortak kare yok). GoT +11, Boys +5 devam; çoğu aynı kadının bulanık
   parçası, 1 yanlış (Boys 2754 A-Train afişi). 1236-1245 arası kadın Marty maskesine karışık (130'da 2 baş) — açık.
 - Kafalı-yüzsüz VLM: Annihilation 39 → 0.97 (düzeldi); Boys 17 aday → 3 kadına döner (790, 3457, 3497) — üçü de kadın.
-- (03:50) #7 31 sn ve #13 12/16 sn yeni render'da düzeldi (karelerle doğrulandı).
+- (01:20) #7 31 sn ve #13 12/16 sn yeni render'da düzeldi (karelerle doğrulandı).
   * #3 About Time 0-1 sn: kadrajdan çıkan kadın 496 yalnız 3 örnek (kafasız kural ≥5 ister). Eşik denemesi: GoT/Boys
     146 adayın ~%30'u kadın (el, at, kürk) → reddedildi. VLM "kisa" aşaması (3-4 örnek, yüzsüz, kafasız; GoT 172, Boys 67).
   * #30 Annihilation 34 sn: sırt çantalı kadın 25/27 arasında gidip geliyor; 25 kafalı-yüzsüz, sırt −0.007 → kafalı
     VLM sırt alt sınırı −0.005→−0.01 (GoT +14, Boys +7 aday).
   * #21 26 sn: uzak kadın 56 (594 dup zinciri) iz içi devamla işaretleniyor — yeniden render bekliyor.
   * #23 25 sn: yan ayna panelindeki küçük ikinci yansıma dedektörde yok (karede tek kişi). Dedektör sınırı, açık.
+- (01:55) #7 12 sn dönen başta saç: dedektör kutuyu buluyor ama bölütleme tamamen saç (m=0, saç 33k px); iz bazlı
+  face_hold son yüz yamasını 12 kare taşıyıp saçı açıyordu. faceparse artık saç maskesini (sınıf 17) veriyor; taşınan
+  yamadan, _parse_hold'dan ve yüz kabuğundan saç pikselleri çıkarılır. Test render: 286-298 saç kapalı.
+  Yan etki: yüze düşen tutamlar kapanır (tesettür için doğru; "harita" görünürse sor).
+- #10 1:15 penceredeki kadın: VideoSkip "sex 1 (peeping tom)" tam bu aralık (klip 75-93 sn). Ürün yolunda
+  disref.araliklar da +58 sn yanlış hizalıyordu → SINYALLI kuralı disref'e taşındı (çıplaklık olayı yoksa ofset 0).
+  Klibe kaydırılmış 820_klip.skp yazıldı; yeniden render'da sahne atlanacak.
+- #15 31 sn gecikme bulunamadı (kullanıcıya soru), #19 22 sn karanlık profil yüz bulunamıyor (fazla yönünde, açık),
+  #16 30 sn kalça odağı kuralı (avret.Serit.odak).

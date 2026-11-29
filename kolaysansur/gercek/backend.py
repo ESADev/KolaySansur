@@ -63,9 +63,11 @@ class GercekBackend:
     def face_masks(self, img_bgr) -> list[tuple[list[float], np.ndarray]]:
         """Tesettür seviyesi: [(yüz kutusu, kare boyu bool yüz maskesi)] — saç/kulak/boyun hariç piksel yüz."""
         fs = self._faces.detect(img_bgr)
+        self.son_sac = []
         if not fs:
             return []
         ms = self._parser.masks(img_bgr, [f[0] for f in fs], [f[2] for f in fs])
+        self.son_sac = list(getattr(self._parser, "son_sac", []))
         return [(list(map(float, f[0])), m) for f, m in zip(fs, ms)]
 
     def faces(self, pil) -> list[list[float]]:
