@@ -294,3 +294,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   Eklenen 1014 sn: 365 liste olayı içinde, 649 dışında ama 1003 sn olaya ≤ 30 sn. Örnek bakış: Airplane plaj öpüşmesi,
   About Time duvardaki çıplak fotoğraf, Boss Level mutfak girişi (haklı); A Beautiful Life piyano (gereksiz).
   research/gercek/korpus artık gap 90 sonuçları. Kafalı VLM eşiği 0.85/%60 (GoT 8 → 2 iz; Boys 3/3 kadın korunur).
+- (01:56) REDDEDİLEN: iki başlı maskeyi bölme (işaretli izin kısa kaybında beklenen kafa ↔ komşu maskedeki 2. baş).
+  #10 1236-1245'te 130'da ikinci baş yalnız 1241'de ve beklenen konumla örtüşmüyor (kadın Marty'nin arkasında);
+  başka yerde test edilmemiş bölmeler ekliyordu → geri alındı.
