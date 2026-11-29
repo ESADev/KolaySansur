@@ -474,6 +474,7 @@ def hizala_seyrek(ref, klip_sinyal):
 
 
 YAKIN_SN = 30
+SINYALLI = re.compile(r"nud|naked|topless|breast|sex [23]|sex blur|sex blank", re.I)
 # Kullanıcı kararı bekleyen sınıflar (iç çamaşırı/mayo/açık giysi, çıplaklıksız soyunma): kaçanları ayrı raporlanır
 BEKLEYEN = re.compile(r"underwear|lingerie|bikini|swimsuit|bathing suit|\bbra\b|panties|immodest|cleavage|"
                       r"undress(?!.*(nud|breast|naked))|nothing seen|revealing|skimpy|costume", re.I)
@@ -510,6 +511,10 @@ def olc(o, seviye="kadin"):
         ref = DR.oku(KAT / "vs" / f)
         # Hizalama tüm satırlarla (HARIC dahil: Princess Bride'da gömleksiz erkek satırları çıkınca ofset −5 → −25 kaydı)
         ofs, fark = hizala_seyrek(DR.oku(KAT / "vs" / f, haric=False), sig)
+        if not any(SINYALLI.search(et) for _, _, et in ref):
+            # Çıplaklık olayı yoksa tara sinyali hizalayamaz, tepe gürültü (BTTF "sex 1" listesi: 57 sn, doğrusu 0 —
+            # 2848 "grabbing thigh" sofrada el, kare kontrolü 2026-11-30). Klipler liste zamanından kesildi → 0.
+            ofs, fark = 0, DR.MIN_FARK
         olay = []
         for a, b, et in ref:
             a2, b2 = a + ofs, b + ofs
