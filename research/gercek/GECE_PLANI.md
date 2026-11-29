@@ -212,3 +212,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   (Daenerys saç 4045/4063, About Time at kuyruğu) açılıyor mu ölç; kaçan varsa uygulama.
 - Boys vlm_iz tam: çift 65 adaydan 1 geçer (1901 kırmızı bereli kadın, önceden açık). Kadın sorusu 9 adaydan 5 geçer:
   1457/1533/1993/5876 kalabalıkta kadın (önceden açık → kaçan kapandı), 1138 Hughie (kırpımda Robin; öpüşme sahnesi, zaten atlanıyor).
+- GoT çift: 903 Bran (+Jon eli; çocuk muafiyeti), 1828 Catelyn+üstat birleşik iz (Catelyn önceden açık → kapanıyor).
