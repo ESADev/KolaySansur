@@ -222,3 +222,5 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   Uygulandı: vlm.erkek_adaylari (decide'ın karattığı yüzsüz, beden<0.02 izler, en çok 80) → vlm_iz "erkek";
   prep ERKEK_VLM=0.25 → bodyg male. vlm_iz _bitti=2. Çalışıyor: vlm-erkek (29 set klibi + Boys + GoT), sonra
   set yeniden render + GT ölç.
+- Ters yön set+Boys sonucu: erkek isabeti UK 472 (#1/#26), As Good 55 (#18, takım elbiseli omuz), After Hours 17 (#25, içki
+  dolduran erkek eli), Boys 4510 (yeşil ceketli adam arkadan). Hepsi kırpımda doğrulandı, açılan kadın yok. GoT sürüyor.
