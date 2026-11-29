@@ -38,6 +38,9 @@ MALE_TAG, MALE_GAP = 0.6, 0.2
 # hepsi kadın (Sansa, Catelyn, Arya, hizmetçiler). Mentalist'te bu durumda 1 iz.
 BODY_OVER_FACE = 0.02
 KADIN_VLM = 0.75
+# Kafalı-yüzsüz aşama (vlm.kafali_adaylari): 0.75/%75 ile GoT'ta 8 izden 6'sı erkek/kalabalıktı (ense, yaşlı adam);
+# 0.85/%60 Boys 3/3 kadın + Annihilation 39'u tutup GoT'u 2'ye indiriyor (2026-11-30)
+KAFALI_VLM, KAFALI_PAY = 0.85, 0.6
 ERKEK_VLM = 0.25   # ters yön: yüzsüz zayıf kadın izi, kırpımların ≥ %75'i ≤ ERKEK_VLM → erkek (vlm_iz "erkek")
 IKI_ESIK, IKI_MIN = 0.5, 2   # vlm_iz.json: ≥ IKI_MIN kırpım ≥ IKI_ESIK → çift izi, kadın gibi karartılır (çift dönerken
                              # kırpım bazen tek kişi: After Hours 5 kırpımın 4ü 0.77-0.93, 3 kırpımda ortanca 0.22)
@@ -321,7 +324,7 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             if _m("sirt_skor") >= SIRT_KAFALI and _m("kisi_skor") >= KISI_ESIK:
                 bodyg = "female"
         kf = vlm_iz.get("kafali", {}).get(tid)
-        if bodyg == "male" and kf and len(kf) >= 3 and sum(p_ >= KADIN_VLM for p_ in kf) >= 0.75 * len(kf):
+        if bodyg == "male" and kf and len(kf) >= 3 and sum(p_ >= KAFALI_VLM for p_ in kf) >= KAFALI_PAY * len(kf):
             bodyg = "female"    # kırpımda "kadın mı": arkası dönük kadın saçı (Annihilation #6 14 sn, 2026-11-30)
         ball = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
         if fg == "male" and ball and float(np.median(ball)) >= BODY_OVER_FACE:

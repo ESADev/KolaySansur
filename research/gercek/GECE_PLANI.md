@@ -285,3 +285,12 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   Klibe kaydırılmış 820_klip.skp yazıldı; yeniden render'da sahne atlanacak.
 - #15 31 sn gecikme bulunamadı (kullanıcıya soru), #19 22 sn karanlık profil yüz bulunamıyor (fazla yönünde, açık),
   #16 30 sn kalça odağı kuralı (avret.Serit.odak).
+- (01:45) REDDEDİLEN: #20 maskeler için hareketsizlik (ardışık örnek maske IoU ortancası): maskeler 0.49-0.81, gerçek
+  erkek 622 0.89 — kamera hareketi baskın, ayırmıyor. #17 oyuncak için no_humans ≥ 0.55 (yüzsüz, kafasız): GoT 287
+  işaretli izi düşürüyor (at, pelerin, kürk parçası; arada pelerinli kadın olabilir) → reddedildi; sade arka plan
+  eki de ayırmıyor. Kullanıcı kararı: ergen_kiz → ikisi de karartılsın (mevcut).
+- (01:53) ATLAMA — karma köprü kararı: KARMA_GAP varsayılan 90. Korpus (ofset düzeltmesiyle yeniden): gap 0 →
+  105/191 olay, kaçan 2908/6944, fazla 2776 (uzak 1338); gap 90 → 114/191, kaçan 2561, fazla 3390 (uzak 1540).
+  Eklenen 1014 sn: 365 liste olayı içinde, 649 dışında ama 1003 sn olaya ≤ 30 sn. Örnek bakış: Airplane plaj öpüşmesi,
+  About Time duvardaki çıplak fotoğraf, Boss Level mutfak girişi (haklı); A Beautiful Life piyano (gereksiz).
+  research/gercek/korpus artık gap 90 sonuçları. Kafalı VLM eşiği 0.85/%60 (GoT 8 → 2 iz; Boys 3/3 kadın korunur).

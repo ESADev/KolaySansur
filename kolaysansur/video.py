@@ -101,7 +101,9 @@ BIG_FOCUS_MIN = 0.7   # beden odaklı sebebin en düşük skoru
 BIG_AREA = 0.5        # karartmanın kare içindeki payı (çekimdeki örneklerin medyanı)
 YAKIN_SUPPORT = 0.3   # yakınlaşma desteği sayılan en düşük skor
 YAKIN_EVENT = 5.0     # sn: destek aranan olay penceresi
-KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "0"))  # sn: yakınlaşma↔çıplaklık arası köprü (0 kapalı; A/B 2026-11-29)
+# sn: yakınlaşma↔çıplaklık arası köprü. Korpus 2026-11-30: 0 → 90 kaçan 2908→2561 sn (+9 olay), fazla 2776→3390;
+# eklenen 1014 sn'nin 1003'ü liste olayına ≤ 30 sn (öpüşme girişi, duvardaki çıplak fotoğraf, sahne girişi)
+KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
 YAKIN_GAP = 10.0    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
 # Gerçek mod: fotoğraf modelleriyle 2 fps tarama (tools/gercek_tara.py → tara.npz). JoyTag (anime etiketleyici) canlı
