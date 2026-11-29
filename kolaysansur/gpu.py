@@ -48,6 +48,7 @@ def _wanted() -> set[str]:
 
 FP16 = _wanted()
 _trt_ok: bool | None = None
+_dll_dir = None
 
 
 def _load_trt() -> bool:
@@ -57,8 +58,16 @@ def _load_trt() -> bool:
         try:
             import tensorrt_libs
             d = Path(tensorrt_libs.__file__).parent
-            for f in ("libnvinfer.so.10", "libnvinfer_plugin.so.10", "libnvonnxparser.so.10"):
-                ctypes.CDLL(str(d / f), mode=ctypes.RTLD_GLOBAL)
+            if os.name == "nt":
+                # Windows tekerleği DLL'leri farklı adla getiriyor; ORT'nin TensorRT sağlayıcısı da onları bu klasörde
+                # bulabilmeli (os.add_dll_directory, tutamaç süreç boyunca açık kalmalı)
+                global _dll_dir
+                _dll_dir = os.add_dll_directory(str(d))
+                names = ("nvinfer_10.dll", "nvinfer_plugin_10.dll", "nvonnxparser_10.dll")
+            else:
+                names = ("libnvinfer.so.10", "libnvinfer_plugin.so.10", "libnvonnxparser.so.10")
+            for f in names:
+                ctypes.CDLL(str(d / f), mode=getattr(ctypes, "RTLD_GLOBAL", 0))
             _trt_ok = "TensorrtExecutionProvider" in ort.get_available_providers()
         except Exception:
             _trt_ok = False
