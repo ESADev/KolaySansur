@@ -224,3 +224,5 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   set yeniden render + GT ölç.
 - Ters yön set+Boys sonucu: erkek isabeti UK 472 (#1/#26), As Good 55 (#18, takım elbiseli omuz), After Hours 17 (#25, içki
   dolduran erkek eli), Boys 4510 (yeşil ceketli adam arkadan). Hepsi kırpımda doğrulandı, açılan kadın yok. GoT sürüyor.
+- GoT ters yön: 80 adaydan 3 erkek (6770 gömleksiz muhafız, 3429 karanlık kare, 5740 miğferli asker) — doğru.
+  Set yeniden render: #1 arkadaki adam artık açık (kadın kararlı); #18/#25/#26 görünür fark yok. Atlama GT birebir aynı.
