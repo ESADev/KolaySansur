@@ -207,3 +207,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
     Ripley 0/52/67/81 + iz 7 geçiyor. GoT ilk 19 iz: geçen ikisinde kırpımda kadın var; Bran (çocuk muafiyeti zaten) ve korucu geçmiyor.
     GT tam ölçüm (Boys+GoT vlm_iz) arka planda: vlm-iz-gt.
   * Sayfa: 30 klipten 30'u temiz.
+- SIRADAKİ (GT vlm_iz bitince): ters yön fazla — yüzsüz/kafasız zayıf kadın kararlı izler (#1 UK iz 472 beden 0.007,
+  #14 Beautiful Mind adam sırtı). Aynı KADIN_SORU kırpımı; ≥%75 kırpım ≤0.25 → erkek. Önce GoT/Boys'ta arkadan kadınlar
+  (Daenerys saç 4045/4063, About Time at kuyruğu) açılıyor mu ölç; kaçan varsa uygulama.
+- Boys vlm_iz tam: çift 65 adaydan 1 geçer (1901 kırmızı bereli kadın, önceden açık). Kadın sorusu 9 adaydan 5 geçer:
+  1457/1533/1993/5876 kalabalıkta kadın (önceden açık → kaçan kapandı), 1138 Hughie (kırpımda Robin; öpüşme sahnesi, zaten atlanıyor).
