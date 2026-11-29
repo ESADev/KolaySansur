@@ -16,4 +16,5 @@
 - [VideoSkip referansı](videoskip-referans.md) — insan yapımı atlama listeleri, çok değerli; disref katmanı + korpus kaynağı
 - [Kalıcı servisler](kalici-servisler.md) — ks-gpu/ks-indir/ks-uyanik/ks-vpn systemd user servisleri, linger açık; ikinci kopya açma
 - [Render seçimi](render-secimi.md) — tam film render yok; kısa seçilmiş kesitler, çok iterasyon
-- [Boşta bekleme yok](bosta-bekleme.md) — GPU durunca CPU işine geç; kullanıcının yokluğunu mesajından çıkar
+- [Boşta bekleme yok](bosta-bekleme.md) — GPU başka işteyken de CPU geliştirmesi var; "durum değişmedi" cevabı yasak (2 kez ihlal)
+- [Windscribe ↔ Tailscale](windscribe-tailscale.md) — VPN bağlıyken Tailscale offline, SSH kopuyor; ks-vpn kapalı, bütçe 46/50 GB
