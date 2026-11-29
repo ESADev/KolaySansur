@@ -297,3 +297,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (01:56) REDDEDİLEN: iki başlı maskeyi bölme (işaretli izin kısa kaybında beklenen kafa ↔ komşu maskedeki 2. baş).
   #10 1236-1245'te 130'da ikinci baş yalnız 1241'de ve beklenen konumla örtüşmüyor (kadın Marty'nin arkasında);
   başka yerde test edilmemiş bölmeler ekliyordu → geri alındı.
+- (01:57) REDDEDİLEN: karanlık karede NudeNet'i aydınlatma. Korpus: liste çıplaklık olayı içi karanlık (luma ≤ 55)
+  220 kare vs olaylardan ≥ 60 sn uzak 450 karanlık kare; açıklık sınıfları max güveni AUC ham 0.594, CLAHE 0.583,
+  gama 0.5 0.587; ≥ 0.3 isabet %4. Ön işleme kazandırmıyor (Children of Men doğum sahnesi 162 sn kaçan bu sınıfta).
+  Kaçan sınıf dökümü: nudity 2 925 sn (BR2049 352 sn'lik kaba liste aralığı dahil), sex 2 520, sex 3 476, nudity 3 243.
