@@ -237,3 +237,16 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   GoT: erkekler yine geçiyor (781/1126/2147/2673/4601/5428/6196/7545), 2 kadın düşüyor (2349, 2387), 10 bilinmeyen iz
   ekleniyor (gri arka plan herkesi "kadın" yapıyor gibi). Boys: 1138 Hughie düşüyor, 1542 ekleniyor. Kod geri alındı.
   Sonuç: kadın sorusundaki fazla (GoT ~6 erkek) kırpım biçimiyle çözülmüyor; kabul (kaçan > fazla).
+- (30 Kas 00:30) KULLANICI GERİ BİLDİRİMİ (yorumlar.json, 30 klip). Öncelik sırası:
+  1. #10 BTTF 1:15 pencerede soyunan kadın (röntgen sahnesi) KAÇAN: kadın ~30 px, kişi dedektörü hiç bulmuyor → atlama gerek.
+     Liste olayı "peeping tom" ölçümde 57 sn kaymış: hizala_seyrek BTTF ofset 57 YANLIŞ (0 doğru: 2848 "grabbing thigh" =
+     sofrada Lorraine'in eli; doğrulandı). 48 listeden 22'sinde |ofset|>5; çıplaklıksız listelerde tara sinyali yok →
+     ofset gürültüden. Korpus ölçümü bu filmlerde güvenilmez. Yapılacak: hizalama sinyaline vlm opus/yatak/ic ekle ya da
+     0'a göre anlamlı üstünlük şartı.
+  2. Yüz titremesi / "harita" deseni (faceparse ovali): #2 16sn, #16, #19 27-29sn, #21 0-5sn, #23 başı, #25 23sn (saç da).
+  3. Kaçak: arka planda geçen kadınlar (#3 ilk 2sn, #13 12/16sn, #21 26sn), arkası dönük saç (#6 14sn, #7 12sn),
+     anlık açılma (#10 52sn, #13 9sn, #15 31sn, #30 34sn), ayna yansıması (#23 25sn).
+  4. Yanlış/fazla: #21 13sn yüz de karartılmış, #19 22sn yüz kapalı, #7 31sn oval fazla geniş (saç görünüyor),
+     #11 yataktaki çocuk, #20 maskeler, #17 oyuncak lekesi.
+  5. Yeni istek: #16 yürüyen adamın poposu (kamera odaklı) karartılsın — erkek avret bandı.
+  6. #15 Black Bag: iç çamaşırlıysa atlanabilir (kullanıcı emin değil) → kontrol et.

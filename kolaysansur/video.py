@@ -101,6 +101,7 @@ BIG_FOCUS_MIN = 0.7   # beden odaklı sebebin en düşük skoru
 BIG_AREA = 0.5        # karartmanın kare içindeki payı (çekimdeki örneklerin medyanı)
 YAKIN_SUPPORT = 0.3   # yakınlaşma desteği sayılan en düşük skor
 YAKIN_EVENT = 5.0     # sn: destek aranan olay penceresi
+KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "0"))  # sn: yakınlaşma↔çıplaklık arası köprü (0 kapalı; A/B 2026-11-29)
 YAKIN_GAP = 10.0    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
 # Gerçek mod: fotoğraf modelleriyle 2 fps tarama (tools/gercek_tara.py → tara.npz). JoyTag (anime etiketleyici) canlı
@@ -1122,6 +1123,19 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
                 "categories": ["sekans"], "reasons": [f"sekans:{prev['start']:.0f}-{nxt['end']:.0f}sn"],
             })
+    if KARMA_GAP > 0:
+        # Karma köprü: yakınlaşma atlaması ile çıplaklık atlaması arası (Blade Runner 2049 1:29-1:31: öpüşme → çıplak
+        # omuz/yatak çekimleri → giyinme; iki uç yakalanıyor, 76 sn orta kaçıyordu).
+        yak = lambda s: "yakinlasma" in s["categories"]
+        cip = lambda s: bool({"banyo", "ciplaklik"} & set(s["categories"]))
+        seq = sorted((s for s in scenes if s["action"] == "skip" and (yak(s) or cip(s))), key=lambda s: s["start"])
+        for prev, nxt in zip(seq, seq[1:]):
+            if 0 < nxt["start"] - prev["end"] <= KARMA_GAP and ((yak(prev) and cip(nxt)) or (cip(prev) and yak(nxt))):
+                scenes.append({
+                    "shot": None, "start_frame": prev["end_frame"] + 1, "end_frame": nxt["start_frame"] - 1,
+                    "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
+                    "categories": ["sekans"], "reasons": [f"karma:{prev['start']:.0f}-{nxt['end']:.0f}sn"],
+                })
     scenes.sort(key=lambda s: s["start"])
 
     # Karakter kararları
@@ -1952,6 +1966,8 @@ FACE_HOLD_IOU = 0.5   # ...kafa kutusu o kareyle bu kadar örtüşüyorsa
 FACE_MISS_HOLD = 0   # kapalı: yüzü kaçıran en sık neden örtülme; eski maske önüne geçen kişiyi (kadının saçını) açıyordu
 FACE_MIN_FILL = 0.15  # yüz maskesi kutusunun bu oranından azsa açılmaz: arkasını dönen kafada yanak/kulak kırıntısı
 FACE_PARSE_HOLD = True   # yüz kutusu yerindeyken çöken bölütleme maskesi yerine son sağlamı (2026-11-28, Allied titreme)
+FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey kabuk (kullanıcı 2026-11-30: yüzde "harita"
+                         # deseni ve titreme, #2/#16/#19/#21/#23/#25: gölge/sakal/el maskede delik bırakıyordu)
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
                       # (Mentalist 0:31 kalabalık: yüz bir kare bulunup bir kare bulunmuyordu, yüz yanıp sönüyordu)
@@ -1964,6 +1980,23 @@ MOTION_MIN_PX = 0.5     # tahmin çözünürlüğünde en küçük kayma
 MOTION_GAIN = 0.8       # kaydırılmış kaynak, kaydırılmamışa göre en az %20 daha iyi oturmalı
 MOTION_PART_MIN = 40    # tahmin çözünürlüğünde parça başına kayma ölçülecek en küçük alan (piksel)
 MOTION_PART_PAD = 0.2   # parça kutusuna eklenen pay (hareketin kendisi kutunun dışına taşabilir)
+
+
+def _yuz_kabuk(m: np.ndarray) -> np.ndarray:
+    """Yüz bölütleme maskesi → en büyük bağlı parçanın dışbükey kabuğu (delikler, girintiler dolar)."""
+    if not m.any():
+        return m
+    ys, xs = np.nonzero(m)
+    y0, x0 = ys.min(), xs.min()
+    sub = m[y0:ys.max() + 1, x0:xs.max() + 1].astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(sub, connectivity=8)
+    if n <= 1:
+        return m
+    k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    cs, _ = cv2.findContours((lab == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    out = np.zeros(m.shape, np.uint8)
+    cv2.fillPoly(out, [cv2.convexHull(np.vstack(cs)) + np.array([x0, y0])], 1)
+    return out.astype(bool)
 
 
 def _motion_gray(img: np.ndarray) -> np.ndarray:
@@ -2322,6 +2355,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             fm_cache.clear()
             shot_ = bisect_right(shot_starts, src_i)
             ham = be_.face_masks(img)
+            if FACE_HULL:
+                ham = [(b, _yuz_kabuk(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
                 ham = _parse_hold(ham, src_i, shot_)
             cur = [(b, m) for b, m in ham

@@ -27,7 +27,7 @@ KARARLAR = [
      "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
     {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
      "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
-     "Bugün ikisi de açık kalıyor.", "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},
+     "Şu an ikisi de karartılıyor (aşağıdaki görsel: Lorraine, bugünkü hâl).", "gorsel": ["ergen_kiz.jpg"], "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},
     {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla görünüyor (listelerde 'male, underwear'). "
      "Kadın yok.", "secenek": ["atlansın", "atlanmasın"]},
 ]
@@ -57,7 +57,7 @@ textarea{width:100%;box-sizing:border-box;margin-top:8px;min-height:44px;backgro
 <h1>Karartma inceleme</h1>
 <div class="ust">Her klip için uyan etiketleri seç, gerekirse not yaz (ör. "0:23'te sağdaki kadının kolu açıldı").
 Her değişiklik anında kaydedilir. Klipler otomatik çıplaklık taramasından ve benim kare denetimimden geçti.</div>
-<h2>Bekleyen atlama kararları (yazılı, görüntü yok)</h2><div id="kararlar"></div>
+<h2>Bekleyen kararlar</h2><div id="kararlar"></div>
 <h2>Klipler</h2><div id="klipler"></div>
 </main><script>
 let Y={klip:{},karar:{}};
@@ -75,7 +75,7 @@ function kart(k){const y=Y.klip[k.no]||(Y.klip[k.no]={etiket:[],not:''});const d
   b.onclick=()=>{b.classList.toggle('on');y.etiket=[...e.querySelectorAll('.on')].map(z=>z.textContent);kaydet(s)};e.appendChild(b)});
  let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{y.not=t.value;kaydet(s)},600)};return d}
 function karar(k){const d=document.createElement('div');d.className='kart';const y=Y.karar[k.id]||{};
- d.innerHTML=`<div>${k.soru}</div><div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
+ d.innerHTML=`<div>${k.soru}</div>${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}<div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.secenek'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
  k.secenek.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.secim===x)b.classList.add('on');
   b.onclick=()=>{e.querySelectorAll('button').forEach(q=>q.classList.remove('on'));b.classList.add('on');
@@ -123,6 +123,17 @@ class H(SimpleHTTPRequestHandler):
                         if a.get("render") and a.get("sizinti") is False and a.get("denetim") == "temiz"])
         elif self.path == "/yorum":
             self._json(json.loads(YORUM.read_text()) if YORUM.exists() else {})
+        elif self.path.startswith("/karar/"):
+            ad = Path(self.path.split("?")[0]).name
+            p = OUT / "karar" / ad
+            if not ad.endswith(".jpg") or not p.is_file():
+                return self.send_error(404)
+            b = p.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
         elif self.path.startswith("/klip/"):
             self._klip()
         else:
@@ -188,4 +199,12 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"   # Tailscale adresi: telefondan inceleme (yalnız tailnet)
     print(f"http://{host}:{port}")
-    ThreadingHTTPServer((host, port), H).serve_forever()
+
+    class Sunucu(ThreadingHTTPServer):
+        def server_bind(self):
+            # HTTPServer.server_bind getfqdn() ile ters DNS soruyor; açılışta Tailscale adresinde takılıyordu (2026-11-29)
+            import socketserver
+            socketserver.TCPServer.server_bind(self)
+            self.server_name, self.server_port = host, port
+
+    Sunucu((host, port), H).serve_forever()
