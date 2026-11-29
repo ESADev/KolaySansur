@@ -256,3 +256,16 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - YÖNTEM (01:10–01:40): #20 maske/peruk başları için VLM "gerçek yaşayan insan mı (maske/manken/heykel/resim değil)"
   → REDDEDİLDİ: Argo maskeleri 0.02-0.5, GoT gerçek yüzsüz kadınlar da 0.01-0.9 (çoğu <0.1). Film karesini "resim" sayıyor.
   Sırada: maskeler hareketsiz → iz boyunca maske kutusunun kayması ~0 ve yüz hiç yok → kişi değil (sınama gerek).
+- (02:30) Geri bildirim ilerlemesi:
+  * Yüz kabuğu (FACE_HULL) render'ı: #2/#16/#19/#21/#23/#25 — #19 ve #21'de "harita" net gitti; sayfa notları yazıldı.
+  * #11 yüzsüz çocuk açık (COCUK_BEDEN). #7 kafa oyma çekirdeği 15→7.
+  * #13 Amadeus: kalabalık kırpım filtresi (mixed_crop) yüzle kesin kadın izin 'kadin' sebebini düşürüyordu
+    (46/46 yüz kadın, 44 kırpım karışık). prep _fg kaydı + decide muafiyeti. GoT/Boys etkisi +1/+1 iz, ikisi de kadın.
+  * #6 Annihilation 14 sn: kafalı-yüzsüz arkası dönük kadın beden 0.0049 < 0.005 → erkek. VLM "kafali" aşaması
+    (0..0.005, sırt ≥ −0.005, kişi ≥ 0; GoT 60 / Boys 17 aday), ≥%75 kırpım ≥0.75 → kadın. vlm-kafali sürüyor.
+  * #20 maskeler: VLM "gerçek insan" reddedildi; açık.
+  * #10 52 sn: iz 130 (30 örnek, 4 yüz, 1boy 0.66) — Lorraine'in annesi? incelenecek.
+- (03:10) #10 BTTF 52 sn: garson izi 131 1236-1252 kayıp; 1246-1252 parça iz 153 işaretsiz. Devam kuralı iz İÇİ boşluğa
+  genişletildi (kaynak önce/sonra CONT_GAP içinde, ortak kare yok). GoT +11, Boys +5 devam; çoğu aynı kadının bulanık
+  parçası, 1 yanlış (Boys 2754 A-Train afişi). 1236-1245 arası kadın Marty maskesine karışık (130'da 2 baş) — açık.
+- Kafalı-yüzsüz VLM: Annihilation 39 → 0.97 (düzeldi); Boys 17 aday → 3 kadına döner (790, 3457, 3497) — üçü de kadın.

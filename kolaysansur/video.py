@@ -1276,6 +1276,16 @@ def _link_continuation(analysis: dict, flagged: dict, masks_) -> None:
                 return np.isin(masks_(fu), ks)
         return None
 
+    pres = defaultdict(list)          # iz → bulunduğu kareler (dup çözülmüş)
+    for f in range(len(frames)):
+        for c in frames[frames[f].get("dup", f)].get("chars", []):
+            pres[str(c["track"])].append(f)
+
+    def mask_at(tid, f):
+        fu = frames[f].get("dup", f)
+        ks = [k + 1 for k, c in enumerate(frames[fu].get("chars", [])) if str(c["track"]) == tid]
+        return np.isin(masks_(fu), ks) if ks else None
+
     def male(tid):
         gs = [gender(x["tags"], any(c["heads"] for c in frames[x["frame"]].get("chars", [])
                                     if c["track"] == int(tid))) for x in tracks[tid]["samples"]]
@@ -1297,12 +1307,25 @@ def _link_continuation(analysis: dict, flagged: dict, masks_) -> None:
                 if t in flagged or male(t) or not person(t):
                     continue
                 tr = tracks[t]
+                tp = pres[t]
                 for F in src:
                     fr = tracks[F]
                     if 1 <= tr["first"] - fr["last"] <= CONT_GAP:
                         a_, b_ = edge_mask(F, True), edge_mask(t, False)
                     elif 1 <= fr["first"] - tr["last"] <= CONT_GAP:
                         a_, b_ = edge_mask(F, False), edge_mask(t, True)
+                    elif tp and fr["first"] < tp[0] and tp[-1] < fr["last"] and not set(tp) & set(pres[F]):
+                        # İz içi boşluk: kaynak birkaç kare kaybolmuş, boşluğu kısa bir parça iz doldurmuş, sonra kaynak aynı
+                        # yerde sürüyor (BTTF #10 52 sn: garson 131 1236-1252 yok, 153 1246-1252, 131 1253'te geri)
+                        fp = pres[F]
+                        once = max((x for x in fp if x < tp[0]), default=None)
+                        sonra = min((x for x in fp if x > tp[-1]), default=None)
+                        if once is not None and tp[0] - once <= CONT_GAP:
+                            a_, b_ = mask_at(F, once), mask_at(t, tp[0])
+                        elif sonra is not None and sonra - tp[-1] <= CONT_GAP:
+                            a_, b_ = mask_at(F, sonra), mask_at(t, tp[-1])
+                        else:
+                            continue
                     else:
                         continue
                     if a_ is None or b_ is None or not a_.any() or not b_.any():
