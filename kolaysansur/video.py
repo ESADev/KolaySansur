@@ -2227,6 +2227,7 @@ SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: be
 YUZ_CEKIRDEK = float(__import__("os").environ.get("KS_YUZ_CEKIRDEK", "0.12"))
 PROFIL_GOZ = float(__import__("os").environ.get("KS_PROFIL_GOZ", "0.12"))  # 0 = kapalı; set'te 0.12+burun ≈ yüzlerin %15'i
 BAS_PAY = float(__import__("os").environ.get("KS_BAS_PAY", "0.12"))   # baş çevresi dışa genişleme (0 = kapalı)
+PENCERE_KISI = __import__("os").environ.get("KS_PENCERE_KISI", "1") == "1"   # yüz penceresi kişi pikselleriyle sınırlı
 PROFIL_MUAF = __import__("os").environ.get("KS_PROFIL_MUAF", "0") == "1"   # profilde saç çıkarma muafiyeti (eski)
 PROFIL_OVAL = float(__import__("os").environ.get("KS_PROFIL_OVAL", "1.0"))  # 0 = kapalı; elips ölçeği
 SAC_MUAF_TUT = int(__import__("os").environ.get("KS_SAC_MUAF_TUT", "12"))   # 0 = kapalı
@@ -2901,6 +2902,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
             if ek_ is not None:
                 region |= ek_
+            kisi_ = cv2.dilate(region.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) if hijab and PENCERE_KISI else None
             if SOFT_EDGES:
                 # Siluet bozma yüz açılmadan önce: kafa kesimi en son, yoksa boyun hattı yumuşayıp belli olur
                 region = soften(region, getattr(_mod.of(analysis), "SOFT_FOCUS", SOFT_FOCUS) if any(str(c["track"]) in focus_tracks
@@ -2928,7 +2930,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             for (x1, y1, x2, y2), t in fh_ + [(hb, None) for hb in live_heads(idx, img)]:
                 ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
                 if t is None or t in flagged:
-                    region[(face_open_hijab if hijab else face_open)((x1, y1, x2, y2), src_i, orig, t)] = False
+                    ac_ = (face_open_hijab if hijab else face_open)((x1, y1, x2, y2), src_i, orig, t)
+                    if kisi_ is not None:
+                        # Yüz penceresi kişinin kendi (siluet bozma öncesi) pikselleriyle sınırlı: profil ovali burnun
+                        # önündeki boşluğu da açıyordu, kaskta vizör gibi büyük pencere (kullanıcı 30 Kas 23:50, #25 30 sn)
+                        ac_ &= kisi_
+                    region[ac_] = False
                     continue
                 # Tesettür: iki kafalı işaretsiz iz = segmentasyon iki kişiyi birleştirmiş (Mentalist 0:31: kadının başı
                 # öndeki adamın izine geçti, adamın kafası kendi pikseli diye kadının saçını açtı). Açılmaz; adamın

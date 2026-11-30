@@ -659,3 +659,12 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Kullanıcı: Piper seslendirme gereksiz, anlatım yalnız ekranda yazı. Qwen kalır, harness az/toplu/önbellekli kullanılır.
   Güven ölçüsü v1 (tools/karartma_guven.py): kaynak eşleme + ölçek iyi; kenar_hareket maske çevresinden geçen insanları
   da sayıyor (#6, #10 boş alarm, #15 gerçek sorundan 10 kat yüksek) → kaplama ölçüsüne (kişi bölütleme) geçilecek.
+- (23:49) GECE YAPILACAKLAR (kullanıcı yatarken, öncelik sırası):
+  1. #25 yüz penceresi kişi pikselleriyle sınırlı (KS_PENCERE_KISI) — render + kare denetimi + /yeni 5. tur kartı.
+  2. Kaplama ölçüsü 30 klip sonucu: boş alarm/yakalama say; iyiyse "güvenilmezse atla" kuralı A/B.
+  3. #15 hareket gecikmesi (baş taşması 16 sn).
+  4. Anlatım: CHL + diğer 3 klip olaylarını Claude ile anlat, jüri alt ajanları puanlasın, yalnız YAZI kartı (ses yok),
+     /yeni'ye örnek kartlar.
+  5. Sapiens2 deneme adım 1 (Spartacus/CHL kaçak kareleri).
+  6. Breaking Bad 1x01: 03:00'te indir+render (altyazısız; altyazı yalnız analiz için) — torrent VPN gerektirir,
+     kullanıcının VPN izni ŞART (sorulmadan ks-vpn açılmaz).

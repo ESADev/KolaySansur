@@ -1,0 +1,1675 @@
+[
+ {
+  "id": "film_about_time/klip_3994#olay_001",
+  "film": "film_about_time",
+  "atlanan_sure_sn": 13.1,
+  "kategoriler": [
+   "komsu",
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 0.88,
+    "son": 4.9,
+    "metin": "No, you be gentle be gentle"
+   }
+  ],
+  "atlanan_sirada_konusma": [],
+  "sonra_konusma": [
+   {
+    "bas": 19.15,
+    "son": 25.03,
+    "metin": "Right sorry, um, sorry. I've got an important announcement to make exciting mmm"
+   },
+   {
+    "bas": 26.35,
+    "son": 29.41,
+    "metin": "We've decided after a little bit of thought to get married"
+   },
+   {
+    "bas": 29.41,
+    "son": 31.41,
+    "metin": "Oh"
+   },
+   {
+    "bas": 34.87,
+    "son": 41.01,
+    "metin": "Were you getting married to to Mary? Oh, yeah, God for that"
+   },
+   {
+    "bas": 41.97,
+    "son": 44.75,
+    "metin": "Jolly embarrassing if it'd been another girl imagine that. Oh"
+   },
+   {
+    "bas": 47.93,
+    "son": 51.77,
+    "metin": "No, sorry. Um, yeah, uh, by the way the wedding will be quite soon"
+   }
+  ],
+  "anlatim_baslik": "Çiftin yakınlaşması ve evlilik haberi",
+  "anlatim": "Tim ile Mary baş başa kalır ve birbirlerine yakınlaşırlar. Sahnenin ardından Tim, ailesine Mary ile evlenmeye karar verdiklerini ve düğünün yakında olacağını heyecanla duyurur.",
+  "model_guven": 0.6
+ },
+ {
+  "id": "film_about_time/klip_3994#olay_002",
+  "film": "film_about_time",
+  "atlanan_sure_sn": 123.25,
+  "kategoriler": [
+   "ciplaklik",
+   "devam",
+   "komsu",
+   "rating:questionable",
+   "sahipsiz",
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 26.35,
+    "son": 29.41,
+    "metin": "We've decided after a little bit of thought to get married"
+   },
+   {
+    "bas": 29.41,
+    "son": 31.41,
+    "metin": "Oh"
+   },
+   {
+    "bas": 34.87,
+    "son": 41.01,
+    "metin": "Were you getting married to to Mary? Oh, yeah, God for that"
+   },
+   {
+    "bas": 41.97,
+    "son": 44.75,
+    "metin": "Jolly embarrassing if it'd been another girl imagine that. Oh"
+   },
+   {
+    "bas": 47.93,
+    "son": 51.77,
+    "metin": "No, sorry. Um, yeah, uh, by the way the wedding will be quite soon"
+   },
+   {
+    "bas": 53.85,
+    "son": 55.85,
+    "metin": "Because we're having a baby, too"
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 59.41,
+    "son": 61.41,
+    "metin": "Oh"
+   },
+   {
+    "bas": 62.97,
+    "son": 64.97,
+    "metin": "You're pregnant. Yeah"
+   },
+   {
+    "bas": 65.69,
+    "son": 67.69,
+    "metin": "Who's the father? Oh"
+   },
+   {
+    "bas": 67.69,
+    "son": 70.71,
+    "metin": "Well, Tim, I hope. Oh, thank God for that"
+   },
+   {
+    "bas": 71.57,
+    "son": 73.57,
+    "metin": "John y'all could have been another fella"
+   },
+   {
+    "bas": 74.87,
+    "son": 86.59,
+    "metin": "We have to decide tonight what everything I mean the only thing you've decided about our wedding is that I'm coming down the aisle to the sound of"
+   },
+   {
+    "bas": 86.81,
+    "son": 91.29,
+    "metin": "Some Italian weirdo singing a song called Il Mondo excellent song"
+   },
+   {
+    "bas": 91.29,
+    "son": 93.29,
+    "metin": "To which I've said a definitive. No"
+   },
+   {
+    "bas": 93.91,
+    "son": 99.07,
+    "metin": "So here's the deal. I will take off one item of clothing for every decision you make"
+   },
+   {
+    "bas": 100.57,
+    "son": 101.77,
+    "metin": "Okay"
+   },
+   {
+    "bas": 101.77,
+    "son": 104.11,
+    "metin": "You have my attention young lady, right?"
+   },
+   {
+    "bas": 106.11,
+    "son": 108.11,
+    "metin": "Where would you like to get married?"
+   },
+   {
+    "bas": 109.23,
+    "son": 112.51,
+    "metin": "Home I'd hate anywhere else. Okay"
+   },
+   {
+    "bas": 113.37,
+    "son": 115.37,
+    "metin": "My god good"
+   },
+   {
+    "bas": 115.51,
+    "son": 119.89,
+    "metin": "Who should the priest be it'll have to be the local bloke with yellow teeth and the massive uni brow"
+   },
+   {
+    "bas": 119.89,
+    "son": 121.89,
+    "metin": "Okay"
+   },
+   {
+    "bas": 121.89,
+    "son": 123.89,
+    "metin": "That's a lock for Hagrid"
+   },
+   {
+    "bas": 123.89,
+    "son": 127.27,
+    "metin": "Um"
+   },
+   {
+    "bas": 127.27,
+    "son": 129.27,
+    "metin": "Best man"
+   },
+   {
+    "bas": 129.27,
+    "son": 130.55,
+    "metin": "Best man"
+   },
+   {
+    "bas": 130.55,
+    "son": 133.55,
+    "metin": "Oh no, this is so hard. It's lose-lose, you know"
+   },
+   {
+    "bas": 133.55,
+    "son": 138.55,
+    "metin": "You piss off all the ones you don't pick and then you end up hating the one you do pick because he makes a bad speech and ruins the day"
+   },
+   {
+    "bas": 138.55,
+    "son": 140.55,
+    "metin": "Do you want to see these puppies or not?"
+   },
+   {
+    "bas": 140.55,
+    "son": 142.55,
+    "metin": "Yes, I do"
+   },
+   {
+    "bas": 142.55,
+    "son": 143.55,
+    "metin": "Jay"
+   },
+   {
+    "bas": 143.55,
+    "son": 144.55,
+    "metin": "It's your choice"
+   },
+   {
+    "bas": 144.55,
+    "son": 146.55,
+    "metin": "Oh, he's my best friend, but he's a moron"
+   },
+   {
+    "bas": 146.55,
+    "son": 147.55,
+    "metin": "Yeah, he will mess up everything"
+   },
+   {
+    "bas": 147.55,
+    "son": 148.55,
+    "metin": "Rory"
+   },
+   {
+    "bas": 148.55,
+    "son": 149.55,
+    "metin": "Sure"
+   },
+   {
+    "bas": 149.55,
+    "son": 150.55,
+    "metin": "No, Harry, Harry"
+   },
+   {
+    "bas": 150.55,
+    "son": 152.55,
+    "metin": "Harry it is. Let's do this"
+   },
+   {
+    "bas": 152.55,
+    "son": 153.55,
+    "metin": "Yeah"
+   },
+   {
+    "bas": 153.55,
+    "son": 154.55,
+    "metin": "Oh, Rory, sorry"
+   },
+   {
+    "bas": 154.55,
+    "son": 156.55,
+    "metin": "What? That's such a cheat"
+   },
+   {
+    "bas": 156.55,
+    "son": 158.55,
+    "metin": "Oh"
+   },
+   {
+    "bas": 158.55,
+    "son": 159.55,
+    "metin": "Okay, fine"
+   },
+   {
+    "bas": 159.55,
+    "son": 160.55,
+    "metin": "Honeymoon"
+   },
+   {
+    "bas": 160.55,
+    "son": 162.55,
+    "metin": "Bed and breakfast in Scotland"
+   },
+   {
+    "bas": 162.55,
+    "son": 164.55,
+    "metin": "I am not taking my pants off for Scotland"
+   },
+   {
+    "bas": 164.55,
+    "son": 166.55,
+    "metin": "Oh, but it's all we can afford"
+   },
+   {
+    "bas": 166.55,
+    "son": 167.55,
+    "metin": "Take off your pants"
+   },
+   {
+    "bas": 167.55,
+    "son": 168.55,
+    "metin": "I will not"
+   },
+   {
+    "bas": 168.55,
+    "son": 170.55,
+    "metin": "Take off your pants"
+   },
+   {
+    "bas": 170.55,
+    "son": 172.55,
+    "metin": "I want two weeks in Bali"
+   },
+   {
+    "bas": 172.55,
+    "son": 174.55,
+    "metin": "Take off those pants"
+   },
+   {
+    "bas": 174.55,
+    "son": 175.55,
+    "metin": "Help!"
+   },
+   {
+    "bas": 175.55,
+    "son": 183.65,
+    "metin": "Plan the break"
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 175.55,
+    "son": 183.65,
+    "metin": "Plan the break"
+   },
+   {
+    "bas": 183.65,
+    "son": 193.77,
+    "metin": "Right?"
+   },
+   {
+    "bas": 193.77,
+    "son": 197.77,
+    "metin": "Stanotte, amore, non ho più pensato a se"
+   },
+   {
+    "bas": 197.77,
+    "son": 202.77,
+    "metin": "Ho aperto gli occhi per guardare intorno a me"
+   },
+   {
+    "bas": 202.77,
+    "son": 216.56,
+    "metin": "E intorno a me girava il mondo"
+   }
+  ],
+  "anlatim_baslik": "Bebek haberi ve düğün kararları",
+  "anlatim": "Mary hamile olduğunu aileye müjdeler. O gece Tim'le şakalaşarak düğün kararlarını alırlar: tören evde yapılacak, nikâhı yerel papaz kıyacak, sağdıç Harry olacak. Balayı yerinde ise anlaşamazlar; Tim İskoçya'yı, Mary Bali'yi ister.",
+  "model_guven": 0.8
+ },
+ {
+  "id": "film_blade_runner_2049/klip_5050#olay_001",
+  "film": "film_blade_runner_2049",
+  "atlanan_sure_sn": 170.0,
+  "kategoriler": [
+   "ciplaklik",
+   "devam",
+   "ic_camasiri",
+   "komsu",
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 203.83,
+    "son": 456.17,
+    "metin": "Quiet, now I have to see."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 203.83,
+    "son": 456.17,
+    "metin": "Quiet, now I have to see."
+   },
+   {
+    "bas": 456.17,
+    "son": 458.17,
+    "metin": "I'm done with you."
+   },
+   {
+    "bas": 458.17,
+    "son": 474.02,
+    "metin": "You can go now."
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 458.17,
+    "son": 474.02,
+    "metin": "You can go now."
+   },
+   {
+    "bas": 474.02,
+    "son": 476.02,
+    "metin": "I've been inside you."
+   },
+   {
+    "bas": 476.02,
+    "son": 506.02,
+    "metin": "Not so much there as you think."
+   }
+  ],
+  "anlatim_baslik": "Joi, Mariette aracılığıyla K ile birlikte olur",
+  "anlatim": "Joi, Mariette'in bedeniyle eşleşerek K ile birlikte olur ve üçlü geceyi birlikte geçirir. Sonrasında Mariette ayrılırken Joi ile birbirlerine iğneleyici sözler söyler.",
+  "model_guven": 0.75
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_002",
+  "film": "film_cool_hand_luke",
+  "atlanan_sure_sn": 65.69,
+  "kategoriler": [
+   "ciplaklik",
+   "devam",
+   "komsu",
+   "sahipsiz",
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 60.53,
+    "son": 144.19,
+    "metin": "with your job, give you a chance to think about it."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 60.53,
+    "son": 144.19,
+    "metin": "with your job, give you a chance to think about it."
+   },
+   {
+    "bas": 144.19,
+    "son": 146.75,
+    "metin": "The hard road finally got to Mr. Lucas' war hero."
+   },
+   {
+    "bas": 147.67,
+    "son": 149.73,
+    "metin": "I'll be back at it in the morning, just need a little nap."
+   },
+   {
+    "bas": 149.95,
+    "son": 152.27,
+    "metin": "Man, I never thought they'd leave him in the box on his first day."
+   },
+   {
+    "bas": 153.77,
+    "son": 155.19,
+    "metin": "It's only supposed to be a joke."
+   },
+   {
+    "bas": 157.22,
+    "son": 158.06,
+    "metin": "Ain't no brutes."
+   },
+   {
+    "bas": 158.64,
+    "son": 160.54,
+    "metin": "I can't expect to learn everything the first day."
+   },
+   {
+    "bas": 162.26,
+    "son": 164.16,
+    "metin": "They've taught him a very valuable lesson."
+   },
+   {
+    "bas": 164.54,
+    "son": 168.56,
+    "metin": "Should give him all night to think about it."
+   },
+   {
+    "bas": 169.42,
+    "son": 170.86,
+    "metin": "We can't help it if he's square."
+   },
+   {
+    "bas": 171.42,
+    "son": 171.72,
+    "metin": "Andre?"
+   },
+   {
+    "bas": 172.62,
+    "son": 173.34,
+    "metin": "Of course not."
+   },
+   {
+    "bas": 174.28,
+    "son": 176.9,
+    "metin": "He ain't in the box because of the joke played on it."
+   },
+   {
+    "bas": 177.76,
+    "son": 178.78,
+    "metin": "He backsass."
+   },
+   {
+    "bas": 178.9,
+    "son": 179.62,
+    "metin": "Free man."
+   },
+   {
+    "bas": 180.48,
+    "son": 181.48,
+    "metin": "They got their rules."
+   },
+   {
+    "bas": 181.76,
+    "son": 183.12,
+    "metin": "We ain't got nothing to do with that."
+   },
+   {
+    "bas": 183.98,
+    "son": 186.24,
+    "metin": "It'll probably happen to him sooner or later anyway."
+   },
+   {
+    "bas": 186.76,
+    "son": 187.68,
+    "metin": "I'm plainer like him."
+   },
+   {
+    "bas": 188.4,
+    "son": 189.52,
+    "metin": "He got to learn the rules."
+   },
+   {
+    "bas": 193.02,
+    "son": 195.6,
+    "metin": "Yeah, them poor old bosses need all the help they can get."
+   },
+   {
+    "bas": 196.58,
+    "son": 197.82,
+    "metin": "You trying to say something?"
+   },
+   {
+    "bas": 198.24,
+    "son": 211.6,
+    "metin": "I have to flap me up some dust with it."
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 198.24,
+    "son": 211.6,
+    "metin": "I have to flap me up some dust with it."
+   },
+   {
+    "bas": 212.12,
+    "son": 213.66,
+    "metin": "49, one in the box, boss."
+   },
+   {
+    "bas": 214.34,
+    "son": 215.18,
+    "metin": "Right car."
+   },
+   {
+    "bas": 215.74,
+    "son": 217.44,
+    "metin": "49, one in the box."
+   },
+   {
+    "bas": 217.44,
+    "son": 251.07,
+    "metin": "Put them on here, boss."
+   }
+  ],
+  "anlatim_baslik": "Koğuşta hücre cezası konuşması",
+  "anlatim": "Akşam koğuşta yatmaya hazırlanan mahkûmlar, ilk gününde \"kutu\"ya (hücreye) kapatılan bir mahkûm hakkında konuşur. Bazıları bunu şakaya bağlasa da çoğu, adamın gardiyanlara karşılık verdiği için cezalandırıldığını ve buranın kurallarını öğrenmesi gerektiğini söyler.",
+  "model_guven": 0.55
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_003",
+  "film": "film_cool_hand_luke",
+  "atlanan_sure_sn": 40.46,
+  "kategoriler": [
+   "ciplaklik",
+   "devam",
+   "ic_camasiri",
+   "komsu",
+   "rating:questionable"
+  ],
+  "once_konusma": [
+   {
+    "bas": 214.34,
+    "son": 215.18,
+    "metin": "Right car."
+   },
+   {
+    "bas": 215.74,
+    "son": 217.44,
+    "metin": "49, one in the box."
+   },
+   {
+    "bas": 217.44,
+    "son": 251.07,
+    "metin": "Put them on here, boss."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 217.44,
+    "son": 251.07,
+    "metin": "Put them on here, boss."
+   },
+   {
+    "bas": 251.57,
+    "son": 254.67,
+    "metin": "You see that?"
+   },
+   {
+    "bas": 254.73,
+    "son": 255.25,
+    "metin": "You see that?"
+   },
+   {
+    "bas": 255.55,
+    "son": 256.61,
+    "metin": "I got eyes, don't I?"
+   },
+   {
+    "bas": 256.95,
+    "son": 258.73,
+    "metin": "Am I not going to see something that look like that?"
+   },
+   {
+    "bas": 274.42,
+    "son": 275.76,
+    "metin": "Wap it off here, boss."
+   },
+   {
+    "bas": 275.9,
+    "son": 276.68,
+    "metin": "Wap it off, yeah."
+   },
+   {
+    "bas": 277.0,
+    "son": 287.11,
+    "metin": "Taking them off here, boss."
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 277.0,
+    "son": 287.11,
+    "metin": "Taking them off here, boss."
+   },
+   {
+    "bas": 287.23,
+    "son": 287.99,
+    "metin": "All right, take it off."
+   },
+   {
+    "bas": 288.35,
+    "son": 290.13,
+    "metin": "Damn things is blocking the scenery."
+   },
+   {
+    "bas": 294.01,
+    "son": 295.01,
+    "metin": "Oh, man, oh, man."
+   },
+   {
+    "bas": 295.07,
+    "son": 295.61,
+    "metin": "I'm dying."
+   },
+   {
+    "bas": 295.77,
+    "son": 296.45,
+    "metin": "I'm dying."
+   },
+   {
+    "bas": 296.81,
+    "son": 332.78,
+    "metin": "I'm dying."
+   }
+  ],
+  "anlatim_baslik": "Yol kenarındaki evde araba yıkayan genç kadın",
+  "anlatim": "Yol çalışması sırasında mahkûmlar, yakındaki bir evin önünde arabayı yıkayan genç bir kadını fark eder. Kadın onları kasıtlı olarak kışkırtır, mahkûmlar ise işi bırakıp ona bakakalır ve aralarında şakalaşırlar. Bu sırada gardiyanlardan izin alarak çalışma alanında yer değiştirmeye devam ederler.",
+  "model_guven": 0.7
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_004",
+  "film": "film_cool_hand_luke",
+  "atlanan_sure_sn": 73.95,
+  "kategoriler": [
+   "ciplaklik",
+   "devam",
+   "ic_camasiri",
+   "komsu",
+   "sahipsiz",
+   "sekans"
+  ],
+  "once_konusma": [
+   {
+    "bas": 294.01,
+    "son": 295.01,
+    "metin": "Oh, man, oh, man."
+   },
+   {
+    "bas": 295.07,
+    "son": 295.61,
+    "metin": "I'm dying."
+   },
+   {
+    "bas": 295.77,
+    "son": 296.45,
+    "metin": "I'm dying."
+   },
+   {
+    "bas": 296.81,
+    "son": 332.78,
+    "metin": "I'm dying."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 296.81,
+    "son": 332.78,
+    "metin": "I'm dying."
+   },
+   {
+    "bas": 338.43,
+    "son": 341.91,
+    "metin": "She ain't got nothing but one safety pin holding that thing on."
+   },
+   {
+    "bas": 344.3,
+    "son": 345.08,
+    "metin": "Come on, safety pin."
+   },
+   {
+    "bas": 345.16,
+    "son": 350.54,
+    "metin": "Come on, baby."
+   },
+   {
+    "bas": 350.64,
+    "son": 350.96,
+    "metin": "Pop."
+   },
+   {
+    "bas": 351.28,
+    "son": 358.8,
+    "metin": "If I done, don't strike me blind for another couple of minutes."
+   },
+   {
+    "bas": 358.8,
+    "son": 367.16,
+    "metin": "Hey, Lucille, boy, where'd you get that?"
+   },
+   {
+    "bas": 368.2,
+    "son": 369.64,
+    "metin": "That's Lucille, you mullethead."
+   },
+   {
+    "bas": 370.74,
+    "son": 375.38,
+    "metin": "Anything so innocent and built like that just got to be named Lucille."
+   },
+   {
+    "bas": 377.8,
+    "son": 378.7,
+    "metin": "Love it, baby."
+   },
+   {
+    "bas": 379.48,
+    "son": 380.28,
+    "metin": "Clean that car."
+   },
+   {
+    "bas": 380.58,
+    "son": 381.14,
+    "metin": "Love it."
+   },
+   {
+    "bas": 381.5,
+    "son": 417.06,
+    "metin": "Boy, she knows exactly what she's doing."
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 381.5,
+    "son": 417.06,
+    "metin": "Boy, she knows exactly what she's doing."
+   },
+   {
+    "bas": 417.76,
+    "son": 420.12,
+    "metin": "She's driving us crazy and loving every minute of it."
+   },
+   {
+    "bas": 421.08,
+    "son": 423.28,
+    "metin": "Now shut your mouth about my Lucille."
+   },
+   {
+    "bas": 423.28,
+    "son": 436.79,
+    "metin": "Oh, my God, I had a car."
+   }
+  ],
+  "anlatim_baslik": "Mahkûmlar araba yıkayan kadını izler",
+  "anlatim": "Yol kenarında çalışan mahkûmlar, yakındaki evin önünde arabasını yıkayan genç bir kadını uzaktan izler. Kadının onları kasten kışkırttığını düşünürler, aralarında ona \"Lucille\" adını takıp şakalaşırlar.",
+  "model_guven": 0.8
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_005",
+  "film": "film_cool_hand_luke",
+  "atlanan_sure_sn": 116.16,
+  "kategoriler": [
+   "banyo",
+   "ciplaklik",
+   "devam",
+   "komsu",
+   "rating:questionable",
+   "sahipsiz",
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 381.5,
+    "son": 417.06,
+    "metin": "Boy, she knows exactly what she's doing."
+   },
+   {
+    "bas": 417.76,
+    "son": 420.12,
+    "metin": "She's driving us crazy and loving every minute of it."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 417.76,
+    "son": 420.12,
+    "metin": "She's driving us crazy and loving every minute of it."
+   },
+   {
+    "bas": 421.08,
+    "son": 423.28,
+    "metin": "Now shut your mouth about my Lucille."
+   },
+   {
+    "bas": 423.28,
+    "son": 436.79,
+    "metin": "Oh, my God, I had a car."
+   },
+   {
+    "bas": 437.01,
+    "son": 438.01,
+    "metin": "B-I-I-I-O."
+   },
+   {
+    "bas": 438.21,
+    "son": 439.31,
+    "metin": "Oh, my God, I had a car."
+   },
+   {
+    "bas": 439.43,
+    "son": 440.25,
+    "metin": "B-I-I-I-O."
+   },
+   {
+    "bas": 440.47,
+    "son": 441.73,
+    "metin": "And on the phone, he had a pig."
+   },
+   {
+    "bas": 442.05,
+    "son": 442.61,
+    "metin": "B-I-I-I-O."
+   },
+   {
+    "bas": 443.25,
+    "son": 443.99,
+    "metin": "B-I-I-O."
+   },
+   {
+    "bas": 444.49,
+    "son": 448.18,
+    "metin": "B-I-I-I-O."
+   },
+   {
+    "bas": 448.18,
+    "son": 448.62,
+    "metin": "Come on."
+   },
+   {
+    "bas": 449.06,
+    "son": 450.58,
+    "metin": "B-I-I-I-I-O."
+   },
+   {
+    "bas": 450.96,
+    "son": 452.16,
+    "metin": "Will you shut up, Bubba Lugar?"
+   },
+   {
+    "bas": 452.36,
+    "son": 453.38,
+    "metin": "Don't you leave him alone, man."
+   },
+   {
+    "bas": 453.38,
+    "son": 453.82,
+    "metin": "He's happy."
+   },
+   {
+    "bas": 454.0,
+    "son": 455.24,
+    "metin": "It's because he's a dare moron."
+   },
+   {
+    "bas": 455.42,
+    "son": 456.78,
+    "metin": "Why don't you shut your mouth?"
+   },
+   {
+    "bas": 456.78,
+    "son": 457.76,
+    "metin": "Hey, go, go, go, go, go."
+   },
+   {
+    "bas": 457.76,
+    "son": 509.58,
+    "metin": "Gettin' up here, car."
+   },
+   {
+    "bas": 510.16,
+    "son": 510.66,
+    "metin": "Hey, no."
+   },
+   {
+    "bas": 513.52,
+    "son": 513.98,
+    "metin": "Giddy up."
+   },
+   {
+    "bas": 514.76,
+    "son": 515.02,
+    "metin": "Yeah."
+   },
+   {
+    "bas": 515.52,
+    "son": 516.22,
+    "metin": "Love it, car."
+   },
+   {
+    "bas": 520.26,
+    "son": 520.6,
+    "metin": "Yeah."
+   },
+   {
+    "bas": 520.6,
+    "son": 523.14,
+    "metin": "Isn't that big, car?"
+   },
+   {
+    "bas": 524.0,
+    "son": 524.48,
+    "metin": "No."
+   }
+  ],
+  "sonra_konusma": [],
+  "anlatim_baslik": "Mahkumlar Lucille'in araba yıkamasını izler",
+  "anlatim": "Yol işinde çalışan mahkumlar, yakındaki evin önünde arabasını yıkayan genç kadını (Lucille) uzaktan izler. Kadının onlara bilerek gösteriş yaptığını düşünüp kendi aralarında şakalaşır ve takılırlar. Sahne bittiğinde mahkumlar yeniden işlerinin başına döner.",
+  "model_guven": 0.7
+ },
+ {
+  "id": "film_flash_gordon/klip_2617#olay_001",
+  "film": "film_flash_gordon",
+  "atlanan_sure_sn": 99.67,
+  "kategoriler": [
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 11.36,
+    "son": 11.9,
+    "metin": "I'll return."
+   },
+   {
+    "bas": 15.1,
+    "son": 16.42,
+    "metin": "Begin to reprogram."
+   },
+   {
+    "bas": 19.75,
+    "son": 21.19,
+    "metin": "Continue to level six."
+   },
+   {
+    "bas": 21.77,
+    "son": 22.59,
+    "metin": "Level six?"
+   },
+   {
+    "bas": 23.05,
+    "son": 24.37,
+    "metin": "I gave you an order."
+   },
+   {
+    "bas": 25.07,
+    "son": 26.81,
+    "metin": "Program the subject to level six."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 43.76,
+    "son": 46.4,
+    "metin": "Your left hand controls direction."
+   },
+   {
+    "bas": 47.78,
+    "son": 48.98,
+    "metin": "Right does the altitude."
+   },
+   {
+    "bas": 51.56,
+    "son": 53.64,
+    "metin": "And use your fingers too this time."
+   },
+   {
+    "bas": 59.82,
+    "son": 60.52,
+    "metin": "Gently, darling."
+   },
+   {
+    "bas": 61.52,
+    "son": 63.5,
+    "metin": "It's extremely sensitive."
+   },
+   {
+    "bas": 67.86,
+    "son": 68.52,
+    "metin": "What's that?"
+   },
+   {
+    "bas": 68.72,
+    "son": 70.1,
+    "metin": "That's the planet Aquaria."
+   },
+   {
+    "bas": 72.08,
+    "son": 79.94,
+    "metin": "Now take a left turn over Phrygia."
+   },
+   {
+    "bas": 80.88,
+    "son": 82.2,
+    "metin": "The next moon rising."
+   },
+   {
+    "bas": 86.86,
+    "son": 88.5,
+    "metin": "Every moon of Mongo is a kingdom."
+   },
+   {
+    "bas": 89.78,
+    "son": 92.58,
+    "metin": "My father keeps them fighting each other constantly."
+   },
+   {
+    "bas": 94.0,
+    "son": 98.02,
+    "metin": "It's a really brilliant strategy."
+   },
+   {
+    "bas": 99.42,
+    "son": 101.5,
+    "metin": "Why don't they team up and overthrow them?"
+   },
+   {
+    "bas": 102.0,
+    "son": 102.64,
+    "metin": "Team up?"
+   },
+   {
+    "bas": 103.24,
+    "son": 104.38,
+    "metin": "What does that mean?"
+   },
+   {
+    "bas": 105.24,
+    "son": 106.76,
+    "metin": "Maybe I'll show you sometime."
+   },
+   {
+    "bas": 108.14,
+    "son": 108.74,
+    "metin": "Wonderful."
+   },
+   {
+    "bas": 109.88,
+    "son": 112.32,
+    "metin": "You can do that when I take you to Scythera."
+   },
+   {
+    "bas": 112.7,
+    "son": 113.22,
+    "metin": "Where?"
+   },
+   {
+    "bas": 114.92,
+    "son": 116.8,
+    "metin": "It's my secret pleasure, moon."
+   },
+   {
+    "bas": 116.8,
+    "son": 121.28,
+    "metin": "I have a little palace there, built just for two."
+   },
+   {
+    "bas": 123.05,
+    "son": 124.53,
+    "metin": "Wait a minute, Aura."
+   },
+   {
+    "bas": 124.81,
+    "son": 126.65,
+    "metin": "Oh, Flash, I saved your life."
+   },
+   {
+    "bas": 127.07,
+    "son": 138.66,
+    "metin": "Drink this."
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 139.32,
+    "son": 139.82,
+    "metin": "What is it?"
+   },
+   {
+    "bas": 139.82,
+    "son": 140.42,
+    "metin": "It has no name?"
+   },
+   {
+    "bas": 140.42,
+    "son": 141.34,
+    "metin": "It has no name."
+   },
+   {
+    "bas": 141.34,
+    "son": 145.18,
+    "metin": "Many brave men died to bring it here from the galaxy of pleasure."
+   },
+   {
+    "bas": 146.6,
+    "son": 150.04,
+    "metin": "It'll make your nights with Ming more agreeable."
+   },
+   {
+    "bas": 150.42,
+    "son": 153.49,
+    "metin": "Will it make me forget?"
+   },
+   {
+    "bas": 153.49,
+    "son": 154.59,
+    "metin": "No."
+   },
+   {
+    "bas": 154.59,
+    "son": 157.27,
+    "metin": "But it will make you not mind remembering."
+   }
+  ],
+  "anlatim_baslik": "Aura ile Flash'ın uçuşu",
+  "anlatim": "Aura, Flash'a bir uçan aracı nasıl kullanacağını öğretir. Birlikte Mongo'nun aylarının üzerinden uçarlar ve Aura, babasının krallıkları birbirine düşürdüğünü anlatır. Aura, Flash'a yakınlaşıp onu Scythera'daki küçük sarayına götürmek istediğini söyler. Flash bir an duraksar ama Aura, hayatını kurtardığını hatırlatır. Ardından sahne, Dale'e bir içki uzatılan ana geçer.",
+  "model_guven": 0.7
+ },
+ {
+  "id": "film_flash_gordon/klip_2617#olay_002",
+  "film": "film_flash_gordon",
+  "atlanan_sure_sn": 13.12,
+  "kategoriler": [
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 183.83,
+    "son": 184.45,
+    "metin": "Think to him?"
+   },
+   {
+    "bas": 185.77,
+    "son": 186.49,
+    "metin": "Of course."
+   },
+   {
+    "bas": 187.31,
+    "son": 188.85,
+    "metin": "Don't you have telepathy on Earth?"
+   },
+   {
+    "bas": 189.95,
+    "son": 192.13,
+    "metin": "Hey, could I call Dale on this?"
+   },
+   {
+    "bas": 192.73,
+    "son": 194.05,
+    "metin": "If I showed you how."
+   },
+   {
+    "bas": 194.63,
+    "son": 195.67,
+    "metin": "But I'm not going to."
+   },
+   {
+    "bas": 196.31,
+    "son": 198.37,
+    "metin": "Please, show me how to tune into Dale."
+   },
+   {
+    "bas": 199.35,
+    "son": 201.99,
+    "metin": "You have to persuade me much better than that."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 207.14,
+    "son": 208.12,
+    "metin": "What are you doing?"
+   },
+   {
+    "bas": 209.22,
+    "son": 210.18,
+    "metin": "Are you mad?"
+   },
+   {
+    "bas": 210.66,
+    "son": 211.36,
+    "metin": "Let me go."
+   },
+   {
+    "bas": 211.44,
+    "son": 212.76,
+    "metin": "We're diving into Phrygia."
+   },
+   {
+    "bas": 213.14,
+    "son": 213.72,
+    "metin": "Pull her up."
+   },
+   {
+    "bas": 213.72,
+    "son": 215.12,
+    "metin": "Just tune me into Dale."
+   },
+   {
+    "bas": 215.6,
+    "son": 229.75,
+    "metin": "Hey, Flash, are you getting over?"
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 215.6,
+    "son": 229.75,
+    "metin": "Hey, Flash, are you getting over?"
+   },
+   {
+    "bas": 230.79,
+    "son": 234.66,
+    "metin": "Oh, my head."
+   },
+   {
+    "bas": 236.86,
+    "son": 238.86,
+    "metin": "Oh, Flash, if it only was you."
+   },
+   {
+    "bas": 239.78,
+    "son": 240.9,
+    "metin": "She's not getting me."
+   },
+   {
+    "bas": 241.44,
+    "son": 242.68,
+    "metin": "Don't use your mouth."
+   },
+   {
+    "bas": 243.52,
+    "son": 244.64,
+    "metin": "Use your brain."
+   },
+   {
+    "bas": 244.64,
+    "son": 248.27,
+    "metin": "I'm with you, Dale."
+   },
+   {
+    "bas": 248.71,
+    "son": 251.07,
+    "metin": "Just concentrate hard and think to me."
+   }
+  ],
+  "anlatim_baslik": "Flash, Aura'yı ikna etmek için gemiyi dalışa sokar",
+  "anlatim": "Flash, Aura'yı kendisine Dale'e nasıl ulaşacağını göstermeye zorlamak için gemiyi aniden dalışa geçirir; Aura panikle ondan dümeni bırakmasını ister. Sonunda Aura razı olur ve düşünce yükselticisini Dale'e ayarlar; Flash, Dale'e zihinden seslenmeye başlar.",
+  "model_guven": 0.72
+ },
+ {
+  "id": "film_flash_gordon/klip_2617#olay_003",
+  "film": "film_flash_gordon",
+  "atlanan_sure_sn": 83.67,
+  "kategoriler": [
+   "ciplaklik",
+   "devam",
+   "komsu",
+   "sekans",
+   "yakinlasma"
+  ],
+  "once_konusma": [
+   {
+    "bas": 209.22,
+    "son": 210.18,
+    "metin": "Are you mad?"
+   },
+   {
+    "bas": 210.66,
+    "son": 211.36,
+    "metin": "Let me go."
+   },
+   {
+    "bas": 211.44,
+    "son": 212.76,
+    "metin": "We're diving into Phrygia."
+   },
+   {
+    "bas": 213.14,
+    "son": 213.72,
+    "metin": "Pull her up."
+   },
+   {
+    "bas": 213.72,
+    "son": 215.12,
+    "metin": "Just tune me into Dale."
+   },
+   {
+    "bas": 215.6,
+    "son": 229.75,
+    "metin": "Hey, Flash, are you getting over?"
+   },
+   {
+    "bas": 230.79,
+    "son": 234.66,
+    "metin": "Oh, my head."
+   },
+   {
+    "bas": 236.86,
+    "son": 238.86,
+    "metin": "Oh, Flash, if it only was you."
+   }
+  ],
+  "atlanan_sirada_konusma": [
+   {
+    "bas": 239.78,
+    "son": 240.9,
+    "metin": "She's not getting me."
+   },
+   {
+    "bas": 241.44,
+    "son": 242.68,
+    "metin": "Don't use your mouth."
+   },
+   {
+    "bas": 243.52,
+    "son": 244.64,
+    "metin": "Use your brain."
+   },
+   {
+    "bas": 244.64,
+    "son": 248.27,
+    "metin": "I'm with you, Dale."
+   },
+   {
+    "bas": 248.71,
+    "son": 251.07,
+    "metin": "Just concentrate hard and think to me."
+   },
+   {
+    "bas": 251.45,
+    "son": 252.17,
+    "metin": "It's telepathy."
+   },
+   {
+    "bas": 252.45,
+    "son": 252.67,
+    "metin": "Over."
+   },
+   {
+    "bas": 253.17,
+    "son": 254.29,
+    "metin": "Can this be real?"
+   },
+   {
+    "bas": 255.87,
+    "son": 257.61,
+    "metin": "I saw you executed."
+   },
+   {
+    "bas": 258.15,
+    "son": 258.99,
+    "metin": "I was saved."
+   },
+   {
+    "bas": 259.19,
+    "son": 260.19,
+    "metin": "I'm still alive."
+   },
+   {
+    "bas": 260.95,
+    "son": 262.19,
+    "metin": "Oh, thank God."
+   },
+   {
+    "bas": 262.79,
+    "son": 263.47,
+    "metin": "Where are you?"
+   },
+   {
+    "bas": 263.97,
+    "son": 266.91,
+    "metin": "In a rocket, racing to Arborea to get help."
+   },
+   {
+    "bas": 267.35,
+    "son": 267.97,
+    "metin": "Are you okay?"
+   },
+   {
+    "bas": 268.17,
+    "son": 268.39,
+    "metin": "Over."
+   },
+   {
+    "bas": 269.17,
+    "son": 270.57,
+    "metin": "I'm locked in Ming's bedroom."
+   },
+   {
+    "bas": 271.23,
+    "son": 271.91,
+    "metin": "Fake him out."
+   },
+   {
+    "bas": 272.27,
+    "son": 272.71,
+    "metin": "How?"
+   },
+   {
+    "bas": 273.17,
+    "son": 274.33,
+    "metin": "Girls know how, Dale."
+   },
+   {
+    "bas": 274.61,
+    "son": 275.51,
+    "metin": "It's been done to me."
+   },
+   {
+    "bas": 276.13,
+    "son": 277.61,
+    "metin": "Fake him out till I get back."
+   },
+   {
+    "bas": 277.91,
+    "son": 278.13,
+    "metin": "Over."
+   },
+   {
+    "bas": 278.29,
+    "son": 279.93,
+    "metin": "It's too dangerous for you here."
+   },
+   {
+    "bas": 280.01,
+    "son": 281.01,
+    "metin": "You can't come back."
+   },
+   {
+    "bas": 281.53,
+    "son": 282.43,
+    "metin": "Stay where you're safe."
+   },
+   {
+    "bas": 283.57,
+    "son": 284.43,
+    "metin": "Oh, my God."
+   },
+   {
+    "bas": 284.47,
+    "son": 285.87,
+    "metin": "This girl's really turning me on."
+   },
+   {
+    "bas": 286.45,
+    "son": 287.87,
+    "metin": "I didn't quite get that."
+   },
+   {
+    "bas": 287.95,
+    "son": 288.51,
+    "metin": "Think it again."
+   },
+   {
+    "bas": 290.47,
+    "son": 291.71,
+    "metin": "Forget I thought it."
+   },
+   {
+    "bas": 291.97,
+    "son": 292.95,
+    "metin": "It wasn't about you."
+   },
+   {
+    "bas": 293.11,
+    "son": 293.39,
+    "metin": "Over."
+   },
+   {
+    "bas": 293.63,
+    "son": 294.03,
+    "metin": "What?"
+   },
+   {
+    "bas": 295.61,
+    "son": 296.17,
+    "metin": "Hang up."
+   },
+   {
+    "bas": 296.31,
+    "son": 296.97,
+    "metin": "I've got to go."
+   },
+   {
+    "bas": 297.51,
+    "son": 297.91,
+    "metin": "Where?"
+   },
+   {
+    "bas": 298.13,
+    "son": 298.91,
+    "metin": "Someone's coming."
+   },
+   {
+    "bas": 298.97,
+    "son": 300.89,
+    "metin": "We've got to stop thinking to each other."
+   },
+   {
+    "bas": 303.2,
+    "son": 305.52,
+    "metin": "His Imperial Highness will be here very soon."
+   },
+   {
+    "bas": 305.52,
+    "son": 308.92,
+    "metin": "Shall I pour?"
+   },
+   {
+    "bas": 309.84,
+    "son": 310.36,
+    "metin": "Please."
+   },
+   {
+    "bas": 313.39,
+    "son": 314.45,
+    "metin": "Wouldn't you like a sip?"
+   },
+   {
+    "bas": 315.83,
+    "son": 316.59,
+    "metin": "Oh, no."
+   },
+   {
+    "bas": 316.89,
+    "son": 318.53,
+    "metin": "It's forbidden for us slaves."
+   },
+   {
+    "bas": 318.95,
+    "son": 322.07,
+    "metin": "Oh, believe me, honey, that's quality stuff."
+   },
+   {
+    "bas": 322.55,
+    "son": 323.25,
+    "metin": "Have some."
+   }
+  ],
+  "sonra_konusma": [
+   {
+    "bas": 322.55,
+    "son": 323.25,
+    "metin": "Have some."
+   },
+   {
+    "bas": 325.31,
+    "son": 326.41,
+    "metin": "Listen, we're all girls here."
+   },
+   {
+    "bas": 326.47,
+    "son": 327.15,
+    "metin": "I won't tell."
+   },
+   {
+    "bas": 327.91,
+    "son": 329.15,
+    "metin": "Just one sip."
+   },
+   {
+    "bas": 330.65,
+    "son": 331.97,
+    "metin": "Live a little, huh?"
+   },
+   {
+    "bas": 341.31,
+    "son": 342.09,
+    "metin": "Bottom sip?"
+   },
+   {
+    "bas": 342.09,
+    "son": 349.71,
+    "metin": "What is your name?"
+   },
+   {
+    "bas": 349.81,
+    "son": 350.59,
+    "metin": "Hans Zarkov."
+   }
+  ],
+  "anlatim_baslik": "Dale ile Flash zihinden haberleşir",
+  "anlatim": "Ming'in yatak odasına kapatılan Dale, roketle Arborea'ya giden Flash'la telepati yoluyla konuşur. Flash, kendisi dönene kadar Ming'i oyalamasını söyler. Birisi gelince bağlantıyı keserler. Ardından içeri bir hizmetçi girer, Ming'in birazdan geleceğini haber verir ve Dale'e içki koyar. Dale de yasak olduğunu söyleyen hizmetçiyi içmesi için ikna etmeye çalışır.",
+  "model_guven": 0.75
+ }
+]

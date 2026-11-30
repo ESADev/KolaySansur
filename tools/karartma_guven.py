@@ -86,6 +86,77 @@ def olc(yol, w=W, kaynak=None, t0=0.0, sure=0.0):
     return fps, satir
 
 
+KAPLAMA_ADIM = 3      # her N karede bir kişi bölütleme
+KENAR = 6             # 320 px genişlikte taşma bandı
+KARARTILMIS = 0.4     # kişi maskesinin bu payı karartılmışsa "karartılan kişi"
+
+
+def kaplama(render, kaynak, t0, sure, w=W):
+    """Karartılan her kişinin AÇIK payı (kişi ∧ ¬karartma), aynı çekimde kutu eşleşmesiyle izlenip kendi medyanından
+    sapma olarak. Yüz açıklığı kasıtlı ve sabit → medyana girer; hareket gecikmesiyle baş/kol taşması sıçrama yapar.
+    Döner: [(t, sıçrama, ölçek)] — GPU (RTMDet-Ins) kullanır."""
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))))
+    from kolaysansur.gercek.segment import PersonSeg
+    seg = PersonSeg(); eş = esleme(render, kaynak, t0, sure)
+    cap = cv2.VideoCapture(str(render)); fps = cap.get(cv2.CAP_PROP_FPS) or 24
+    sc = cv2.VideoCapture(str(kaynak)); sc.set(cv2.CAP_PROP_POS_MSEC, t0 * 1000); sj = -1; sx = None
+    olcum = []; onceki_g = None; cekim = 0; i = -1
+    while True:
+        ok, im = cap.read(); i += 1
+        if not ok:
+            break
+        if i >= len(eş) or eş[i] is None:
+            continue
+        hedef = eş[i]
+        if hedef < sj:
+            sc.set(cv2.CAP_PROP_POS_MSEC, t0 * 1000); sj = -1
+        while sj < hedef:
+            ok2, sx = sc.read(); sj += 1
+            if not ok2:
+                sx = None; break
+        h = int(im.shape[0] * w / im.shape[1]); r = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
+        g = cv2.cvtColor(r, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        if onceki_g is not None and float(np.abs(g - onceki_g).mean()) > KESME:
+            cekim += 1
+        onceki_g = g
+        if sx is None or i % KAPLAMA_ADIM:
+            continue
+        src = cv2.resize(sx, (w, h), interpolation=cv2.INTER_AREA)
+        D = (r.max(2) <= SIYAH) & (src.max(2) > 3 * SIYAH)
+        for inst in seg(sx):
+            m = cv2.resize(inst.mask.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST)
+            m = cv2.erode(m, np.ones((3, 3), np.uint8)).astype(bool)
+            n = m.sum()
+            if n < 40 or (m & D).sum() / n < KARARTILMIS:
+                continue
+            b = inst.box * (w / sx.shape[1])
+            # Taşma karartmanın KENARINDA olur; bölütleme kişiyi yanındakiyle birleştirince uzak pikseller sayılmasın
+            yakin = cv2.dilate(D.astype(np.uint8), np.ones((2 * KENAR + 1, 2 * KENAR + 1), np.uint8)).astype(bool)
+            olcum.append((i / fps, cekim, b, float((m & ~D & yakin).sum() / max(1, (m & D).sum())), float((b[3] - b[1]) / h)))
+    # aynı çekim + kutu örtüşmesiyle izle, iz medyanından sapma
+    izler = []
+    for t, c, b, a, o in olcum:
+        en = None
+        for z in izler:
+            if z["c"] == c and _iou(z["b"], b) > 0.3 and t - z["t"] < 1.0:
+                en = z; break
+        if en is None:
+            en = {"c": c, "v": []}; izler.append(en)
+        en.update(b=b, t=t); en["v"].append((t, a, o))
+    sonuc = []
+    for z in izler:
+        med = float(np.median([a for _, a, _ in z["v"]]))
+        sonuc += [(t, max(0.0, a - med), o) for t, a, o in z["v"]]
+    return sorted(sonuc)
+
+
+def _iou(a, b):
+    x1, y1, x2, y2 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    i = max(0, x2 - x1) * max(0, y2 - y1)
+    return i / max(1e-6, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - i)
+
+
 def saniyeler(fps, satir):
     sn = {}
     for t, alan, olcek, tut, kh, kes in satir:
@@ -105,6 +176,11 @@ if __name__ == "__main__":
     else:
         fps, satir = olc(arg[1])
     S = saniyeler(fps, satir)
+    if "--kaplama" in arg and "--set" in arg:
+        K = kaplama(f"out/gercek/karartma/klip/{no:02d}.mp4", Path.home() / "Videos/gercek/korpus" / a["film"] / a["klip"] / "klip.mkv", a["t0"], a["t1"] - a["t0"])
+        for s_ in S:
+            v = [x[1] for x in K if int(x[0]) == s_["sn"]]
+            s_["sicrama"] = round(max(v), 3) if v else 0.0
     if "--json" in sys.argv:
         json.dump(S, open(arg[arg.index("--json") + 1], "w"))
     for s in S:
