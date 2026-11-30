@@ -581,3 +581,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   5344-5466 atlanıyor, 5473-5514 sevişme sonrası giyinme (ic 0.21/0.26) kaçıyor. YÖNTEM: KS_IC_ART (varsayılan kapalı) —
   güçlü VLM yatak/öpüşme ya da dedektör çıplaklık/yakınlaşma atlamasının ±60 sn içinde ic ≥ eşik → atla. dec_fark BR2049
   0.2: 5465-5514 kapanıyor, +2 küçük çekim (2157 klibi 417-431, 8139 klibi 78-82). Tüm korpus A/B koşuyor: ia0 vs ia20.
+- (20:17) A/B ia0→ia20 (KS_IC_ART=0.2, zincirli): kaçan 1930→1712 (−218), fazla +307, uzak +106. Ölçüt geçiyor AMA −127'si
+  tek film (CHL); CHL hariç −91 / uzak +104 → geçmiyor. Flash Gordon uzak +87: küçük ic_ard tohumları karma/sekans ile
+  büyüyor. Varyant: ic_ard çekimi zincir tohumu olmasın (KS_IC_ART_ZINCIR=0, kategori ic_camasiri) → ia20z koşuyor.

@@ -138,6 +138,7 @@ OPUS_ART_GUCLU = 0.9
 # sevişme sonrası giyiniyor: ic 0.21/0.26, sahne atlanıyor ama ardı kaçıyor). A/B; boş: kapalı
 _ia = __import__("os").environ.get("KS_IC_ART", "")
 IC_ART: float | None = float(_ia) if _ia else None
+IC_ART_ZINCIR = __import__("os").environ.get("KS_IC_ART_ZINCIR", "0") == "1"   # ic_ard çekimi sekans/karma tohumu olsun mu
 ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
 ZAYIF_YOGUN_SN = 60.0
 KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
@@ -1046,7 +1047,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 # Yalnız iç çamaşırı sebebiyle atlanan çekim zincir (sekans/karma) tohumu olmaz: A/B'de karma ile 84 sn'ye
                 # kadar büyüyordu (City of God 305-397, About Time plaj 75-102); kendi çekimi atlanır (2026-11-30)
                 "action": "skip", "mute": False,
-                "categories": ["ic_camasiri"] if not IC_SEKSI_TOHUM and all(x.startswith("ic_seksi:") for x in neden)
+                "categories": ["ic_camasiri"] if all((x.startswith("ic_seksi:") and not IC_SEKSI_TOHUM)
+                                                     or (x.startswith("vlm_ic_ard:") and not IC_ART_ZINCIR) for x in neden)
                 else ["yakinlasma"], "reasons": neden,
             })
 
