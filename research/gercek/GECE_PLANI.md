@@ -448,3 +448,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   #10 "alarm var kadın yok" kuralı zaten var (sahipsiz, eşik 0.7) ama BTTF penceresinde JoyTag alarm vermiyor (nude ≤0.15,
   breasts ≤0.3) → yöntem adayı: uzak küçük figür için kareyi döşeyip (SAHI) parça başına NudeNet/JoyTag.
   30 klip yeniden render ediliyor (render_0530.log); #1-#4 kod değişikliklerinden önce başladı → sonra yeniden render.
+- (10:36) Spartacus baş lekeleri: cinsiyeti belirsiz iz (yüz yok, beden zayıf) prep'te varsayılan kadın ('kadin:0.55')
+  → kasıtlı temkin (kaçan > fazla), değiştirilmedi. #16 kalça: odak maskesi küçülünce son sağlam maske (ODAK_TUT 4).
+  İç çamaşırı açıklık kuralı (IC_SEKSI): VLM ic ≥ 0.5 + açık iç çamaşırı etiketi (tam kare/kırpım) ≥ 0.45 → atla.
+  Alien finali 3 çekim, Black Bag #15 76-91 sn yakalandı; Flash Gordon/Crash/BR2049/Butch etkisiz. A/B ic0 kuyrukta.
