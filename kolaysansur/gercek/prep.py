@@ -40,7 +40,7 @@ MALE_TAG, MALE_GAP = 0.6, 0.2
 # yüzü girebiliyor (25:09 Catelyn ↔ Ned). Yüzü erkek, beden ortancası ≥ 0.02 olan 129 iz: elle bakılan 36'nın neredeyse
 # hepsi kadın (Sansa, Catelyn, Arya, hizmetçiler). Mentalist'te bu durumda 1 iz.
 BODY_OVER_FACE = 0.02
-KADIN_VLM = float(__import__("os").environ.get("KS_KADIN_VLM", "0.75"))
+KADIN_VLM = float(__import__("os").environ.get("KS_KADIN_VLM", "0.70"))
 # Kafalı-yüzsüz aşama (vlm.kafali_adaylari): 0.75/%75 ile GoT'ta 8 izden 6'sı erkek/kalabalıktı (ense, yaşlı adam);
 # 0.85/%60 Boys 3/3 kadın + Annihilation 39'u tutup GoT'u 2'ye indiriyor (2026-11-30)
 KAFALI_VLM, KAFALI_PAY = 0.85, 0.5   # %60 Annihilation #30 sırt çantalı kadını (2/4) kaçırıyordu; %50 GoT +2 (biri kalabalık)

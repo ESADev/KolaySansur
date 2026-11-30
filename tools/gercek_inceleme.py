@@ -38,9 +38,11 @@ def _onayli():
 KARARLAR = [
     {"id": "ic_camasiri", "soru": "Kadın iç çamaşırıyla görünüyor, çıplaklık yok. Bugün kadın siyah siluetle karartılıyor, sahne atlanmıyor. "
      "Videolarda karartmanın yerinde kaçak var mı bak: kaçak yoksa 'karartma yeter', güvenmiyorsan 'atlansın'. "
-     "Bilmen gereken: bu videoları hazırlarken iki kaçak buldum. Alien finalinin ilk ~3,5 sn'sinde kadının çıplak omzu ve kolu açık kaldı "
-     "(o videoyu bu yüzden koymadım). Crash'in başında kameranın önünden bulanık geçen kadın yarım saniye karartılmadı (o kısmı kestim).",
-     "video": [["ic_br2049", "Blade Runner 2049 sabah sahnesi (64 sn)"], ["ic_crash", "Crash, yatak kenarı (21 sn, baştaki kaçak kesildi)"]],
+     "Bilmen gereken: bu videoları hazırlarken iki kaçak buldum. Alien finalinde kadın erkek sanılıyordu, filmin flaş karelerinde omzu ve kolu "
+     "açık kalıyordu; düzeltildi (30 Kas 17:20), flaş kareleri dahil tek tek bakıldı, video eklendi. Crash'in başında kameranın önünden "
+     "bulanık geçen kadın yarım saniye karartılmadı (o kısmı kestim).",
+     "video": [["ic_br2049", "Blade Runner 2049 sabah sahnesi (64 sn)"], ["ic_crash", "Crash, yatak kenarı (21 sn, baştaki kaçak kesildi)"],
+               ["ic_alien", "Alien finali (30 sn, düzeltilmiş)"]],
      "secenek": ["atlansın", "karartma yeter"]},
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı konuşuyor; öpüşme ve çıplaklık yok. Kadın karartılıyor. "
      "Bu sahne atlansın mı?", "video": [["yatak_got", "Game of Thrones 1. bölüm (70 sn; ilk 5 sn önceki ziyafet sahnesi)"]], "gorsel": [], "secenek": ["atlansın", "atlanmasın"]},
