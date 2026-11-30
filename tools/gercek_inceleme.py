@@ -26,8 +26,8 @@ GECE = ("Notlarındaki maddelerin çoğu düzeltildi, klipler yeniden işlendi. 
         "Yeni karar soruları: saç tutamı, kalça yakın planı; iç çamaşırı sorusuna ölçüm sayıları eklendi. "
         "Sabaha doğru: <b>#21</b> 13. saniyede yürüyen kadının yüzü artık açık; <b>#08</b> 31-35 sn kalabalıkta birkaç kişi "
         "daha kararıyor (fazla mı, söyler misin). "
-        "Atlama tarafı (bu klipleri etkilemez, 37 filmlik ölçüm): kaçan %36,4 → %33,1. Sevişme sonrası yatak sohbeti, "
-        "karşılıklı çekimli sahne devamı (ör. arkada çıplak fotoğrafların olduğu sergi salonu) artık atlanıyor. "
+        "Atlama tarafı (bu klipleri etkilemez, 37 filmlik ölçüm): kaçan %36,4 → %32,0. Sevişme sonrası yatak sohbeti, "
+        "karşılıklı çekimli sahne devamı (ör. arkada çıplak fotoğrafların olduğu sergi salonu) artık atlanıyor; uzun çıplak sahnelerin ortasındaki boşluklar da kapanıyor. "
         "En büyük kalan kaçanların bir kısmı iç çamaşırı kararına bağlı (Blade Runner 2049, Alien, Butch Cassidy).")
 KARARLAR = [
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
