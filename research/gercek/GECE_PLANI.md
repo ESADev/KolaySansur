@@ -556,3 +556,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (18:45) RED: #10 röntgen VLM sahne sorusu ("man secretly watching a woman through a window / woman undressing"). BTTF pencere
   çekimleri (klip 75-93 sn) maks 0.13, 150 rastgele negatifin maksı 0.26 → ayırt etmiyor (kadın ~30 px, 448 px tam karede
   görünmüyor). #10 ve #13 aynı kök: küçük/örtülü figür → döşemeli ikinci geçiş (kanıt: research/gercek/kanit/sahi_deneme.py).
+- (19:05) Titreme ölçüsünde kalan en kötüler gerçek titreme değil: #16 28 sn yakın yürüyen kadının hareket eden siyah silueti
+  (kenar hareketi), #9 9 sn karanlık sahnede doğal koyu piksel (karartma yok). Yüz titremesi maddesi kapandı.
+  PROFIL_OVAL / KADIN_VLM 0.70 sonrası set tutarlılığı: kalan 26 klip yeniden render (st_hepsi.log), sonra kare denetimi.
