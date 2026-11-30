@@ -483,3 +483,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   başka yol gerek (garson şapkası/üniforma; belki "kafali" eşiği yerine ortanca ≥ 0.6 + JoyTag 1girl?). Set etkisi: #16 iz 24
   (33.6-38 sn, kisa 0.56-0.95) ve #21 iz 28 (15.6-16.3 sn, kisa 0.77-0.87) artık karartılıyor; ikisi yeniden render'da.
   A/B kirp koşuyor.
+- (12:08) #13 12 sn kök: çocuk eşiği. Öndeki iki kız (0.043/0.047) muaf, arkadaki peruklu yetişkin kadınlar 0.021/0.027 de
+  çocuk sayılıyordu (eşik 0.016, kimlik 0.02). Korpusta 1girl ≥ 0.5 ve 0.016-0.03 bandında 18 iz: çoğu yetişkin/ergen kadın
+  (Amadeus, City of God genç kızlar, Coraline Öteki Anne/Coraline), birkaç çocuk (Allied kız, Brooklyn/CoG oğlan). Eşik 0.03.
+  #13 yeniden render'da. (#3 ilk saniyeler yeni render'da temiz görünüyor.)
