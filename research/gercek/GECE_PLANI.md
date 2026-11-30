@@ -388,3 +388,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   (a) liste kabalığı/sahne girişi, (b) iç çamaşırı kararı, (c) sözlü ima, (d) karanlık/erkek çıplaklığı, (e) gerçek
   dedektör/köprü boşluğu — (e) bu gece 4 kuralla kapatıldı (yatak 0.2, yatak_ard, devam çapa-yeter+sürdür, güçlü köprü).
 - (07:22) Flash Gordon 2693 (öpüşme sahnesi): arada 0.35/0.42 öpüşme puanlı sarılma çekimleri eşik altında. OPUS_ART (güçlü öpüşme ≥0.9 ±60 sn içinde düşük eşik) yazıldı; A/B 0.3/0.2 sürüyor. 3026 'inappropriate': Ming'in harem/düğün hazırlığı, çıplaklık yok (ima sınıfı).
+- (07:31) REDDEDİLDİ: sahne vuruş şartını penceredeki örnek sayısıyla orantılamak (MIN_HIT_PAY). Allied çiçekli sabahlık %3-%6'da hâlâ atlanıyor (nude vuruşları yeterli), %6+ gerçek öpüşmeleri (Allied 2095 kiss 0.61-0.78) düşürüyor. Sabahlık yanlışı açık kalıyor (kadın modunda kadın zaten karartılıyor). Brooklyn 3961 kalan 37 sn sahne sonrası (VLM 0), liste kaba.
