@@ -559,3 +559,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (19:05) Titreme ölçüsünde kalan en kötüler gerçek titreme değil: #16 28 sn yakın yürüyen kadının hareket eden siyah silueti
   (kenar hareketi), #9 9 sn karanlık sahnede doğal koyu piksel (karartma yok). Yüz titremesi maddesi kapandı.
   PROFIL_OVAL / KADIN_VLM 0.70 sonrası set tutarlılığı: kalan 26 klip yeniden render (st_hepsi.log), sonra kare denetimi.
+- (19:45) 26 klip yeniden render bitti (faststart + tara): 30'un 29'u sızıntısız, #10 75 sn bilinen yanlış alarm (George düşüyor).
+  Tüm klipler 1 sn ızgarada kare kare denetlendi: temiz (açık kalanlar çocuk: #11 yatak, #27 Morgan, #29 kız kardeş). Sayfa 30.
