@@ -98,6 +98,9 @@ VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_
                        else None)   # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı). KS_VLM_IC: A/B
 # Yatak/örtülü yakınlaşma sorusu (2026-11-28, tools/gercek_vlm_soru.py, 603 korpus çekimi): AUC 0.78; ≥0.3'te poz %15,
 # neg %0.6; sistemin kaçırdığı 30 liste çekiminden 4'ünü ekler (A Beautiful Life örtülü ilişki 0.44), 2 yeni fazla.
+VLM_KULUP: float | None = (None if __import__("os").environ.get("KS_VLM_KULUP", "0.5") == "-"
+                           else float(__import__("os").environ.get("KS_VLM_KULUP", "0.5")))   # kulüp sahnesi tohumu ("-" kapalı)
+KULUP_RENK, KULUP_TOL, KULUP_MAX = 0.55, 3, 300.0
 VLM_YATAK: float | None = float(__import__("os").environ.get("KS_VLM_YATAK", "0.2"))   # 0.3→0.2 (30 Kas, 35 film): kaçan −56, uzak fazla +26; öpüşme 0.4 red (kaçan −13, uzak +55)
 # Mekân yayılımı (2026-11-28, Beverly Hills Cop striptiz kulübü 257 sn: çıplak dansçı 2 çekimde, kalan 50 çekim aynı
 # kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
@@ -1176,6 +1179,21 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 "categories": ["disref"], "reasons": [f"disref:{k_}"],
             })
 
+    # Kulüp sahnesi (kullanıcı kararı 30 Kas, kulup_arka: "tüm sahne atlansın"): VLM kulüp tohumundan çekim çekim iki
+    # yöne büyür; renk dağılımı tohumlarınkinden üst üste KULUP_TOL çekim ayrışınca (Bhattacharyya > KULUP_RENK) ya da
+    # tohumdan KULUP_MAX sn uzaklaşınca durur. BHC: tohum 81/84/98/278 sn, sahne 79-330 (araba 0.71, karakol 0.57-0.70).
+    if VLM_KULUP is not None and work is not None and (Path(work) / "vlm.json").exists():
+        vk_ = json.loads((Path(work) / "vlm.json").read_text())
+        tohum_ = sorted(int(k_) for k_, r_ in vk_.items() if k_.isdigit() and r_.get("kulup", 0) >= VLM_KULUP
+                        and int(k_) < len(analysis["shots"]))
+        if tohum_:
+            for a_k, b_k, n_k in _kulup_sahneleri(analysis, tohum_):
+                scenes.append({
+                    "shot": None, "start_frame": a_k, "end_frame": b_k,
+                    "start": round(a_k / fps, 3), "end": round((b_k + 1) / fps, 3), "action": "skip", "mute": False,
+                    "categories": ["kulup"], "reasons": [f"kulup:{n_k}_tohum"],
+                })
+
     # Sekans birleştirme: banyo/çıplaklık atlamaları arasında SEQ_GAP'ten kısa boşluk kalırsa o da
     # atlanır. Kesme dedektörü sekansı onlarca kısa çekime böler; arada tek tük temiz görünen çekim
     # (MHA S3E02 16:10–16:37 Mineta duvarda) sekansı delik deşik bırakmasın.
@@ -2026,6 +2044,58 @@ def _guclu_cip(s: dict) -> bool:
         if m and int(m.group(2)) >= GUCLU_N and float(m.group(3)) >= GUCLU_SKOR:
             return True
     return False
+
+
+def _kulup_sahneleri(analysis: dict, tohum: list[int]) -> list[tuple[int, int, int]]:
+    """Kulüp tohum çekimlerinden renk sürekliliğiyle sahne aralıkları [(ilk kare, son kare, tohum sayısı)]."""
+    import cv2
+    fps, shots = analysis["fps"], analysis["shots"]
+    cap = cv2.VideoCapture(analysis["source"])
+    hist_: dict[int, np.ndarray] = {}
+
+    def _h(i):
+        if i not in hist_:
+            b, e = shots[i]
+            hs = []
+            for f_ in (0.25, 0.5, 0.75):
+                cap.set(cv2.CAP_PROP_POS_FRAMES, int(b + f_ * (e - b)))
+                ok, img = cap.read()
+                if ok:
+                    hsv = cv2.cvtColor(cv2.resize(img, (160, 90)), cv2.COLOR_BGR2HSV)
+                    h_ = cv2.calcHist([hsv], [0, 1, 2], None, [12, 4, 4], [0, 180, 0, 256, 0, 256])
+                    hs.append(cv2.normalize(h_, None).flatten())
+            hist_[i] = np.mean(hs, 0).astype(np.float32) if hs else None
+        return hist_[i]
+    ref = [h for h in (_h(i) for i in tohum) if h is not None]
+    if not ref:
+        return []
+    ref_ = np.mean(ref, 0).astype(np.float32)
+    ts = lambda i: (shots[i][0] + shots[i][1]) / 2 / fps
+    uzak = lambda i: min(abs(ts(i) - ts(t)) for t in tohum) > KULUP_MAX
+    icinde = set(tohum)
+    for yon in (1, -1):
+        for t in tohum:
+            i, kotu, son_iyi = t + yon, 0, t
+            while 0 <= i < len(shots) and kotu < KULUP_TOL and not uzak(i):
+                h_ = _h(i)
+                if h_ is not None and cv2.compareHist(ref_, h_, cv2.HISTCMP_BHATTACHARYYA) <= KULUP_RENK:
+                    # aradaki ayrışık çekimler de sahnenin parçası (kulüpte tek tük farklı ışıklı çekim)
+                    icinde.update(range(min(son_iyi, i), max(son_iyi, i) + 1))
+                    son_iyi, kotu = i, 0
+                else:
+                    kotu += 1
+                i += yon
+    cap.release()
+    out, sira = [], sorted(icinde)
+    bas = son = sira[0]
+    for i in sira[1:]:
+        if i == son + 1:
+            son = i
+            continue
+        out.append((shots[bas][0], shots[son][1], sum(bas <= t <= son for t in tohum)))
+        bas = son = i
+    out.append((shots[bas][0], shots[son][1], sum(bas <= t <= son for t in tohum)))
+    return out
 
 
 def _zayif_tohum(s: dict) -> bool:

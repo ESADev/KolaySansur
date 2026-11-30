@@ -525,3 +525,13 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (17:20) KABUL: KADIN_VLM 0.75→0.70. 37 film: kaçan 2021→1968 (−53, Alien), fazla 4066→4072 (+6), uzak 0. Dönen 11 iz gözle (doğru kliplerle): kadın/karışık 7-8 (About Time 90 etekli kadın arkadan, Alien 17 Ripley, Airplane 246/133/181/211 yolcular, Princess Bride 64 sarılma), erkek 3 (Amadeus 742/909 peruk, Coraline 186). Set etkisi: yalnız #13 (909, 1 sn erkek kararır) → yeniden render, temiz.
   Not: önceki gözle kontrol ilk klibi alıyordu (iki klipli filmlerde yanlış iz); About Time 90 "bikini" değil, etekli kadın.
   Alien karar videosu yeniden render (KS_ATLAMASIZ, 2300-3020): Ripley 17 kararıyor; parlaklık sıçrayan 6 flaş karesi tek tek temiz → onayli.json + kart metni güncellendi.
+- BHC klip_3010 iz_puanla koşuldu (kafali 5, kisa 10, erkek 30, kadın 0): bacak izleri (166/184/…) aday bile değil. Kulüp aralığı yeniden render (bhc_y): ön plan kırmızı bacak/kol hâlâ 0:09, 0:21-24, 0:41-42, 0:54-55 açık. Sonuç: uzuv-yalnız iz karartmayla çözülmüyor; SINIR "striptiz atlanır" → bağlamı tanımak gerek.
+- YÖNTEM: VLM sahne sorusu "kulup" ("strip club / stripping / pole dancing") deneniyor: BHC klip_3010 90 çekim + korpus 150 rastgele negatif (out/gercek/vlm_soru/kulup.json). Dış listede striptiz etiketli yalnız 1 olay (About Time) → AUC yerine gözle.
+- (17:41) KULLANICI KARAR KARTLARI (yorumlar.json 10:16) sabah listesine girmemişti — işleniyor:
+  * kulup_arka = "tüm sahne atlansın" → VLM_KULUP (KULUP_SORU yalnız ic ≥ 0.1 çekimlere; tohumdan renk sürekliliğiyle
+    sahne yayılımı: Bhattacharyya ≤ 0.55, 3 çekim tolerans, ≤ 300 sn). BHC: sahne 79.7-331.4 (elle 79-~330). Korpus puanlaması
+    (81 klip, 353 çekim) koşuyor, sonra A/B.
+  * erkek_ic CHL "atlansın" → koğuş 146-214 sn güncel kararda zaten tamamen atlanıyor (devam/çıplaklık/sekans). Tamam.
+  * yatak_sarili = "atlanmasın" → ÇELİŞKİ: GoT 47:53-48:10 (giyinik çift yatakta uzanıyor, hizmetkâr giriyor) vlm_yatak 0.54
+    ile atlanıyor. Yatak kuralı gece −56 kaçan getirmişti; kapatmak yerine ayrım: yatak ≥ eşik çekimlere ek "samimiyet/ilişki"
+    sorusu (giyinik yan yana yatma değil). Kulüp puanlamasından sonra denenecek.

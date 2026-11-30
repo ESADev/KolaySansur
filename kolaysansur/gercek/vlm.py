@@ -33,6 +33,10 @@ SORU = {
     "yatak": ("Are two people in bed together, or is a couple being physically intimate or having sex (even if "
               "covered by sheets or clothed)? Answer Yes or No."),
 }
+# 2026-11-30 kullanıcı kararı (kulup_arka: "tüm sahne atlansın"): striptiz kulübü sahnesi bütünüyle atlanır. Soru yalnız
+# ic ≥ KULUP_IC çekimlere sorulur (korpus çekimlerinin ~%7'si). BHC 4 sahne çekimi 0.55-0.93, 150 rastgele negatif maks 0.006.
+KULUP_SORU = "Is this scene set in a strip club, or is a woman stripping or pole dancing? Answer Yes or No."
+KULUP_IC = 0.1
 MIN_KARE = 8          # bundan kısa çekim puanlanmaz
 GENISLIK = 448
 UZUN_SN = 4.0         # bundan uzun çekimde 3 kare
@@ -165,6 +169,41 @@ KADIN_SORU = "Is the person in the center of this image a woman or a girl? Answe
 
 KADIN_ADAY_YUZ = -0.9   # -0.7 → -0.9: BTTF #10 garson 146 yüz −0.78 (bulanık yaşlı kadın, genderage + JoyTag 'erkek'),
 # kırpımda VLM 0.88-0.98 kadın. Korpusta +158 aday; karar yine kırpımların %75'i ≥ KADIN_VLM (Marty 1/5) ile korunuyor.
+
+
+def kulup_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """vlm.json'da ic ≥ KULUP_IC çekimlere KULUP_SORU (çekim içinde 1-3 kare, maks) → r["kulup"]. Eksik olanı sorar."""
+    work = Path(work)
+    out_p = work / "vlm.json"
+    if not out_p.exists():
+        return out_p
+    a = json.loads((work / "analysis.json").read_text())
+    fps = a["fps"]
+    out = json.loads(out_p.read_text())
+    isler = [k for k, r in out.items() if k.isdigit() and r.get("ic", 0) >= KULUP_IC and "kulup" not in r
+             and int(k) < len(a["shots"])]
+    if not isler:
+        return out_p
+    with open(work / "vlm.log", "a") as log:
+        pr, url = _sunucu(gpu, log)
+        try:
+            for k in isler:
+                b, e = a["shots"][int(k)]
+                kesir = (0.5,) if (e + 1 - b) / fps <= UZUN_SN else (0.2, 0.5, 0.8)
+                p_ = 0.0
+                for f_ in kesir:
+                    j = _kare(a["source"], (b + f_ * (e - b)) / fps)
+                    if j:
+                        p_ = max(p_, p_yes(url, j, KULUP_SORU))
+                out[k]["kulup"] = round(p_, 4)
+            out_p.write_text(json.dumps(out))
+        finally:
+            pr.terminate()
+            try:
+                pr.wait(20)
+            except subprocess.TimeoutExpired:
+                pr.kill()
+    return out_p
 
 
 def kadin_adaylari(analysis: dict) -> list[str]:
