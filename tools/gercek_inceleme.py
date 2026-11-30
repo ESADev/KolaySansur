@@ -17,12 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out/gercek/karartma"
 YORUM = OUT / "yorumlar.json"
 ETIKETLER = ["tamam", "kaçak / kayma", "titreme", "fazla karartma", "eksik karartma", "yüz/saç kusuru"]
-GECE = ("Notlarındaki maddelerin çoğu düzeltildi; klipler yeniden işlendi. Yeniden bakman gerekenler: "
-        "<b>#2, #3, #6, #7, #10, #11, #13, #16, #19, #21, #23, #25, #30</b> (her kartta \"YENİ\" notu var). "
-        "Açık kalanlar: #10 garsonun Marty arkasındaki ~0.5 sn'si, #17 oyuncak, #19 karanlık profil yüz, #20 maskeler, "
-        "#23 yan aynadaki küçük yansıma. #15 için bir sorum var. Yeni karar soruları: saç tutamı, kalça yakın planı. "
-        "Atlama tarafı: öpüşme/yakınlaşma ile çıplaklık arası köprü açıldı (kaçan −%12); #10'daki pencere sahnesi "
-        "artık listeden atlanıyor.")
+GECE = ("Notlarındaki maddelerin çoğu düzeltildi, klipler yeniden işlendi. Yeniden bakman gerekenler: "
+        "<b>#3, #6, #7, #10, #13, #16, #19, #21, #25, #30</b> (her kartta \"YENİ\" notu var). "
+        "Öne çıkanlar: #10 penceredeki kadın sahnesi artık atlanıyor; #3 ve #30'da kaçan arkası dönük kadınlar artık kararıyor; "
+        "#16 kalça yakın planı kararıyor. #25'te bir yan etki var (bkz. kart). "
+        "Bakıp çözemediklerim, sebebiyle kartlarda: #17 oyuncak ve #20 manken başları (insana benzer nesne), "
+        "#19 karanlıkta eğik yüz, #23 aynadaki küçük yansıma. #17'deki kişi Buttercup, yani kadın. "
+        "Yeni karar soruları: saç tutamı, kalça yakın planı; iç çamaşırı sorusuna ölçüm sayıları eklendi.")
 KARARLAR = [
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
      "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn). Görsel: sahnenin başı, bugünkü hâl (Catelyn karartılmış).", "gorsel": ["yatak_sarili.jpg"], "secenek": ["atlansın", "atlanmasın"]},

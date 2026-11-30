@@ -319,3 +319,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   kaynak dış liste (VideoSkip).
 - (04:05) #19 22 sn kök neden: SCRFD yüzü buluyor (0.55-0.7), faceparse ten %3-8 / saç+şapka %35-60; _post 16k px veriyor ama CLIP+_axis_clip (eğik profilde 5 nokta kayık) sonrası kutu alanının %0-13'ü kalıyor, küçük yüz yolu (<160 px, ELL_MIN_FILL 0.15) sıfırlıyor. Gama 0.4/0.5 ve CLAHE dedektör/ayrıştırıcıyı değiştirmedi. Güvenli yönde; bırakıldı.
 - (04:06) #23 ayna: sağ kanat yansıması RTMDet'te zayıf aday 0.10-0.23 ([713,296,768,399]); masadaki fotoğraflar 0.16-0.26 → skorla ayrılmıyor, açık.
+- (04:07) Crash 1201-1264 'Sex 3' = polis tacizi (giyinik, elle temas); hiçbir dedektör/VLM sorusu kapsamıyor (yatak maks 0.30). Sayfa gece özeti güncellendi.
