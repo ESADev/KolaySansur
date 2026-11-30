@@ -456,3 +456,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   #10 51-52 sn AÇIK: garson Marty'nin arkasında yarı örtülünce kısa parça izlere bölünüyor (146/150/151/152: 1girl 0.3-0.6,
   kadin_skor ≈ 0), işaretli ana iz 131'e bağlanmıyor. Aday: aynı karede işaretli izin maskesine bitişik/örtüşen, kafası olmayan
   kısa iz → aynı kişi (erkek kanıtı yoksa). Kalça odağı: kaybolan iz de son maskesiyle tutuluyor (deneme d16 kuyrukta).
+- (10:49) #10 52 sn düzeltme: "yapışık parça" kuralı denendi ve GERİ ALINDI — parçalar işaretli 131'e değmiyor (maske
+  örtüşmesi 0); garson ayrı kişi ve cinsiyeti yanlış: 146'nın yüzü erkek dedi, diğerleri beden skoru ≈ 0 → prep erkek.
+  Kök: beyaz üniforma + şapkalı, yüzü kısmen görünen garsonda cinsiyet. Aday: VLM "kadın mı" kırpım sorusunu (KADIN_VLM)
+  yüzü kısa/zayıf izlere de uygula.
