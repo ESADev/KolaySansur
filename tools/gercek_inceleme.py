@@ -51,6 +51,13 @@ KARARLAR = [
      "baştan sona atlıyor. Beverly Hills Cop: araba sohbetinden doğrudan karakola geçiyor, kulüpteki 4 dakika atlanıyor. Korpusta "
      "Blade Runner'daki dans kulübü de artık bütünüyle atlanıyor. Video: kulüp aralığının çıktısı (15 sn, kare kare bakıldı).",
      "video": [["kulup_bhc", "Beverly Hills Cop: kulüp sahnesi atlanmış çıktı (15 sn)"]], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
+    {"id": "ic_ard", "soru": "Sevişme sahnesinin hemen öncesi/sonrası (30 Kas akşam): sahne atlanıyor ama hemen ardından kadının "
+     "iç çamaşırıyla giyindiği çekimler kaçıyor (Blade Runner 2049'da sevişme sonrası giyinme, Cool Hand Luke araba yıkama, "
+     "Allied). Önerilen kural: atlanan çıplaklık/öpüşme/yatak sahnesinin 60 sn yakınındaki iç çamaşırı çekimi de atlansın. "
+     "37 filmde ölçüldü: kaçan 1930 → 1786 sn (−144), gereksiz atlama +43 sn. Sorun: yapay zekâ sorusu kadın/erkek ayırmıyor; "
+     "Flash Gordon'da atletli/çıplak gövdeli erkek çekimleri de atlanıyor (senin kuralın: erkek gövdesi atlanmaz). İki ayırma "
+     "denemesi işe yaramadı. Şu an KAPALI.",
+     "secenek": ["açılsın (birkaç erkek çekimi atlansa da olur)", "kapalı kalsın"]},
     {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
      "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
      "Şu an ikisi de karartılıyor (aşağıdaki görsel: Lorraine, bugünkü hâl).", "gorsel": ["ergen_kiz.jpg"], "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},
