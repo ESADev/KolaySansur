@@ -132,11 +132,12 @@ Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())])
 </script></body></html>"""
 
 # /yeni: kullanıcının 30 Kas 10:16'daki notlarından SONRA değişen şeyler (yalnız onlar). Cevaplar yorumlar.json "yeni" altına.
+TUR = 2   # /yeni'de gösterilen tur; yeni geri bildirim turunda artır, kartlara "tur": TUR ver
 YENI = [
-    {"id": "k25b", "baslik": "#25 · 2. tur: profilde saç", "klip": 25,
+    {"tur": 2, "id": "k25b", "baslik": "#25 · 2. tur: profilde saç", "klip": 25,
      "ne": "Senin notun: 'çok uzun süre saçları göründü'. Omuz üstü çekimde (20-29. sn) profil yüze saç çıkarma uygulanmıyordu; "
            "sarı perçem yüz sayılıp açık kalıyordu. Artık profilde de saç çıkarılıyor, yalnız yanak/burun/ağız açık."},
-    {"id": "k16b", "baslik": "#16 · 2. tur: yan profilde saç", "klip": 16,
+    {"tur": 2, "id": "k16b", "baslik": "#16 · 2. tur: yan profilde saç", "klip": 16,
      "ne": "Aynı düzeltme: yan profilde saç artık kapalı. (16. sn arkadaki kaslı adam kısa süre kararıp açılıyor; erkek.)"},
     {"id": "k25", "baslik": "#25 · profil yüzde titreme", "klip": 25,
      "ne": "Yan dönen yüzde oval kare kare kaybolup geliyordu (22. sn civarı). Kök neden: yüz bölütleme modeli profil yüze bazı "
@@ -175,7 +176,7 @@ YENI = [
            "çiftin yan yana yattığı sahneyi de atlıyor. Ayırmak için 'öpüşüyor/sevişiyor mu' sorusu denedim: gerçek sevişme "
            "çekimlerinin 28/120'sini kaçırdı → reddettim. Hangisi?",
      "secenek": ["yatak kuralı kalsın (giyinik çift de atlansın)", "kapat (56 sn kaçan geri gelir)"]},
-    {"id": "a_piper", "baslik": "ANLATIM: Piper Türkçe ses örnekleri (dinle)",
+    {"tur": 2, "id": "a_piper", "baslik": "ANLATIM: Piper Türkçe ses örnekleri (dinle)",
      "ne": "Atlanan sahne anlatımı bu sesle okunacak. Piper'ın şu an tek Türkçe sesi var (dfki, kadın sesi; kişisel kullanıma "
            "açık, ticari değil). Metinler örnek, gerçek anlatım senin yapay zekâ aracından gelecek. Telaffuz/ton nasıl?",
      "sesler": [["piper_0", "Luke ve diğer mahkûmlar yol kenarında çalışırken bir kadın arabasını yıkar…"],
@@ -246,6 +247,10 @@ class H(SimpleHTTPRequestHandler):
             kr_ = {k["id"]: k for k in KARARLAR}
             L_ = []
             for k in YENI:
+                # Kullanıcı 30 Kas 23:10: "her yeni turda feedback istediklerini koy sadece, kafam karışıyor" →
+                # yalnız güncel turun kartları. Eski turların cevapları yorumlar.json'da kalır.
+                if k.get("tur", 1) != TUR:
+                    continue
                 if "kart" in k:          # eski karar kartı: soru/görsel/video/seçenek karttan
                     c_ = kr_[k["kart"]]
                     k = {**k, "ne": c_["soru"] + k.get("ek", ""), "gorsel": c_.get("gorsel", []), "secenek": c_["secenek"],
