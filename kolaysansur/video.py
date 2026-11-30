@@ -85,7 +85,7 @@ VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_
                        else None)   # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı). KS_VLM_IC: A/B
 # Yatak/örtülü yakınlaşma sorusu (2026-11-28, tools/gercek_vlm_soru.py, 603 korpus çekimi): AUC 0.78; ≥0.3'te poz %15,
 # neg %0.6; sistemin kaçırdığı 30 liste çekiminden 4'ünü ekler (A Beautiful Life örtülü ilişki 0.44), 2 yeni fazla.
-VLM_YATAK: float | None = float(__import__("os").environ.get("KS_VLM_YATAK", "0.3"))
+VLM_YATAK: float | None = float(__import__("os").environ.get("KS_VLM_YATAK", "0.2"))   # 0.3→0.2 (30 Kas, 35 film): kaçan −56, uzak fazla +26; öpüşme 0.4 red (kaçan −13, uzak +55)
 # Mekân yayılımı (2026-11-28, Beverly Hills Cop striptiz kulübü 257 sn: çıplak dansçı 2 çekimde, kalan 50 çekim aynı
 # kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
 # MEKAN_TOL uyumsuz çekim atlayarak, her yöne MEKAN_MAX sn. None: kapalı. A/B: research/gercek/ciplaklik-gece.md

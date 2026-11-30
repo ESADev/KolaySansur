@@ -66,7 +66,7 @@ class GercekBackend:
         self.son_sac = []
         if not fs:
             return []
-        ms = self._parser.masks(img_bgr, [f[0] for f in fs], [f[2] for f in fs])
+        ms = self._parser.masks(img_bgr, [f[0] for f in fs], [f[2] for f in fs], [float(f[1]) for f in fs])
         self.son_sac = list(getattr(self._parser, "son_sac", []))
         return [(list(map(float, f[0])), m) for f, m in zip(fs, ms)]
 

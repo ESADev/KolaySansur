@@ -47,6 +47,8 @@ DILATE = -0.0075     # < 0: içe çekme (yüz kutusu uzun kenarının oranı). G
 SMALL_FACE_PX = 160
 ELL_MIN_FILL = 0.15
 ELL_SMALL = 0.9
+TINY_FACE_PX = 50
+TINY_SCORE = 0.65
 MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
 
@@ -163,14 +165,15 @@ class FaceParser:
                 for i in range(0, len(x), PARSE_BATCH)]
         return np.concatenate(labs).astype(np.uint8), Ms
 
-    def masks(self, img_bgr: np.ndarray, boxes, kpss=None) -> list[np.ndarray]:
+    def masks(self, img_bgr: np.ndarray, boxes, kpss=None, scores=None) -> list[np.ndarray]:
         """Her yüz için kare boyutunda bool yüz maskesi (saç, kulak, boyun, şapka, giysi hariç)."""
         h, w = img_bgr.shape[:2]
         labs, Ms = self.labels(img_bgr, boxes, kpss)
         out = []
         self.son_sac = []       # her yüz için kare boyu saç maskesi (video._parse_hold: dönen başta saçı tutmasın)
         kl = kpss if kpss is not None else [None] * len(boxes)
-        for lab, M, box, kps in zip(labs, Ms, boxes, kl):
+        sl = scores if scores is not None else [0.0] * len(boxes)
+        for lab, M, box, kps, sc in zip(labs, Ms, boxes, kl, sl):
             small = kps is not None and float(box[3] - box[1]) < SMALL_FACE_PX
             s = abs(M[0, 0] + 1j * M[0, 1])  # ölçek (kare px → kırpım px)
             side = max(float(box[2] - box[0]), float(box[3] - box[1]))
@@ -204,7 +207,11 @@ class FaceParser:
                 self._axis_clip(full, np.asarray(kps, np.float32))
             if small:
                 area = max((bx2 - bx1) * (by2 - by1), 1.0)
-                if full.sum() >= ELL_MIN_FILL * area:
+                # Çok küçük yüz (< TINY_FACE_PX): ayrıştırıcı 30 px yüzü büyütünce tamamen arka plan diyor (About Time
+                # #21 13 sn yürüyen kadın: yüz 0.74 skorla bulunuyor, ten %0 → yüz de kararıyordu). Set kliplerinde
+                # < 50 px, skor ≥ 0.6 olan 45 yüzün 45'i gerçek yüz (önden/profil), ense kutusu yok (30 Kas).
+                tiny = float(box[3] - box[1]) < TINY_FACE_PX and sc >= TINY_SCORE
+                if full.sum() >= ELL_MIN_FILL * area or tiny:
                     # Elipsin yanlarına saç giriyordu (GoT 25:10 Sansa/Catelyn, kullanıcı): ayrıştırmanın saç/kulak/
                     # boyun dediği pikseller elipsten çıkar. Yüz derisi titrese de saç etiketi kararlı.
                     ell = self.ellipse_mask((h, w), np.asarray(kps, np.float32))
