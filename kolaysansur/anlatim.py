@@ -26,7 +26,8 @@ CEVAP_SEMA = {
     "required": ["metin", "guven"],
     "properties": {
         "baslik": {"type": "string", "maxLength": 60},
-        "metin": {"type": "string", "maxLength": 400},
+        "metin": {"type": "string", "maxLength": 200},
+        "goster": {"type": "boolean"},
         "guven": {"type": "number", "minimum": 0, "maximum": 1},
         "yeterli_bilgi": {"type": "boolean"},
         "reddedildi": {"type": "boolean"},
@@ -152,10 +153,20 @@ def hazirla(work: str | Path, level: str = "kadin", ofset: float = 0.0) -> list[
             "cevap_semasi": CEVAP_SEMA,
             "gorev": ("Bu bir filmdeki atlanan (izleyiciye gösterilmeyen) bir sahnedir. Öncesi/sonrası altyazı ve "
                       "karartılmış bağlam karelerinden yararlanarak izleyicinin hikâyeyi kaçırmaması için sahnede "
-                      "olanı 1-2 kısa, edepli Türkçe cümleyle anlat. Müstehcen ayrıntı, beden betimi, çağrışımlı "
-                      "kelime YOK; yalnız hikâye açısından ne olduğu (ör. 'İkili birlikte geceyi geçirir; sabah "
-                      "Ali'nin gittiği anlaşılır.'). Emin değilsen yeterli_bilgi=false. cevap.json'u cevap_semasi'na "
-                      "uygun yaz."),
+                      "olanı EN ÇOK 2 kısa, edepli Türkçe cümleyle anlat; yalnız olay örgüsü. Kurallar (edep jürisi 1 Ara): "
+                      "(1) Beden, görünüş, giysi ya da cinsel birleşmenin nasıl olduğu anlatılmaz ('bedeniyle', 'üçlü', "
+                      "'yakınlaşır' YOK); gerekiyorsa yalnız 'birlikte oldular / geceyi birlikte geçirdiler'. "
+                      "(2) Birinin birini seyrettiği sahnede seyredilen kişi ve davranışı anlatılmaz ('kışkırtır', "
+                      "'gösteriş yapar', 'bakakalır', 'izler' YOK); yalnız sonuç ('dikkatleri dağılır, şakalaşırlar'). "
+                      "(3) Uygunsuz ayrıntıyı (soyunma, oyun, öpüşme) atla; sonraki sahneyi anlamak için gereken olguyu "
+                      "söyle (ör. 'İkili geceyi birlikte geçirir; sabah Ali'nin gittiği anlaşılır.'). "
+                      "(4) Doğruluk (doğruluk jürisi): YALNIZ bu istekteki konuşma dökümünü ve kareleri kanıt say; "
+                      "dökümde geçmeyen isim, ilişki ya da olayı film bilginden EKLEME (isim yoksa 'kadın', 'adam' de). "
+                      "Sonrası boşsa kapanış cümlesi uydurma. Komşu olayların içeriğini bu olaya taşıma. "
+                      "(5) Fayda: metin EN ÇOK 150 karakter (birkaç saniyede okunmalı). 'onceki_anlatim' varsa aynı "
+                      "sahnenin devamıdır: onu tekrarlama, yalnız YENİ bilgiyi yaz. Atlanan kısımda hikâyeye yeni bilgi "
+                      "yoksa (yalnız yakınlaşma, tekrar) goster=false ver; o zaman ekranda yalnız 'Sahne atlandı' yazar. "
+                      "Emin değilsen yeterli_bilgi=false. cevap.json'u cevap_semasi'na uygun yaz."),
         }
         (d / "istek.json").write_text(json.dumps(istek, ensure_ascii=False, indent=1))
         yazilan.append(d)
@@ -249,8 +260,11 @@ HARNESS = {"claude": _claude, "opencode": _opencode}
 
 
 def _gecerli(c) -> bool:
-    return (isinstance(c, dict) and isinstance(c.get("metin"), str) and len(c["metin"]) <= 400
+    return (isinstance(c, dict) and isinstance(c.get("metin"), str) and len(c["metin"]) <= 200
             and isinstance(c.get("guven"), (int, float)))
+
+
+ONCEKI_SN = 60.0   # önceki olayın bitişinden bu kadar sonra başlayan olay aynı sahnenin devamı sayılır
 
 
 def calistir(work: str | Path, harness: str = "claude", zaman: int = 300, yeniden: bool = False) -> dict:
@@ -258,7 +272,18 @@ def calistir(work: str | Path, harness: str = "claude", zaman: int = 300, yenide
     cevapta cevap.json yazılmaz (render o olayı anlatımsız atlar). Döner: {olay: durum}."""
     work = Path(work)
     sonuc = {}
+    onceki = None
     for d in sorted((work / "anlatim").glob("olay_*")):
+        # Aynı sahnenin ardışık parçası: önceki özet isteğe eklenir, yalnız yeni bilgi yazılsın (fayda jürisi 1 Ara)
+        i_ = json.loads((d / "istek.json").read_text())
+        if onceki is not None and i_["bas"] - onceki[0] <= ONCEKI_SN:
+            i_["onceki_anlatim"] = onceki[1]
+        else:
+            i_.pop("onceki_anlatim", None)
+        (d / "istek.json").write_text(json.dumps(i_, ensure_ascii=False, indent=1))
+        if (d / "cevap.json").exists():
+            c_ = json.loads((d / "cevap.json").read_text())
+            onceki = (i_["son"], c_["metin"]) if not yeniden else onceki
         if (d / "cevap.json").exists() and not yeniden:
             sonuc[d.name] = "var"
             continue
@@ -270,6 +295,9 @@ def calistir(work: str | Path, harness: str = "claude", zaman: int = 300, yenide
             c["harness"] = harness
             (d / "cevap.json").write_text(json.dumps(c, ensure_ascii=False, indent=1))
             sonuc[d.name] = "yazildi"
+            if c.get("goster", True):
+                onceki = (i_["son"], c["metin"])
         else:
             sonuc[d.name] = "cevapsiz"
+            (d / "cevap.json").unlink(missing_ok=True)   # yeniden koşuda eski cevap kalmasın
     return sonuc

@@ -668,3 +668,11 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   5. Sapiens2 deneme adım 1 (Spartacus/CHL kaçak kareleri).
   6. Breaking Bad 1x01: 03:00'te indir+render (altyazısız; altyazı yalnız analiz için) — torrent VPN gerektirir,
      kullanıcının VPN izni ŞART (sorulmadan ks-vpn açılmaz).
+- (00:18) ANLATIM jüri turu:
+  10 olay (CHL 5, BR2049 1, Flash 4, About Time 3; 13 kuyrukta) claude -p ile. Jüri (3 alt ajan, yalnız metin):
+  doğruluk 3.6 (döküm seyrekse film bilgisinden isim/olay uyduruyor), edep 3.9 (BR2049 "üçlü gece", CHL seyredilen
+  kadının davranışı), fayda 2.9 (ort. 258 karakter, ardışık parçalar aynı özeti tekrarlıyor). İsteme 5 kural eklendi:
+  beden/birleşme tarifi yok; seyredileni anlatma; yalnız dökümü kanıt say; ≤150 karakter; onceki_anlatim varsa yalnız
+  yeni bilgi, yoksa goster=false ("Sahne atlandı"). Şema metin ≤200 + goster. Yeniden koşu: 8 anlatım 77-159 kr, BR2049
+  "İkili birlikte olur...", tekrar ve uydurma yok; 5 olay yeterli_bilgi=false. /yeni 5. tur: a_metin kartı.
+  Sırada: render'a yazı kartı (atlama yerine birkaç sn), sözlü içerik süzgeci.
