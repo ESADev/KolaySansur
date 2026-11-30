@@ -499,3 +499,13 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (13:02) Cool Hand Luke koğuş "külotlu erkekler tamamen kararıyor": güncel kodla karar yeniden hesaplandı, koğuştaki
   (156-192 sn) hiçbir erkek işaretli değil (ERKEK_BANT 10:20 commit). Karar videosu erkek_chl.mp4 10:12'de, kuraldan ÖNCE
   render edilmişti → yeniden render (erkek_chl_y.mp4) kuyrukta. Profil düzeltmesiyle #7 #10 #19 #24 yeniden render ediliyor.
+- (13:41) Eski açıklar (madde 7) yeniden bakıldı: #3 ilk sn temiz; #6 14 sn temiz; #30 34 sn açılan yama sırt çantası
+  (beden değil, bölütleme çantayı kişiye katmıyor). #13 çiçekli kadın açık kalıyor (sahipsiz kural kapalı, bölütleme işi).
+- (14:05) #10 52 sn garson kök neden: garson 131 DEĞİL (131 pencere dışından geçen figür), garson iz 146 (1229-1241).
+  Yüz cinsiyet modeli + JoyTag bulanık yaşlı kadın yüzüne güçlü 'erkek' (1boy 0.77-0.98) → kadin_adaylari'nın −0.7 yüz
+  eşiği VLM'e sormuyordu. VLM kırpım: 146 0.88-0.98 kadın, Marty 130 1/5 ≥0.75 (kural %75 istiyor, güvenli).
+  KADIN_ADAY_YUZ −0.9 → korpusta +158 aday; vlm_iz sürüm 6, korpus yeniden soruluyor. Denenen ve geri alınan: "bölünme"
+  dalı (_link_continuation) — yanlış hipotez (131 garson sanılmıştı); iz görselleştirmesi olmadan kurulmuştu.
+- (14:12) vlm_iz sürüm 6 korpusta bitti: yeni aralıkta (yüz −0.9..−0.7) 9 iz kadına döndü; kırpımlarda ≥6'sı açıkça
+  kadın (Ripley, BTTF garson, About Time, Coraline ×2, Crime 101), 3'ü kalabalık/belirsiz (fazla karartma, kabul). #10 yeniden
+  render: garson 51-52 sn kararıyor, yalnız yüz açık; tüm klip 1 sn ızgarada temiz. KABUL.
