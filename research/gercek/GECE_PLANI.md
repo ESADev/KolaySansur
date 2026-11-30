@@ -381,3 +381,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (07:12) Blade Runner 2049 2218 (169 sn kaçan): Wallace'ın yeni doğan çıplak replikantı; 140-188 ve 265-379 güçlü
   çıplaklıkla atlanıyor, aradaki 77 sn (kadın hâlâ çıplak) SEQ_GAP 30'a takılıyor. GUCLU_GAP (iki uç freepik/nudenet
   ≥5 kare ≥0.95 ise 90 sn) yazıldı, A/B sürüyor.
+- (07:13) KABUL: GUCLU_GAP 90 (iki uç ≥5 kare ≥0.95 çıplaklık). 37 film: kaçan 2343→2267, fazla değişmedi. Toplam kaçan bu gece 2529 → 2267.
