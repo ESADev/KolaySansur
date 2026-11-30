@@ -301,3 +301,55 @@ def calistir(work: str | Path, harness: str = "claude", zaman: int = 300, yenide
             sonuc[d.name] = "cevapsiz"
             (d / "cevap.json").unlink(missing_ok=True)   # yeniden koşuda eski cevap kalmasın
     return sonuc
+
+
+# ---------------------------------------------------------------- render: atlamanın yerine yazı kartı
+# Kullanıcı 30 Kas 23:25: ses yok, yalnız ekranda yazı. Kart atlanan aralığın İLK saniyelerini kaplar (görüntü kart,
+# ses kısık), aralığın kalanı atlanır: görüntü/ses/altyazı zaman ekseni değişmeden eşit kalır.
+KART_TABAN, KART_HIZ, KART_PAY = 3.0, 17.0, 1.0      # sn, karakter/sn, sn (fayda jürisi 1 Ara: 6-10 sn)
+KART_FONT = "/usr/share/fonts/noto/NotoSans-Regular.ttf"
+
+
+def kart_suresi(metin: str) -> float:
+    return KART_TABAN + len(metin) / KART_HIZ + KART_PAY
+
+
+def kartlar(work: str | Path) -> list[tuple[float, float, str]]:
+    """Gösterilecek kartlar [(bas, son, metin)] — goster=false ya da cevapsız olay kartsız atlanır (eskisi gibi)."""
+    out = []
+    for d in sorted((Path(work) / "anlatim").glob("olay_*")):
+        c = d / "cevap.json"
+        if not c.exists():
+            continue
+        c = json.loads(c.read_text())
+        if not c.get("goster", True) or not c.get("metin"):
+            continue
+        i = json.loads((d / "istek.json").read_text())
+        out.append((i["bas"], min(i["son"], i["bas"] + kart_suresi(c["metin"])), c["metin"]))
+    return out
+
+
+def kart_gorsel(kare, metin: str):
+    """Son izlenen kare: yoğun bulanık + karartılmış zemin, ortada sarılmış metin (Türkçe harfler için PIL)."""
+    import cv2
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFont
+    h, w = kare.shape[:2]
+    z = cv2.GaussianBlur(cv2.resize(kare, (max(1, w // 16), max(1, h // 16))), (0, 0), 2)
+    z = (cv2.resize(z, (w, h), interpolation=cv2.INTER_LINEAR) * 0.35).astype(np.uint8)
+    im = Image.fromarray(cv2.cvtColor(z, cv2.COLOR_BGR2RGB)); dr = ImageDraw.Draw(im)
+    fs = max(18, h // 22); f = ImageFont.truetype(KART_FONT, fs); fk = ImageFont.truetype(KART_FONT, int(fs * 0.7))
+    satir, s = [], ""
+    for k in metin.split():
+        t = (s + " " + k).strip()
+        if dr.textlength(t, font=f) > w * 0.72 and s:
+            satir.append(s); s = k
+        else:
+            s = t
+    satir.append(s)
+    ust = "Atlanan sahnede:"
+    y = h // 2 - (len(satir) * fs * 1.35 + fs) / 2
+    dr.text(((w - dr.textlength(ust, font=fk)) / 2, y), ust, font=fk, fill=(170, 170, 170)); y += fs * 1.2
+    for s in satir:
+        dr.text(((w - dr.textlength(s, font=f)) / 2, y), s, font=f, fill=(240, 240, 240)); y += fs * 1.35
+    return cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)

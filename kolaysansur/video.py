@@ -2434,6 +2434,14 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         a = max(0, int(s["start"] * fps))
         b = min(len(skip), int(np.ceil(s["end"] * fps)))
         (skip if s["action"] == "skip" else blur)[a:b] = True
+    # Anlatım kartı (KS_ANLATIM=1): atlanan aralığın başı kart, ses kısık (kolaysansur/anlatim.py)
+    kart_ = np.full(len(skip), -1, int); kart_metin = []
+    if __import__("os").environ.get("KS_ANLATIM") == "1":
+        from . import anlatim as _anl
+        for ka_, kb_, km_ in _anl.kartlar(work):
+            a_, b_ = max(0, int(ka_ * fps)), min(len(skip), int(np.ceil(kb_ * fps)))
+            if b_ > a_ and skip[a_:b_].all():
+                kart_[a_:b_] = len(kart_metin); kart_metin.append(km_); skip[a_:b_] = False
     if __import__("os").environ.get("KS_ATLAMASIZ") == "1":
         # İnceleme: atlanacak sahne de karartılmış hâliyle çıksın (karar videoları, kullanıcı karartmayı değerlendirir)
         skip[:] = False
@@ -2471,6 +2479,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     for s in decision["scenes"]:
         if s["action"] != "skip" and s["mute"]:
             mute_flags[max(0, int(s["start"] * fps)):int(np.ceil(s["end"] * fps))] = True
+    mute_flags |= kart_ >= 0
     mute_spans = spans(mute_flags)
 
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
@@ -2860,6 +2869,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         if not quiet:
             print(f"  gömülü altyazı koruması: {'açık' if guard else 'kapalı (altyazı bulunamadı)'}", file=sys.stderr)
     t0, idx, written = time.time(), -1, 0
+    kart_gor = son_yazilan = None
     last = len(skip)
     if only:
         idx = min(a_ for a_, _ in only) - 1
@@ -2890,6 +2900,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             if ok_:
                 mot_ref = (dup_src, _motion_gray(ref_img))
         if idx >= len(skip) or skip[idx]:
+            continue
+        if kart_[idx] >= 0:
+            if kart_gor is None or kart_gor[0] != kart_[idx]:
+                kart_gor = (kart_[idx], _anl.kart_gorsel(son_yazilan if son_yazilan is not None else img * 0,
+                                                         kart_metin[kart_[idx]]).tobytes())
+            proc.stdin.write(kart_gor[1]); written += 1
             continue
         subm = guard.mask(img) if guard is not None else None
         orig = img
@@ -2983,6 +2999,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         if subm is not None and img is not orig and subm.any():
             img[subm] = orig[subm]
         proc.stdin.write(img.tobytes())
+        son_yazilan = img
         written += 1
         if idx % 50 == 0:
             _progress("video", idx, len(skip), t0)
@@ -2995,7 +3012,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     # Ayrı altyazı (softsub/yan dosya) varsa zamanı kaydırılıp ayrı katman olarak eklenir
     from .softsub import mux
     # Hiç kare yazılmadıysa (aralığın tamamı atlandı) altyazı eklenecek görüntü yok
-    n_subs = mux(src, out, skip_spans) if written else 0
+    n_subs = mux(src, out, skip_spans, spans(kart_ >= 0)) if written else 0
     if n_subs and not quiet:
         print(f"  {n_subs} altyazı katmanı eklendi", file=sys.stderr)
 
