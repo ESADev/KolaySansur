@@ -347,3 +347,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   * About Time 2080 (57 sn): sergi salonu, arkada duvara yansıtılan kadın fotoğrafları (bazıları çıplak), önde giyinik
     sohbet. 15-100 atlanıyor; 100-158 arka plandaki yansıtılmış görüntüler. Yapılacak (GPU boşalınca): 100-160 kesitini
     kadın modunda render edip yansıtılan çıplak görüntülerin karartılıp karartılmadığını kendim denetle.
+- (05:48) KABUL: göreli yatak eşiği YATAK_ART 0.05 (güçlü yatak/öpüşme ≥0.5 sonrası 60 sn). 37 film: kaçan 2485→2402 (Crash −54, Chess Story? hayır; Argo −6, Flash Gordon −9), fazla 3633→3709, uzak +29. 0.02 daha gürültülü.

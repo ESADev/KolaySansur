@@ -106,7 +106,7 @@ YAKIN_SUPPORT = 0.3   # yakınlaşma desteği sayılan en düşük skor
 YAKIN_EVENT = 5.0     # sn: destek aranan olay penceresi
 # sn: yakınlaşma↔çıplaklık arası köprü. Korpus 2026-11-30: 0 → 90 kaçan 2908→2561 sn (+9 olay), fazla 2776→3390;
 # eklenen 1014 sn'nin 1003'ü liste olayına ≤ 30 sn (öpüşme girişi, duvardaki çıplak fotoğraf, sahne girişi)
-_ya = __import__("os").environ.get("KS_YATAK_ART", "")
+_ya = __import__("os").environ.get("KS_YATAK_ART", "0.05")   # A/B 30 Kas 37 film: 0.05 kaçan 2485→2402, fazla +76 (uzak +29); 0.02 daha gürültülü
 YATAK_ART: float | None = float(_ya) if _ya else None   # göreli yatak eşiği (A/B); None: kapalı
 YATAK_ART_SN = float(__import__("os").environ.get("KS_YATAK_ART_SN", "60"))
 YATAK_ART_GUCLU = 0.5
