@@ -597,3 +597,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (20:45) IC_ART karar kartı inceleme sayfasına eklendi (metin, görsel yok). Korpusta 89 klipte vlm_iz.json HİÇ yok →
   KADIN_VLM düzeltmesi ve iki/kafalı/kısa iz soruları o kliplerde devre dışıydı. tools/vlm_iz_eksik.py CPU'da koşuyor
   (unit izeksik, log out/gercek/deneme/iz_eksik.log). Bitince taban yeniden ölçülecek (A/B tabanı değişir).
+- (21:10) Spartacus uyluk (kullanıcı erkek_ic notu "18. sn ön plandaki bulanık abimizin uylukları"): karar videosu klip_186
+  112-152 sn. Güncel kodla yeniden render (out/gercek/deneme/avret_sparta_yeni.mp4) — 15.0-15.5 ve 18.0-18.5 HÂLÂ açık.
+  Teşhis: ön planda kadrajı dolduran başsız, bulanık bacak yakın planı. 127 sn (iz 223): kalça/diz poz güveni 0, giysi
+  modeli 0.0 (bulanık deri+kürk peştamalı "bacak değil" diyor) → şerit yok. Çekimdeki tüm izler kapalı ölçüldüğü için
+  bağlam kuralı da açmıyor. 130 sn'de iz 241 şeridi çiziliyor ama peştamal altı uyluğun bir kısmı maske kenarında kalıyor.
+  Aday çözüm: "kadrajı dolduran başsız iz" (kutu boyu ≥ %80) için ölçüm yoksa/0 ise tüm alt gövdeyi kapat. RİSK: dizilerdeki
+  omuz üstü (OTS) çekimlerde ön plandaki giyinik kişi → büyük fazla. Render setiyle A/B gerekir; bu gece yapılmadı.
