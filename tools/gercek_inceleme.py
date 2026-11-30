@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out/gercek/karartma"
 YORUM = OUT / "yorumlar.json"
+KAYIT_KILIT = __import__('threading').Lock()
 ETIKETLER = ["tamam", "kaçak / kayma", "titreme", "fazla karartma", "eksik karartma", "yüz/saç kusuru"]
 GECE = ("Notlarındaki maddelerin çoğu düzeltildi, klipler yeniden işlendi. Yeniden bakman gerekenler: "
         "<b>#3, #6, #7, #10, #13, #16, #19, #21, #25, #30</b> (her kartta \"YENİ\" notu var). "
@@ -106,7 +107,7 @@ Her değişiklik anında kaydedilir. Klipler otomatik çıplaklık taramasından
 </main><script>
 let Y={klip:{},karar:{}};
 const ET=__ETIKETLER__, KR=__KARARLAR__;
-function kaydet(d){fetch('/kaydet',{method:'POST',body:JSON.stringify(Y)}).then(r=>{d.textContent=r.ok?'kaydedildi':'kaydedilemedi!'}).catch(()=>{d.textContent='kaydedilemedi!'});sayac()}
+function kaydet(d,b,id,a){fetch('/kaydet',{method:'POST',body:JSON.stringify({yama:[b,String(id),a]})}).then(r=>{d.textContent=r.ok?'kaydedildi':'kaydedilemedi!'}).catch(()=>{d.textContent='kaydedilemedi!'});sayac()}
 function sayac(){const n=document.querySelectorAll('.kart.klip').length,b=Object.values(Y.klip).filter(x=>x.etiket&&x.etiket.length).length;
  document.getElementById('sayac').textContent=`${b} / ${n} klip işaretlendi · ${Object.keys(Y.karar).length} / ${KR.length} karar`}
 function kart(k){const y=Y.klip[k.no]||(Y.klip[k.no]={etiket:[],not:''});const d=document.createElement('div');d.className='kart klip';
@@ -116,15 +117,15 @@ function kart(k){const y=Y.klip[k.no]||(Y.klip[k.no]={etiket:[],not:''});const d
  <div class="etiket"></div><textarea placeholder="not (isteğe bağlı)"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.etiket'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
  ET.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.etiket.includes(x))b.classList.add('on');
-  b.onclick=()=>{b.classList.toggle('on');y.etiket=[...e.querySelectorAll('.on')].map(z=>z.textContent);kaydet(s)};e.appendChild(b)});
- let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{y.not=t.value;kaydet(s)},600)};return d}
+  b.onclick=()=>{b.classList.toggle('on');y.etiket=[...e.querySelectorAll('.on')].map(z=>z.textContent);kaydet(s,'klip',k.no,{etiket:y.etiket})};e.appendChild(b)});
+ let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{y.not=t.value;kaydet(s,'klip',k.no,{not:t.value})},600)};return d}
 function karar(k){const d=document.createElement('div');d.className='kart';const y=Y.karar[k.id]||{};
  d.innerHTML=`<div>${k.soru}</div>${(k.sesler||[]).map(v=>`<div class="ne">${v[1]}</div><audio controls preload="none" src="/ses/${v[0]}.mp3" style="width:100%"></audio>`).join('')}${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}${(k.video||[]).map(v=>`<div style="margin-top:10px;font-size:.9em;opacity:.8">${v[1]}</div><video src="/kararv/${v[0]}.mp4" controls preload="metadata" playsinline style="width:100%;border-radius:6px"></video>`).join('')}<div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.secenek'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
  k.secenek.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.secim===x)b.classList.add('on');
   b.onclick=()=>{e.querySelectorAll('button').forEach(q=>q.classList.remove('on'));b.classList.add('on');
-  Y.karar[k.id]=Object.assign(Y.karar[k.id]||{},{secim:x});kaydet(s)};e.appendChild(b)});
- let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{Y.karar[k.id]=Object.assign(Y.karar[k.id]||{},{not:t.value});kaydet(s)},600)};return d}
+  Y.karar[k.id]=Object.assign(Y.karar[k.id]||{},{secim:x});kaydet(s,'karar',k.id,{secim:x})};e.appendChild(b)});
+ let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{Y.karar[k.id]=Object.assign(Y.karar[k.id]||{},{not:t.value});kaydet(s,'karar',k.id,{not:t.value})},600)};return d}
 Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())]).then(([S,y])=>{Y=Object.assign(Y,y);
  KR.forEach(k=>document.getElementById('kararlar').appendChild(karar(k)));
  S.forEach(k=>document.getElementById('klipler').appendChild(kart(k)));sayac()});
@@ -197,16 +198,16 @@ border:1px solid #444;border-radius:6px;min-height:50px;font-size:1em}.ne{opacit
 Her birine "düzelmiş / hâlâ sorun var" de, gerekirse not yaz; anında kaydedilir. Klipler ve videolar kare kare benim denetimimden geçti.</div>
 <div id="l"></div></main><script>
 const L=__YENI__;let Y={klip:{},karar:{},yeni:{}};
-function kaydet(d){fetch('/kaydet',{method:'POST',body:JSON.stringify(Y)}).then(r=>{d.textContent=r.ok?'kaydedildi':'kaydedilemedi!'}).catch(()=>{d.textContent='kaydedilemedi!'})}
-function kart(k,ok){const H=k.hedef==='karar'?Y.karar:Y.yeni;const y=H[k.id]||{};const d=document.createElement('div');d.className='kart';
+function kaydet(d,b,id,a){fetch('/kaydet',{method:'POST',body:JSON.stringify({yama:[b,String(id),a]})}).then(r=>{d.textContent=r.ok?'kaydedildi':'kaydedilemedi!'}).catch(()=>{d.textContent='kaydedilemedi!'})}
+function kart(k,ok){const B=k.hedef==='karar'?'karar':'yeni',H=Y[B];const y=H[k.id]||{};const d=document.createElement('div');d.className='kart';
  const src=k.klip?`/klip/${String(k.klip).padStart(2,'0')}.mp4`:(k.video?`/kararv/${k.video}.mp4`:'');
  d.innerHTML=`<b>${k.baslik}</b><div class="ne">${k.ne}</div>${src&&ok?`<video controls preload="metadata" playsinline src="${src}"></video>`:''}${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}${(k.videolar||[]).map(v=>`<div class="ne">${v[1]}</div><video src="/kararv/${v[0]}.mp4" controls preload="metadata" playsinline></video>`).join('')}
  <div class="s"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.s'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
  (k.secenek||['düzelmiş','hâlâ sorun var']).forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.secim===x)b.classList.add('on');
   b.onclick=()=>{e.querySelectorAll('button').forEach(q=>q.classList.remove('on'));b.classList.add('on');
-  H[k.id]=Object.assign(H[k.id]||{},{secim:x,zaman:new Date().toISOString()});kaydet(s)};e.appendChild(b)});
- let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{H[k.id]=Object.assign(H[k.id]||{},{not:t.value});kaydet(s)},600)};return d}
+  const a={secim:x,zaman:new Date().toISOString()};H[k.id]=Object.assign(H[k.id]||{},a);kaydet(s,B,k.id,a)};e.appendChild(b)});
+ let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{H[k.id]=Object.assign(H[k.id]||{},{not:t.value});kaydet(s,B,k.id,{not:t.value})},600)};return d}
 Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())]).then(([S,y])=>{Y=Object.assign(Y,y);Y.yeni=Y.yeni||{};Y.karar=Y.karar||{};
  const guv=new Set(S.map(a=>Number(a.no)));
  L.forEach(k=>document.getElementById('l').appendChild(kart(k,!k.klip||guv.has(k.klip))))});
@@ -350,7 +351,21 @@ class H(SimpleHTTPRequestHandler):
             d = json.loads(self.rfile.read(n))
         except Exception:
             return self.send_error(400)
-        YORUM.write_text(json.dumps(d, ensure_ascii=False, indent=1))
+        # 30 Kas 22:50: istemci eskiden TÜM yorumları gönderiyordu; açık kalan eski sekme yeni notların üstüne yazdı
+        # (kullanıcının #15 "yine" notu kayboldu). Artık yalnız değişen kartın alanları gelir ve birleştirilir;
+        # tam nesne gelirse de kart kart birleştirilir, hiçbir şey silinmez. Her kayıt ayrıca geçmişe eklenir.
+        with KAYIT_KILIT:
+            y = json.loads(YORUM.read_text()) if YORUM.exists() else {}
+            yamalar = [d["yama"]] if isinstance(d, dict) and "yama" in d else [
+                [b, i, a] for b, v in (d.items() if isinstance(d, dict) else []) if isinstance(v, dict)
+                for i, a in v.items() if isinstance(a, dict)]
+            for b, i, a in yamalar:
+                y.setdefault(b, {}).setdefault(str(i), {}).update(a)
+            tmp = YORUM.with_suffix(".tmp")
+            tmp.write_text(json.dumps(y, ensure_ascii=False, indent=1))
+            tmp.replace(YORUM)
+            with open(YORUM.with_name("yorumlar_gecmis.jsonl"), "a") as f:
+                f.write(json.dumps({"t": __import__("time").strftime("%F %T"), "yama": yamalar}, ensure_ascii=False) + "\n")
         self._json({"ok": True})
 
     def log_message(self, *a):

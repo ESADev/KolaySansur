@@ -2226,6 +2226,7 @@ SAHIPSIZ_MIN_PX, SAHIPSIZ_KADIN, SAHIPSIZ_ETIKET, SAHIPSIZ_TUT = 16, 0.3, 0.5, 6
 SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: beden dikdörtgeni
 YUZ_CEKIRDEK = float(__import__("os").environ.get("KS_YUZ_CEKIRDEK", "0.12"))
 PROFIL_GOZ = float(__import__("os").environ.get("KS_PROFIL_GOZ", "0.12"))  # 0 = kapalı; set'te 0.12+burun ≈ yüzlerin %15'i
+PROFIL_MUAF = __import__("os").environ.get("KS_PROFIL_MUAF", "0") == "1"   # profilde saç çıkarma muafiyeti (eski)
 PROFIL_OVAL = float(__import__("os").environ.get("KS_PROFIL_OVAL", "1.0"))  # 0 = kapalı; elips ölçeği
 SAC_MUAF_TUT = int(__import__("os").environ.get("KS_SAC_MUAF_TUT", "12"))   # 0 = kapalı
 PROFIL_BURUN = 0.5   # burnun göz aralığı dışına taşması (göz aralığı katı); #25 profilleri ≥0.98  # kutu genişliği payı; 0 = kapalı
@@ -2768,7 +2769,10 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     # titreme ölçüsünde set'in en kötüsü): aynı çekimde aynı yerdeki yüz SAC_MUAF_TUT kare muaf kalır.
                     nonlocal muaf_gec
                     muaf_gec = [x for x in muaf_gec if x[1] == shot_ and 0 < src_i - x[0] <= SAC_MUAF_TUT]
-                    muaf_ = [_karanlik(b) or _profil(b, k_) or any(_box_iou(b[:4], x[2]) > 0.3 for x in muaf_gec)
+                    # Profil muafiyeti KS_PROFIL_MUAF ile (varsayılan kapalı, 30 Kas 22:55): kullanıcı #25/#16 "çok uzun süre
+                    # saçı göründü" — omuz üstü profilde bölütlemenin yüze eklediği oval sarı perçemi kapsıyordu; muafken
+                    # saç çıkarılmıyordu. Saç çıkarma + anahtar nokta çekirdeği yanak/burun/ağzı açık tutuyor.
+                    muaf_ = [_karanlik(b) or (PROFIL_MUAF and _profil(b, k_)) or any(_box_iou(b[:4], x[2]) > 0.3 for x in muaf_gec)
                              for (b, _m), k_ in zip(ham, kps_)]
                     muaf_gec += [(src_i, shot_, list(map(float, b[:4]))) for (b, _m), mu in zip(ham, muaf_) if mu]
                     ham = [(b, m if mu else (m & ~s_) | _cekirdek(b, m, k_))
@@ -2778,9 +2782,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                         # parse tutma kısa, oy sıfıra çekiyordu → yüz oval/oyuk arasında titriyordu. Profil geometrisi
                         # doğrulanmış (arkadan baş değil) boş maskeye anahtar noktalardan oval.
                         from .gercek.faceparse import FaceParser, FACE_ELL as _FE
-                        ham = [(b, FaceParser.ellipse_mask(m.shape, k_, max(_FE, PROFIL_OVAL))
+                        ham = [(b, FaceParser.ellipse_mask(m.shape, k_, max(_FE, PROFIL_OVAL)) & ~s_
                                 if (k_ is not None and not m.any() and _profil(b, k_)) else m)
-                               for (b, m), k_ in zip(ham, kps_)]
+                               for (b, m), k_, s_ in zip(ham, kps_, sacs_)]
                 if FACE_DELIK:
                     ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:

@@ -638,3 +638,17 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   codex: oturum süresi dolmuş (kullanıcı codex login yapmalı).
   KAZA: not heredoc'u tırnaksızdı, ters tırnaklı "codex login" komut olarak çalıştı → hemen durduruldu, giriş yapılmadı.
   Ders: kabuk heredoc'una metin yazarken <<'EOF' (tırnaklı) kullan.
+- (22:50) Kullanıcı geri bildirimi bitti + düzeltmeler:
+  YORUM KAYBI: /yeni ve /set her kayıtta TÜM yorumları POST ediyordu; açık kalan eski sekme yeni notları eziyordu
+  (#15 "yine" notu kayboldu). Artık istemci yalnız değişen kartın alanlarını yollar, sunucu kilitle birleştirir, hiç
+  silmez; her kayıt yorumlar_gecmis.jsonl'e eklenir. Elle sınandı (yama + eski tam nesne ikisi de birleşiyor).
+  NUMPY: piper-tts kurulumu numpy'yi 1.26.4 → 2.5.5 yükseltmiş (ndarray.ptp yok → stabilize.fill_masks çöküyor,
+  22:44 set_tekrar 25 16 render etmedi). numpy==1.26.4'e dönüldü; proje+onnxruntime-gpu+faster-whisper+piper
+  birlikte yükleniyor. Ders: pip/uv kurulumundan sonra numpy/onnxruntime sürümünü ve bir render'ı sına.
+  #25/#16 "uzun süre saç görünüyor": omuz üstü profilde (göz/kutu < 0.12) saç çıkarma muaftı → KS_PROFIL_MUAF
+  (varsayılan kapalı), profil ovalinden de saç çıkarılıyor. Render sürüyor.
+  #15 "yine": 15.75-16.25 sn kadın doğrulurken baş üstü maskenin dışında (hareket gerisinde kalma), 17 sn sağ kenar şerit.
+  Kullanıcı önerisi: karartma güven puanı (kaplama / tutarlılık / ölçek / sızıntı) ile atla-karart kararı; set
+  kliplerindeki kullanıcı notları doğruluk etiketi olarak kullanılacak.
+  Beden bölütleme araştırması: research/gercek/BEDEN_BOLUT_ARASTIRMA.md — YOLO yalnız person/17 nokta (işe yaramaz,
+  AGPL); aday Sapiens2 seg 0.4B (29 sınıf, Upper_Leg ayrı; ONNX fp16 777 MB). Deneme planı 3 adım.
