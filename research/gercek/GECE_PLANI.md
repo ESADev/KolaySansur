@@ -513,3 +513,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Atlama kararları değişmedi (değişiklik yalnız karartmayı etkiliyor). KABUL.
 - (16:01) Toplu yeniden render bitti (profil yüz + VLM v6): 30 klibin hepsi yeni kodla, 1 sn ızgarada denetlendi,
   tarama sızıntısı yok (#10 75 sn bilinen yanlış alarm). Açık kalan bilinen: #13 12 sn çiçekli kadın (bölütleme).
+- (16:25) Spartacus bant boşlukları: karar videosu güncel kodla yeniden render (deneme/sp_y.mp4), görünüm aynı. Teşhis:
+  deri etekli gladyatörlerin bant bölgesi ten oranı çoğunlukla TAM 0 (giysi modeli etekle dizin arasındaki açık uyluğu ten
+  saymıyor); TEN_ESIK düşürmek işe yaramaz (251 ölçümden 11'i 0.03-0.08). Ölçümsüz izler çekim bağlamına düşüyor (çekim 37:
+  2/5 açık < BAGLAM_PAY). YÖNTEM adayı: bant bölgesinde giysi modeli yerine/yanında ten rengi (YCrCb) ya da diz-kalça
+  anahtar noktası arası "kumaş mı" sorusu (VLM kırpım). Erkek-yalnız sahne, düşük öncelik; araştırma bloğuna.
