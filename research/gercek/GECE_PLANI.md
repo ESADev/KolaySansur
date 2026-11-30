@@ -492,3 +492,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   düşüyor/bulunmuyor) ve set'te 1 sn örneklemede 9 tetikten 8'i yanlış (Argo maskeleri, duvar kâğıdı, sancak) → VARSAYILAN
   KAPALI. Asıl çözüm bölütleme tarafında (kalabalıkta örtülü kişi). A/B kirp: VLM onarımı atlamayı değiştirmiyor (beklenen).
   YÖNTEM adayı: kalabalıkta örtülü kişi için ikinci bölütleme geçişi (SAHI benzeri döşeme) — #10 pencere ile aynı aile.
+- (12:49) #25 profil yüz: bölütleme profilde alın/gözü saç sayıyor → yalnız yanak açık. Profil ölçütü (göz aralığı
+  < 0.12×kutu ve burun göz aralığı dışına >0.5 taşmış; set'te yüzlerin ~%15'i) → saç çıkarma atlanır (KS_PROFIL_GOZ). Ayrıca
+  anahtar nokta kabuğu çekirdeği saçtan muaf (KS_YUZ_CEKIRDEK 0.12). #25 yeniden render, temiz. Diğer kliplerde profil yüz
+  daha geniş açılacak (kâkül teli); sıradaki toplu render'da görülür.
