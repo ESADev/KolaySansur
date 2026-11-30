@@ -400,3 +400,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   YATAK_ART 0.05, DEVAM_CAPA_YETER 0.90 + DEVAM_SUR, GUCLU_GAP 90, OPUS_ART 0.2, YAKIN_GAP 30. Reddedilen 8 deneme
   (opus 0.4, zayıf yoğunluk, devam tol2/max90/çapa/tol_sn, orantılı vuruş, yatak öncesi, hizalamaya yatak). Set klipleri
   etkilenmedi. Kalan kaçan sınıfları: liste kabalığı, iç çamaşırı kararı, sözlü ima, karanlık/erkek, heykel/hologram.
+- (08:29) Crash 1430 (22 sn): kombinezonlu kadın yatağın kenarında, kapı aralığından (VLM ic 0.15, yatak 0.03) → iç çamaşırı kararı + yatak bağlamı sınıfı.
