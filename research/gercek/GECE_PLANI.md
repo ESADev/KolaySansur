@@ -469,3 +469,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   yakalıyor (bikini/sütyen/külot, VideoSkip bunları listelemiyor) → iç çamaşırı çekimi zincir tohumu değil (KS_IC_SEKSI_TOHUM=0),
   A/B ic2 koşuyor. Set 0530 render bitti, 23 klip kare kare denetlendi (temiz); #10 75 sn tarama alarmı yanlış (George düşüyor),
   sizinti_yanlis ile işaretlendi. #1-4, #15, #16, #19 yeniden render'da (bekliyor, sayfada gizli).
+- (11:27) #16 KÖK NEDEN bulundu: titreme maskeden değil yüz açmadan. Kafa kadraj dışındayken dedektör gömlek üstünü kafa
+  sanıyor, "işaretsiz kişinin kafa kutusu kendi pikselini açar" kuralı kutu altına kadar bedeni açıyordu (düz yatay kenar).
+  Kalça odağı izinde kafa kutusu açması kapatıldı → tek karelik üst bant düşüşü 8 → 0, orta 3 → 0. (Önceki iki deneme —
+  küçülen maskeye son maske, parça iz — ölçümde etkisizdi; ilki zararsız diye kaldı, ikincisi geri alındı.) İç çamaşırı
+  tohumsuz A/B ic0→ic2: kaçan −42 / uzak +51 (fazla = kullanıcının atlanmasını istediği bikini/sütyen) → KABUL.
+  #1-4, #15, #19 yeniden render denetlendi (temiz), sayfada 29 klip; #16 yeniden render'da.
