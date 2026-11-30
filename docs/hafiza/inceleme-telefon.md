@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 57432042-5117-4215-a78b-a5963bc9cde3
-  modified: 2026-11-29T20:45:11.928Z
+  modified: 2026-11-29T21:35:12.928Z
 ---
 
 Kullanıcı dışarıdayken klipleri telefondan izliyor: Termux ile SSH, sayfa Firefox'ta http://100.98.192.89:8765
@@ -17,6 +17,9 @@ sebeple "açılmıyor" oldu:
 3. Reboot sonrası: ks-inceleme systemd-run ile geçici (transient) birimdi, reboot'ta yok oldu; yeniden açınca
    HTTPServer.server_bind'in getfqdn() ters DNS sorgusu Tailscale adresinde sonsuza dek takıldı (süreç "active",
    port dinlemiyor). server_bind override ile çözüldü.
+
+Kullanıcı bilgisayarı 29-30 Kasım'da iki kez kapattı: systemd-run birimleri (render, A/B ölçüm, sayfa) ve scratchpad
+tamamen silindi, iki render baştan başladı. Uzun işlerin çıktısını out/ altına yaz, açılışta ilk iş sayfayı başlat.
 
 Ayrıca: Bash sandbox'ı içinden curl yerel servise "refused" alabilir; servis testinde sandbox dışı dene.
 

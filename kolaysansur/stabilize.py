@@ -32,7 +32,6 @@ SPAN_PAD = 24       # grubun ilk/son tespitinden bu kadar benzersiz kare öteye 
 MATCH_IOU = 0.5
 PROP_CONF = 0.8     # Cutie: sağlam izde 0.94+, kayıpta < 0.6
 AREA_MAX = 1.3
-UC_MIN = 0.35       # tespit aralığı dışındaki yayılan maske, en yakın tespitlerin ortalama alanının bu payından küçükse atılır
 HEAD_PAD = 0.3
 OTHER_SAME = 0.5   # p, işaretsiz izin maskesinin en az bu kadarını kaplıyorsa aynı kişidir
 CLIP_PX = 30        # küçük maske (960x540) pikseli
@@ -285,10 +284,6 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None
                     continue
             else:
                 if conf < PROP_CONF or p.sum() > AREA_MAX * max(det[k].sum() for k in near):
-                    continue
-                if (i < dk[0] or i > dk[-1]) and p.sum() < UC_MIN * float(np.mean([det[k].sum() for k in near])):
-                    # Tespit aralığının dışında yayılan maske küçülmüş: kişi kadrajdan/örtünün arkasına çıkıyor, Cutie
-                    # kenarda ince bir şerit tutuyor (About Time #3 1 sn: sütun kenarında 24 kare siyah şerit)
                     continue
                 # Dedektör bu karede kişiyi işaretsiz başka bir iz olarak bulmuşsa karar ona aittir;
                 # yayma onu (kafasıyla birlikte) karartmasın (KNY klip 8-24: arkası dönük kadın)

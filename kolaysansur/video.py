@@ -68,6 +68,8 @@ HOLD_MAX = 8          # çizim düzeyi doldurma: önceki/sonraki farklı çizim 
 OSC_SAME = 0.9        # salınım: bu IoU ve üstü aynı şekil sayılır
 OSC_SWITCHES = 3      # iki şekil arasında en az bu kadar geçiş = salınım
 OSC_NEST = 0.95       # ...ve küçük şeklin en az bu kadarı büyüğün içinde
+OSC_PAY = 0.5        # salınım birleşimi: şeklin karelerinin en az bu payında kapalı piksel
+OSC_KISI = 0.5       # salınım eki parçasının en az bu payı o karede tespitli bir kişinin maskesinde olmalı
 OSC_HEAD_PAD = 0.5    # salınım birleşimi kafa kutusunun bu oranda genişletilmişine eklenmez
 BRIDGE = 0            # KAPALI. Çekim içi kısa düşüş köprüsü (_Regions): bölge düzeyinde yüz deliklerini de kapatıp yürüyen kişinin
                       # izini bıraktı (kisa_v6/v7 G3 Catelyn yüzü karardı, Ned yanına taştı; 16 ve 24 kare, pay şartlı da). İz bazında
@@ -1837,6 +1839,16 @@ class _Regions:
             # Birleşim yüz çevresine leke taşımasın: segmenter saç kenarında kafa kutusunun dışına
             # kırpıntı bırakıyor, birleşim onu kalıcı yapıyordu (Haikyuu S4E9 17:27 Kanoka)
             extra = extra & ~self.raw(i)
+            if extra.any():
+                # Ek parça bu karede de segmenterin bulduğu bir kişinin üstünde olmalı: salınımda parça bir karede bu
+                # karaktere, öbüründe yanındakine veriliyor (MHA S3E02 3:56 arkadaki kişi, kopuk ama tespitli).
+                # Hiçbir kişiye düşmeyen parça kadrajdan çıkmış birinin izidir (About Time #3: sütun kenarında şerit)
+                kisi = (self.masks(src) > 0) if self.frames[src].get("chars") else np.zeros(self.shape, bool)
+                n_, lab_ = cv2.connectedComponents(extra.astype(np.uint8), connectivity=8)
+                top = np.bincount(lab_.ravel(), minlength=n_)
+                ust = np.bincount(lab_[kisi], minlength=n_)
+                tut = np.nonzero(ust >= OSC_KISI * top)[0]
+                extra = np.isin(lab_, tut[tut > 0])
             sx, sy = self.shape[1] / self.size[0], self.shape[0] / self.size[1]
             for c in self.frames[src].get("chars", []):
                 for x1, y1, x2, y2 in c["heads"]:
@@ -1892,12 +1904,16 @@ class _Regions:
         groups = defaultdict(list)
         for i, k in zip(srcs, labels):
             if k in members_of:
-                groups[root(k)].append(i)
+                groups[root(k)].append((i, k))
         for members in groups.values():
+            # Birleşim her şeklin çoğunluk maskesinden kurulur, karelerin ham maskesinden değil: "aynı şekil" IoU
+            # toleransı kadrajdan çıkan küçük bir kişiyi de içeri alıyor, ham birleşim onu çekim sonuna kadar
+            # taşıyordu (About Time #3 1 sn: kadın çıktıktan sonra 24 kare sütun kenarında siyah şerit)
             u = np.zeros(self.shape, bool)
-            for i in members:
-                u |= self.raw(i)
-            for i in members:
+            for k in {k for _, k in members}:
+                fr_ = [i for i, k_ in members if k_ == k]
+                u |= sum(self.raw(i).astype(np.uint16) for i in fr_) >= OSC_PAY * len(fr_)
+            for i, _ in members:
                 out[i] = u
         self._osc[sh] = out
         return out
