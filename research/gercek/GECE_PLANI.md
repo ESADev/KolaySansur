@@ -317,3 +317,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   atlanıyor, ek 8 çekim / 2 yanlış; ≥0.5'te ek 4 / 0. Children of Men doğum (tek uzun çekim, 5 sn arayla 40 kare) en çok 0.08:
   karanlık çıplaklık VLM'le de görülmüyor. Ek katkı VLM süresini %33 uzatmaya değmez. Kalan karanlık kaçan için tek
   kaynak dış liste (VideoSkip).
+- (04:05) #19 22 sn kök neden: SCRFD yüzü buluyor (0.55-0.7), faceparse ten %3-8 / saç+şapka %35-60; _post 16k px veriyor ama CLIP+_axis_clip (eğik profilde 5 nokta kayık) sonrası kutu alanının %0-13'ü kalıyor, küçük yüz yolu (<160 px, ELL_MIN_FILL 0.15) sıfırlıyor. Gama 0.4/0.5 ve CLAHE dedektör/ayrıştırıcıyı değiştirmedi. Güvenli yönde; bırakıldı.
