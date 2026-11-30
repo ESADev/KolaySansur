@@ -366,3 +366,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   About Time 97-178 tam köprülendi. Korpus A/B "capay" sırada.
 - (06:22) REDDEDİLDİ: zayıf tohum yoğunluğu (ZAYIF_YOGUN 3/4). Kaçan 2402→2375 (yalnız CHL −26), fazla +92..+120 (uzak +24..+41; Clockwork, City of God, Amadeus, About Time). Tek filme uyum; kapalı kalır.
 - (06:29) REDDEDİLDİ: DEVAM_TOL=2 (+MAX 90): kaçan −49 ama As Good As It Gets banyo→bar 40 sn temiz atlama; MAX 90 ek olarak Clockwork +67 fazla (uzak +41), kaçan kazancı yok. Çapa kuralı (capay) sınanıyor.
+- (06:30) UZAK FAZLA taraması (liste olayına >30 sn atlamalar, sebep payı): komşu 290, VLM 215, freepik 149,
+  sekans 120, nude 116 sn. Gözle: Allied 996 0-44 çiçekli sabahlık → nude 0.55/bathtub 0.61 YANLIŞ ALARM; Allied 3827
+  211-245 karanlıkta gecelikli/soyunan kadın (gerçek olabilir); After Hours 626 118-146 sütyenli heykeltıraş (ic sınıfı,
+  liste yazmamış). Sonuç: "uzak fazla" listenin kaçırdıklarını da sayıyor, fazlayı şişiriyor; çiçek deseni nude yanlışı
+  aday iş.
