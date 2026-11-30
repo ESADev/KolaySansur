@@ -163,6 +163,10 @@ ERKEK_EN_COK = 80   # ters yön adayı üst sınırı (GoT'ta 552 aday; CPU VLM 
 KADIN_SORU = "Is the person in the center of this image a woman or a girl? Answer Yes or No."
 
 
+KADIN_ADAY_YUZ = -0.9   # -0.7 → -0.9: BTTF #10 garson 146 yüz −0.78 (bulanık yaşlı kadın, genderage + JoyTag 'erkek'),
+# kırpımda VLM 0.88-0.98 kadın. Korpusta +158 aday; karar yine kırpımların %75'i ≥ KADIN_VLM (Marty 1/5) ile korunuyor.
+
+
 def kadin_adaylari(analysis: dict) -> list[str]:
     """Belirsiz bant: yüz zayıf erkek (−0.7 < ortalama, _face_gender male), beden 0..BODY_OVER_FACE. Alien Ripley
     (yüz −0.34..−0.55, beden 0.009..0.02) burada; GoT'ta 39 iz, çoğu erkek. Karar prep.KADIN_VLM (3 kırpımın en küçüğü)."""
@@ -173,7 +177,7 @@ def kadin_adaylari(analysis: dict) -> list[str]:
         ss = tr["samples"]
         fs = [x["tags"].get("1girl", 0) - x["tags"].get("1boy", 0) for x in ss if "yas" in x["tags"]]
         b = [x["tags"]["kadin_skor"] for x in ss if "kadin_skor" in x["tags"]]
-        if (len(ss) >= 5 and fs and b and _face_gender(ss) == "male" and float(np.mean(fs)) > -0.7
+        if (len(ss) >= 5 and fs and b and _face_gender(ss) == "male" and float(np.mean(fs)) > KADIN_ADAY_YUZ
                 and 0.0 <= float(np.median(b)) < BODY_OVER_FACE):
             out.append(t)
     return out
@@ -262,8 +266,8 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti") == 5:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı
-        return out_p
+    if out.get("_bitti") == 6:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
+        return out_p                    # 6: KADIN_ADAY_YUZ −0.9 (yeni kadın adayları; eksikler sorulur)
     if out.get("_bitti") == 4:
         # 5: eksik kırpımlı (< 3) puanlar düzeltilmiş kırpım seçimiyle yeniden sorulur
         for k_ in ("kadin", "kafali", "kisa", "erkek"):
@@ -284,7 +288,7 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     out_p.write_text(json.dumps(out))
     _iz_sor(work, a, out, out_p, [("erkek", t, KADIN_SORU, 5, 0.15) for t in erkek_adaylari(work)
                                   if t not in out["erkek"]], gpu)
-    out["_bitti"] = 5
+    out["_bitti"] = 6
     out_p.write_text(json.dumps(out))
     return out_p
 

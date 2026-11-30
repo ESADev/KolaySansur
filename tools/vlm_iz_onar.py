@@ -11,7 +11,7 @@ from kolaysansur.gercek import vlm  # noqa: E402
 isler = sorted(glob.glob(str(Path.home() / "Videos/gercek/korpus/*/*/vlm_iz.json")) + glob.glob("out/gercek/*/*/vlm_iz.json"))
 for i, p in enumerate(isler):
     import json
-    if json.loads(Path(p).read_text()).get("_bitti") == 5:
+    if json.loads(Path(p).read_text()).get("_bitti") == 6:
         continue
     t0 = time.time()
     vlm.iz_puanla(Path(p).parent, gpu=False)
