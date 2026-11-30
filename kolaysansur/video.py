@@ -79,7 +79,7 @@ TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapa
 BATH_LINK = 10.0    # sn
 DEVAM_SIM: float | None = 0.93   # sahne devamı köprüsü (karşılıklı çekim), decide içinde. A/B 2026-11-27: HotD 3/4→4/4, kaçan 70→28, fazla +3; GoT/Boys/Spartacus aynı
 DEVAM_K, DEVAM_MAX = 3, 60.0
-DEVAM_TOL = 1
+DEVAM_TOL = int(__import__("os").environ.get("KS_DEVAM_TOL", "1"))
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
 VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_IC" in __import__("os").environ
                        else None)   # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı). KS_VLM_IC: A/B

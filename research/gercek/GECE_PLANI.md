@@ -352,3 +352,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   0.055→0.507 ofset 0→−9, A Beautiful Mind 0.11→0.28), ama 10 listede ofset kayıyor; Butch Cassidy gözle doğrulanan −41'den
   +16'ya (fark 0.058→0.027) gidiyor. Kanıtsız toplu değişiklik yok. Black Bag −9 kare kontrolüyle ayrı doğrulanabilir.
   * Cry Macho 724 (121 sn, yeni film): kırmızı açık elbiseli kadının baştan çıkarma sohbeti; karelerde çıplaklık yok, kadın karartılıyor, öpüşme girişimi atlanıyor. Liste kabalığı/açık giysi sınıfı.
+- (06:00) About Time 2004 klibi 100-160 kesiti render edildi (out/gercek/kesit/about_sergi.mp4): öndeki kadın doğru
+  karartılıyor; ARKADAKİ büyük fotoğraf (çıplak sırtlı kadın, odak dışı, adamın başı önünde) KARARTILMIYOR → gerçek
+  kaçan. Sahne devamı köprüsü 98→158 arası SigLIP benzerliği ≥0.93 ama 33/34. çekimlerde iki kopuş (0.91-0.92),
+  DEVAM_TOL=1 → köprü düşüyor. A/B: KS_DEVAM_TOL=2 (sırada). Kesit kullanıcıya GÖSTERİLMEZ (arka planda açık fotoğraf).
