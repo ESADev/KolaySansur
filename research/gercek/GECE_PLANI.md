@@ -709,3 +709,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   UZUN_PARCA_SN=20 yeniden döküm (VAD'siz, önceki metne koşulsuz). CODA 7→16 satır, 12→24.
   Karar /yeni TUR 5 "sozlu_esik" kartında (hafifler atlansın mı). Sonra: anlatım kartı sozlu "anlatim" alanından;
   harness'siz yedek (Qwen metin ya da sözlük) ölçülmedi.
+- (02:50) BREAKING BAD BAŞLADI (02:40, VPN Sofia bağlı; 03:02 cron silindi): systemd bb-izle, log out/bb_izle.log.
+  İndirme 45 sn (paketten s01e01 mkv+srt; rqbit parça sınırından s01e07 tam + s01e04 kısmi de indi, ~0.4 GB fazla).
+  Tara 9 dk bitti, analiz 02:50'de başladı (yeni KS_DUP_BLOK=2 ile). Sonra vlm, iz, render (kadin), -sn faststart →
+  ~/Videos/izle/Breaking.Bad.S01E01.kolaysansur.mp4. Bitince ks-gpu kendiliğinden yeniden başlar. Bitince ÖRNEK DENETİM.
