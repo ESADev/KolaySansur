@@ -132,3 +132,14 @@ altındaki uyluk bölgesi" ayrıca gerekirse (ör. uzun etek altı) denenir.
   boyut). Tam film için pahalı → yalnız bant gereken çekimlerde seyrek örnek (≤2/sn/kişi) + mevcut maske takibiyle yayma;
   TensorRT EP denenmedi (hızlandırma adayı).
 - Sonraki adım: 2. adım (bant kapsamı ölçümü ~40 kare, SegFormer poligonuyla karşılaştırma).
+
+## Deneme adım 2 sonucu (1 Ara 2026, 01:40)
+
+Spartacus karar videosu (klip_186 112-152 sn, avret_sparta2.mp4, kaynakla birebir hizalı, fark 1.7-12): saniyede bir kare,
+RTMDet kişi kırpımı → Sapiens2 Upper_Leg (12, 21) pikselleri ∧ kişi maskesi; bugünkü render'ın bu piksellerden karartılmış payı.
+- 38 kişi-kare (uyluk ≥800 px): ortalama kapalı **%55.7**, 20'si %80'in altında (11'i %0).
+- Görsel denetim: kaçanların çoğu GERÇEK (peştamal kenarından/altından görünen uyluk, orta-uzak plan gladyatörler).
+- 18.5 sn kadrajı dolduran bulanık bacaklar (kullanıcının şikâyeti): Sapiens2 de çoğunu Upper_Leg saymıyor (%44 kapalı
+  ölçüldü ama büyük kısım Lower_Leg/Background) → bu vaka için ayrı çözüm gerekir (başsız büyük iz kuralı / atlama).
+- Sonuç: Sapiens2 bant için ölçülebilir kazanç (orta plan), en zor vakayı çözmüyor. Adım 3 (KS_AVRET_SAPIENS ile render
+  entegrasyonu + set A/B, fazla karartma denetimi; hız 0.55 sn/kırpım → seyrek örnek + iz maskesiyle yayma) SIRADA.

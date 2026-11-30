@@ -697,3 +697,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   "Breaking Bad Season 1 Complete 720p.BRrip.Sujaidr" (270 kaynak, 2.9 GB), hash 72A391645B5EA76DD6F5ADE169FFDA943AA81649;
   içinde "s01e01 ... .mkv" 465 MB + ".srt" (İngilizce, yalnız analiz). 03:02 komutu:
   python tools/bolum_izle.py "Breaking Bad" 1 1 tt0903747 72A391645B5EA76DD6F5ADE169FFDA943AA81649
+- (01:45) Sapiens2 adım 2: Spartacus'ta bugünkü bant Sapiens2 uyluğunun %56'sını kapatıyor (20/38 kişi-kare <%80); kaçanlar gerçek; bulanık yakın plan yine çözülmedi. Adım 3 sırada.
