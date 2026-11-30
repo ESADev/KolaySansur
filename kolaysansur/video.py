@@ -125,7 +125,7 @@ OPUS_ART_GUCLU = 0.9
 ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
 ZAYIF_YOGUN_SN = 60.0
 KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
-YAKIN_GAP = 10.0    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
+YAKIN_GAP = float(__import__("os").environ.get("KS_YAKIN_GAP", "10"))    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
 # Gerçek mod: fotoğraf modelleriyle 2 fps tarama (tools/gercek_tara.py → tara.npz). JoyTag (anime etiketleyici) canlı
 # çekimde çıplaklığı kaçırıyordu; GoT S01E01 referansında (research/gercek/gt) NudeNet açık sınıfları AUC 0.80,
