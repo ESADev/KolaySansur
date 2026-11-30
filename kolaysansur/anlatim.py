@@ -89,6 +89,31 @@ def altyazi(src: str) -> list[tuple[float, float, str]]:
     return []
 
 
+ASR_MODEL = "large-v3-turbo"
+
+
+def konusma(work: str | Path, src: str | None = None) -> list[tuple[float, float, str]]:
+    """Altyazı yoksa yerel ASR (faster-whisper, CPU int8; ctranslate2 CUDA 12 istiyor, sistem CUDA 13). Sonuç
+    WORK/asr.json önbelleğinde. Ses ffmpeg ile çözülür (projedeki av sürümü faster-whisper'la uyumsuz)."""
+    work = Path(work)
+    on = work / "asr.json"
+    if on.exists():
+        return [tuple(x) for x in json.loads(on.read_text())["satir"]]
+    import numpy as np
+    from faster_whisper import WhisperModel
+    src = src or json.loads((work / "analysis.json").read_text())["source"]
+    au = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                                      capture_output=True, check=True).stdout, np.float32)
+    kok = Path(__file__).resolve().parent.parent / "models" / "whisper"
+    m = WhisperModel(ASR_MODEL, device="cpu", compute_type="int8", cpu_threads=8, download_root=str(kok))
+    segs, info = m.transcribe(au, vad_filter=True, beam_size=5)
+    # Uydurma bastırma: müzik/sessizlikte düşük olasılıklı satırlar atılır (ARASTIRMA.md risk tablosu)
+    satir = [(round(x.start, 2), round(x.end, 2), x.text.strip()) for x in segs
+             if x.avg_logprob > -1.0 and x.no_speech_prob < 0.6 and x.text.strip()]
+    on.write_text(json.dumps({"model": ASR_MODEL, "dil": info.language, "satir": satir}, ensure_ascii=False))
+    return satir
+
+
 def _izlenen(t: float, skips: list[tuple[float, float]]) -> bool:
     return not any(a - 0.05 <= t <= b + 0.05 for a, b in skips)
 
@@ -101,7 +126,7 @@ def hazirla(work: str | Path, level: str = "kadin", ofset: float = 0.0) -> list[
     dec = json.loads((work / f"decision_{level}.json").read_text())
     fps, sure = an["fps"], len(an["frames"]) / an["fps"]
     skips = sorted((s["start"], s["end"]) for s in dec["scenes"] if s.get("action") == "skip")
-    sub = altyazi(an["source"])
+    sub = altyazi(an["source"]) or konusma(work, an["source"])
     kok = work / "anlatim"
     kok.mkdir(exist_ok=True)
     yazilan = []
@@ -180,3 +205,71 @@ def kareler(work: str | Path, level: str = "kadin", genislik: int = 640) -> int:
         i["kareler"] = sorted(p.name for p in d.glob("once_*.jpg")) + sorted(p.name for p in d.glob("sonra_*.jpg"))
         (d / "istek.json").write_text(json.dumps(i, ensure_ascii=False, indent=1))
     return len(isler)
+
+
+# ---------------------------------------------------------------- harness bağlayıcıları (headless)
+ISTEM = ("Bu klasördeki istek.json dosyasını Read ile oku; 'kareler' listesindeki görselleri de Read ile aç (bunlar "
+         "atlanan sahnenin ÖNCESİ ve SONRASINDAN, zaten karartılmış kareler). istek.json içindeki 'gorev'i yap. "
+         "Yalnız cevap_semasi'na uyan JSON döndür.")
+
+
+def _claude(d: Path, zaman: int) -> dict | None:
+    r = subprocess.run(["claude", "-p", "--output-format", "json", "--json-schema", json.dumps(CEVAP_SEMA),
+                        "--tools", "Read", "--allowedTools", "Read", "--strict-mcp-config", "--no-session-persistence",
+                        "--max-turns", "6"], input=ISTEM, capture_output=True, text=True, cwd=d, timeout=zaman)
+    try:
+        return json.loads(r.stdout).get("structured_output")
+    except json.JSONDecodeError:
+        return None
+
+
+def _opencode(d: Path, zaman: int) -> dict | None:
+    i = json.loads((d / "istek.json").read_text())
+    arg = ["opencode", "run", "--format", "json", "-f", "istek.json"]
+    for k in i.get("kareler", []):
+        arg += ["-f", k]
+    r = subprocess.run(arg + [ISTEM + " Şema: " + json.dumps(CEVAP_SEMA)], capture_output=True, text=True, cwd=d,
+                       timeout=zaman)
+    metin = ""
+    for l in r.stdout.splitlines():
+        try:
+            p = json.loads(l).get("part") or {}
+        except json.JSONDecodeError:
+            continue
+        if p.get("type") == "text":
+            metin += p.get("text", "")
+    m = re.search(r"\{.*\}", metin, re.S)
+    try:
+        return json.loads(m.group(0)) if m else None
+    except json.JSONDecodeError:
+        return None
+
+
+HARNESS = {"claude": _claude, "opencode": _opencode}
+
+
+def _gecerli(c) -> bool:
+    return (isinstance(c, dict) and isinstance(c.get("metin"), str) and len(c["metin"]) <= 400
+            and isinstance(c.get("guven"), (int, float)))
+
+
+def calistir(work: str | Path, harness: str = "claude", zaman: int = 300, yeniden: bool = False) -> dict:
+    """Kuyruktaki her olay için kullanıcının harness'ini headless çağırır → olay_NNN/cevap.json. Ret/boş/şemasız
+    cevapta cevap.json yazılmaz (render o olayı anlatımsız atlar). Döner: {olay: durum}."""
+    work = Path(work)
+    sonuc = {}
+    for d in sorted((work / "anlatim").glob("olay_*")):
+        if (d / "cevap.json").exists() and not yeniden:
+            sonuc[d.name] = "var"
+            continue
+        try:
+            c = HARNESS[harness](d, zaman)
+        except subprocess.TimeoutExpired:
+            c = None
+        if _gecerli(c) and not c.get("reddedildi") and c.get("yeterli_bilgi", True):
+            c["harness"] = harness
+            (d / "cevap.json").write_text(json.dumps(c, ensure_ascii=False, indent=1))
+            sonuc[d.name] = "yazildi"
+        else:
+            sonuc[d.name] = "cevapsiz"
+    return sonuc
