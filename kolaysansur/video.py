@@ -1109,8 +1109,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     # Sekans birleştirme: banyo/çıplaklık atlamaları arasında SEQ_GAP'ten kısa boşluk kalırsa o da
     # atlanır. Kesme dedektörü sekansı onlarca kısa çekime böler; arada tek tük temiz görünen çekim
     # (MHA S3E02 16:10–16:37 Mineta duvarda) sekansı delik deşik bırakmasın.
-    seq = sorted((s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])),
-                 key=lambda s: s["start"])
+    seq = sorted((s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])
+                  and not _zayif_tohum(s)), key=lambda s: s["start"])
     for prev, nxt in zip(seq, seq[1:]):
         if 0 < nxt["start"] - prev["end"] <= SEQ_GAP:
             scenes.append({
@@ -1132,7 +1132,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         # Karma köprü: yakınlaşma atlaması ile çıplaklık atlaması arası (Blade Runner 2049 1:29-1:31: öpüşme → çıplak
         # omuz/yatak çekimleri → giyinme; iki uç yakalanıyor, 76 sn orta kaçıyordu).
         yak = lambda s: "yakinlasma" in s["categories"]
-        cip = lambda s: bool({"banyo", "ciplaklik"} & set(s["categories"]))
+        cip = lambda s: bool({"banyo", "ciplaklik"} & set(s["categories"])) and not _zayif_tohum(s)
         seq = sorted((s for s in scenes if s["action"] == "skip" and (yak(s) or cip(s))), key=lambda s: s["start"])
         for prev, nxt in zip(seq, seq[1:]):
             if 0 < nxt["start"] - prev["end"] <= KARMA_GAP and ((yak(prev) and cip(nxt)) or (cip(prev) and yak(nxt))):
@@ -1927,6 +1927,17 @@ class _Regions:
             if self.frames[j].get("dup", j) != src:
                 return j
         return None
+
+
+_ZAYIF = __import__("re").compile(r"^(freepik_x1|rating:|komsu)")
+SEKANS_GUCLU = __import__("os").environ.get("KS_SEKANS_GUCLU", "0") == "1"
+
+
+def _zayif_tohum(s: dict) -> bool:
+    """Köprü (sekans/karma) ucu olamayacak atlama: dayanağı yalnız tek karelik freepik isabeti, sınıflandırıcı puanı
+    ya da komşu çekim. Clockwork Orange Ludovico dayak görüntüleri (kan → rating explicit, freepik_x1) 47 sn köprü
+    kuruyordu (2026-11-30)."""
+    return SEKANS_GUCLU and all(_ZAYIF.match(r) for r in s["reasons"])
 
 
 def _dup_dist(a: np.ndarray, b: np.ndarray) -> float:
