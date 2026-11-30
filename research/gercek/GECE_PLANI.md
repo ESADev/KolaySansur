@@ -409,3 +409,21 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (09:17) VLM "taciz/saldırı" sorusu bırakıldı: korpusta yalnız 6 etiketli olay, 5'i zaten atlanıyor (doğrulama için yetersiz).
   Black Bag ofset (0 mı −9 mu, hizalamaya yatak denemesi): olay 1 iç çamaşırı çekimine 0 ile, olay 2 yatak çekimine
   −7/−9 ile oturuyor → tek liste ofseti iki olayda çelişiyor (sürüm kesimi farkı olabilir); hizalama reddi geçerli.
+
+## KULLANICI GERİ BİLDİRİMİ (30 Kas sabah) — ham kopya: research/gercek/geri_bildirim/yorumlar_2026-11-30_sabah.json
+Yapılacaklar (sırayla):
+1. **Yüz haritası/flicker** (#7, #16, #19, #21, #25; sac_tutam kararı): saç tutamı çıkarma yüzü kare kare oyuyor.
+   Kullanıcı: "flicker düzelmezse anlamı yok"; "karanlık sahnede saç tutamlarını çıkarmayı iptal et". → karanlıkta kapat,
+   aydınlıkta zamansal yumuşatma yoksa tamamen geri al. #25 profil çekim: yanak dışında tüm yüz kapalı (kötü).
+2. **#21 "balon"**: kadının karartması çok büyümüş (balonun içinde yürüyor gibi). Ne zamandan beri? TINY/elips değişikliği mi? İncele.
+3. **#15 31 sn**: karartma geride kalıyor, kadının başı/üstü açılıyor (görsel geldi). + iç çamaşırı kuralı (aşağıda).
+4. **#7**: pilotun yüz açıklığında kadının beyaz kıyafeti görünüyor → başkasının yüz açıklığı kadının bedenini açmamalı.
+5. **#16**: kalça karartması belden yukarı gidip geliyor (flicker).
+6. **#10 1:15**: evde kıyafet değiştiren kadın (pencere) "çok önemli eksik" — şu an atlanıyor ama yalnız liste yüzünden.
+   Kullanıcı kuralı: **JoyTag alarm verip karartılacak kadın bulunamazsa atla.** + gözetleme için VLM sorusu denenecek.
+   #10 52 sn kasadaki kadının tesettürü geçici açılıyor.
+7. Eski açıklar: #3 arka plandan geçen kadınlar ilk 1-2 sn; #6 14 sn arkası dönük saç; #13 9/12/16 sn; #30 34 sn ön plan anlık açık.
+**İç çamaşırı kararı (kullanıcı, #15):** iç çamaşırı görünüyorsa çoğunlukla soyunma/giyinme → atla. Ama ne kadar açık
+olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize kadar pantolon gibi kapalıysa karartma yeter.
+**Genel ayar istendi:** "iç çamaşırlı seksi sahneleri atla" açılıp kapanabilir. Soyunma sahnesi algılayan model varsa onu kullan.
+İç çamaşırı kartı: BR2049 ve Crash videolarında kaçak yok (kullanıcı onayı).
