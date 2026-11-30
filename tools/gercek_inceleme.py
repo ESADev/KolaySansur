@@ -133,6 +133,11 @@ Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())])
 
 # /yeni: kullanıcının 30 Kas 10:16'daki notlarından SONRA değişen şeyler (yalnız onlar). Cevaplar yorumlar.json "yeni" altına.
 YENI = [
+    {"id": "k25b", "baslik": "#25 · 2. tur: profilde saç", "klip": 25,
+     "ne": "Senin notun: 'çok uzun süre saçları göründü'. Omuz üstü çekimde (20-29. sn) profil yüze saç çıkarma uygulanmıyordu; "
+           "sarı perçem yüz sayılıp açık kalıyordu. Artık profilde de saç çıkarılıyor, yalnız yanak/burun/ağız açık."},
+    {"id": "k16b", "baslik": "#16 · 2. tur: yan profilde saç", "klip": 16,
+     "ne": "Aynı düzeltme: yan profilde saç artık kapalı. (16. sn arkadaki kaslı adam kısa süre kararıp açılıyor; erkek.)"},
     {"id": "k25", "baslik": "#25 · profil yüzde titreme", "klip": 25,
      "ne": "Yan dönen yüzde oval kare kare kaybolup geliyordu (22. sn civarı). Kök neden: yüz bölütleme modeli profil yüze bazı "
            "karelerde hiç piksel vermiyordu. Artık profilde anahtar noktalardan oval çiziliyor."},
