@@ -475,3 +475,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   küçülen maskeye son maske, parça iz — ölçümde etkisizdi; ilki zararsız diye kaldı, ikincisi geri alındı.) İç çamaşırı
   tohumsuz A/B ic0→ic2: kaçan −42 / uzak +51 (fazla = kullanıcının atlanmasını istediği bikini/sütyen) → KABUL.
   #1-4, #15, #19 yeniden render denetlendi (temiz), sayfada 29 klip; #16 yeniden render'da.
+- (11:43) #10 garson kökü: vlm._iz_kirp kareleri first..last arasından eşit aralıkla seçiyordu; iz örtülü/kopya karelerde
+  yoktu → kırpım düşüyordu (151: 1 kırpım 0.65, kural ≥ 3 ister). Korpusta 70 iz < 3 kırpım, birçoğu 0.85-0.94 "kadın"
+  (About Time kisa 306/343) — kaçan. Düzeltildi (yalnız bulunduğu kareler), vlm_iz_onar.py ile eksikler yeniden soruluyor (CPU).
+  Sonra A/B (taban ic2) ve set kliplerinin karar farkı.
