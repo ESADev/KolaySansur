@@ -218,9 +218,18 @@ def _iz_kirp(work: Path, analysis: dict, t: str, cap, n: int = IZ_KIRPIM, pay: f
     import cv2
     import numpy as np
     tr = analysis["tracks"][t]
-    fs = [f for f in range(tr["first"], tr["last"] + 1) if (work / "masks" / f"{f:06d}.png").exists()]
+    # Yalnız izin gerçekten bulunduğu (kopya çözülmüş, maskesi olan) kareler: first..last arasından eşit aralıkla seçince
+    # iz örtülü/kopya karelere düşüp kırpım kayboluyordu (korpusta 70 iz < 3 kırpım; BTTF #10 garson 151: 1 kırpım 0.65)
+    fs = []
+    for f in range(tr["first"], tr["last"] + 1):
+        fu = analysis["frames"][f].get("dup", f)
+        if (fu not in fs and (work / "masks" / f"{fu:06d}.png").exists()
+                and any(str(c["track"]) == t for c in analysis["frames"][fu].get("chars", []))):
+            fs.append(fu)
+    if len(fs) > n:
+        fs = [fs[round(i * (len(fs) - 1) / (n - 1))] for i in range(n)] if n > 1 else fs[len(fs) // 2:][:1]
     out = []
-    for f in fs[::max(1, len(fs) // n)][:n]:
+    for f in fs:
         k = [i for i, c in enumerate(analysis["frames"][f].get("chars", [])) if str(c["track"]) == t]
         lab = cv2.imread(str(work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
         if not k or lab is None:
@@ -253,8 +262,14 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti") == 4:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa
+    if out.get("_bitti") == 5:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı
         return out_p
+    if out.get("_bitti") == 4:
+        # 5: eksik kırpımlı (< 3) puanlar düzeltilmiş kırpım seçimiyle yeniden sorulur
+        for k_ in ("kadin", "kafali", "kisa", "erkek"):
+            for t_ in [t_ for t_, v_ in out.get(k_, {}).items() if len(v_) < 3]:
+                del out[k_][t_]
+        out["_bitti"] = 3.5
     a = json.loads((work / "analysis.json").read_text())
     cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
     _split_identity_switch(a, cc)
@@ -269,7 +284,7 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     out_p.write_text(json.dumps(out))
     _iz_sor(work, a, out, out_p, [("erkek", t, KADIN_SORU, 5, 0.15) for t in erkek_adaylari(work)
                                   if t not in out["erkek"]], gpu)
-    out["_bitti"] = 4
+    out["_bitti"] = 5
     out_p.write_text(json.dumps(out))
     return out_p
 
