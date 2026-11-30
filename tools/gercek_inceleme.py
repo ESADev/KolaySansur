@@ -27,7 +27,9 @@ KARARLAR = [
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
      "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn). Görsel: sahnenin başı, bugünkü hâl (Catelyn karartılmış).", "gorsel": ["yatak_sarili.jpg"], "secenek": ["atlansın", "atlanmasın"]},
     {"id": "ic_camasiri", "soru": "Kadın iç çamaşırıyla ya da mayoyla görünüyor (karartma uygulanmış hâlde: "
-     "siyah siluet). Çıplaklık yok. Örn. Alien finali, plajda bikini. Görsel: Alien finali, bugünkü hâl (Ripley iç çamaşırıyla; karartılmış).", "gorsel": ["ic_camasiri.jpg"], "secenek": ["atlansın", "karartma yeter"]},
+     "siyah siluet). Çıplaklık yok. Örn. Alien finali, plajda bikini. Görsel: Alien finali, bugünkü hâl (Ripley iç çamaşırıyla; karartılmış). "
+     "Ölçüm (30 Kas gece, 35 film): 'atlansın' dersen listelerdeki kaçan 2561 → 2333 sn (−%9; Butch Cassidy silah zoruyla "
+     "soyunma, Alien finali, Clockwork Orange), ama listede olmayan fazladan atlama +276 sn (çoğu Flash Gordon kostümleri).", "gorsel": ["ic_camasiri.jpg"], "secenek": ["atlansın", "karartma yeter"]},
     {"id": "kulup_arka", "soru": "Striptiz kulübünde konuşan iki polis; arka planda yarı çıplak dansçılar görünüyor "
      "(Beverly Hills Cop). Dansçılar ön plandayken sistem atlıyor, yalnız arka plandayken atlamıyor. Görsel: kulüpteki konuşma (dansçılı kareleri göstermedim).",
      "gorsel": ["kulup_arka.jpg"], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
