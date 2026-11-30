@@ -132,8 +132,11 @@ Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())])
 </script></body></html>"""
 
 # /yeni: kullanıcının 30 Kas 10:16'daki notlarından SONRA değişen şeyler (yalnız onlar). Cevaplar yorumlar.json "yeni" altına.
-TUR = 3   # /yeni'de gösterilen tur; yeni geri bildirim turunda artır, kartlara "tur": TUR ver
+TUR = 4   # /yeni'de gösterilen tur; yeni geri bildirim turunda artır, kartlara "tur": TUR ver
 YENI = [
+    {"tur": 4, "id": "k25d", "baslik": "#25 · 4. tur: baş çevresi payı iki katı", "klip": 25,
+     "ne": "Senin notun: 'az geldi'. Pay iki katına çıktı (baş kutusu genişliğinin %12'si). Yüz açıklığı yine aynı boyda.",
+     "secenek": ["iyi, böyle kalsın", "az geldi, biraz daha", "fazla, biraz geri al"]},
     {"tur": 3, "id": "k25c", "baslik": "#25 · 3. tur: baş çevresi payı", "klip": 25,
      "ne": "Senin önerin: başın etrafını biraz fazladan kararttım (baş kutusu genişliğinin %6'sı kadar dışa). Taşan ince saç "
            "telleri kapanmalı, yüz açıklığı aynı boyda kalmalı. Özellikle son kareye ve 20-29. sn omuz üstü çekime bak.",
