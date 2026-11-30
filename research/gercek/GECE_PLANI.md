@@ -348,3 +348,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
     sohbet. 15-100 atlanıyor; 100-158 arka plandaki yansıtılmış görüntüler. Yapılacak (GPU boşalınca): 100-160 kesitini
     kadın modunda render edip yansıtılan çıplak görüntülerin karartılıp karartılmadığını kendim denetle.
 - (05:48) KABUL: göreli yatak eşiği YATAK_ART 0.05 (güçlü yatak/öpüşme ≥0.5 sonrası 60 sn). 37 film: kaçan 2485→2402 (Crash −54, Chess Story? hayır; Argo −6, Flash Gordon −9), fazla 3633→3709, uzak +29. 0.02 daha gürültülü.
+- (05:54) YÖNTEM (REDDEDİLDİ, şimdilik): ölçüm hizalama sinyaline VLM yatak puanı. 48 listede fark çoğunda artıyor (Black Bag
+  0.055→0.507 ofset 0→−9, A Beautiful Mind 0.11→0.28), ama 10 listede ofset kayıyor; Butch Cassidy gözle doğrulanan −41'den
+  +16'ya (fark 0.058→0.027) gidiyor. Kanıtsız toplu değişiklik yok. Black Bag −9 kare kontrolüyle ayrı doğrulanabilir.
