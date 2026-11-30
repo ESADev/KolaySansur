@@ -171,8 +171,25 @@ KADIN_ADAY_YUZ = -0.9   # -0.7 → -0.9: BTTF #10 garson 146 yüz −0.78 (bulan
 # kırpımda VLM 0.88-0.98 kadın. Korpusta +158 aday; karar yine kırpımların %75'i ≥ KADIN_VLM (Marty 1/5) ile korunuyor.
 
 
+# 2026-11-30 kullanıcı kararı (yatak_sarili: "atlanmasın"): giyinik çift yatakta sarılı konuşuyorsa atlanmaz. Yatak sorusu
+# bunu da yakalıyor (GoT 47:59 0.54). Yatak ≥ SAMIMI_YATAK çekimlere ek soru; video.decide yatak atlamasını buna bağlar.
+SAMIMI_SORU = ("Are the people in this image kissing, caressing each other, undressed, or having sex? "
+               "Answer Yes or No.")
+SAMIMI_YATAK = 0.05
+
+
 def kulup_puanla(work: str | Path, gpu: bool = False) -> Path:
-    """vlm.json'da ic ≥ KULUP_IC çekimlere KULUP_SORU (çekim içinde 1-3 kare, maks) → r["kulup"]. Eksik olanı sorar."""
+    """ic ≥ KULUP_IC çekimlere KULUP_SORU → r["kulup"]."""
+    return ek_soru(work, "kulup", KULUP_SORU, lambda r: r.get("ic", 0) >= KULUP_IC, gpu)
+
+
+def samimi_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """yatak ≥ SAMIMI_YATAK çekimlere SAMIMI_SORU → r["samimi"]."""
+    return ek_soru(work, "samimi", SAMIMI_SORU, lambda r: r.get("yatak", 0) >= SAMIMI_YATAK, gpu)
+
+
+def ek_soru(work: str | Path, anahtar: str, soru: str, filtre, gpu: bool = False) -> Path:
+    """vlm.json'da filtre(r) çekimlere soru (çekim içinde 1-3 kare, maks) → r[anahtar]. Eksik olanı sorar."""
     work = Path(work)
     out_p = work / "vlm.json"
     if not out_p.exists():
@@ -180,22 +197,23 @@ def kulup_puanla(work: str | Path, gpu: bool = False) -> Path:
     a = json.loads((work / "analysis.json").read_text())
     fps = a["fps"]
     out = json.loads(out_p.read_text())
-    isler = [k for k, r in out.items() if k.isdigit() and r.get("ic", 0) >= KULUP_IC and "kulup" not in r
-             and int(k) < len(a["shots"])]
+    isler = [k for k, r in out.items() if k.isdigit() and filtre(r) and anahtar not in r and int(k) < len(a["shots"])]
     if not isler:
         return out_p
     with open(work / "vlm.log", "a") as log:
         pr, url = _sunucu(gpu, log)
         try:
-            for k in isler:
+            for n_, k in enumerate(isler):
                 b, e = a["shots"][int(k)]
                 kesir = (0.5,) if (e + 1 - b) / fps <= UZUN_SN else (0.2, 0.5, 0.8)
                 p_ = 0.0
                 for f_ in kesir:
                     j = _kare(a["source"], (b + f_ * (e - b)) / fps)
                     if j:
-                        p_ = max(p_, p_yes(url, j, KULUP_SORU))
-                out[k]["kulup"] = round(p_, 4)
+                        p_ = max(p_, p_yes(url, j, soru))
+                out[k][anahtar] = round(p_, 4)
+                if n_ % 20 == 19:
+                    out_p.write_text(json.dumps(out))
             out_p.write_text(json.dumps(out))
         finally:
             pr.terminate()

@@ -101,6 +101,8 @@ VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_
 VLM_KULUP: float | None = (None if __import__("os").environ.get("KS_VLM_KULUP", "0.5") == "-"
                            else float(__import__("os").environ.get("KS_VLM_KULUP", "0.5")))   # kulüp sahnesi tohumu ("-" kapalı)
 KULUP_RENK, KULUP_TOL, KULUP_MAX = 0.55, 3, 300.0
+SAMIMI: float | None = (None if __import__("os").environ.get("KS_SAMIMI", "-") == "-"
+                        else float(__import__("os").environ["KS_SAMIMI"]))   # yatak atlamasına samimiyet kapısı ("-" kapalı)
 VLM_YATAK: float | None = float(__import__("os").environ.get("KS_VLM_YATAK", "0.2"))   # 0.3→0.2 (30 Kas, 35 film): kaçan −56, uzak fazla +26; öpüşme 0.4 red (kaçan −13, uzak +55)
 # Mekân yayılımı (2026-11-28, Beverly Hills Cop striptiz kulübü 257 sn: çıplak dansçı 2 çekimde, kalan 50 çekim aynı
 # kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
@@ -978,7 +980,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         kapli = {sc["shot"] for sc in scenes if sc["action"] == "skip"}
         vj_ = json.loads((Path(work) / "vlm.json").read_text())
         guclu_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit()
-                  and max(r_.get("yatak", 0), r_.get("opus", 0)) >= YATAK_ART_GUCLU]
+                  and (r_.get("opus", 0) >= YATAK_ART_GUCLU
+                       or (r_.get("yatak", 0) >= YATAK_ART_GUCLU and (SAMIMI is None or r_.get("samimi", 1.0) >= SAMIMI)))]
         opus_g_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit() and r_.get("opus", 0) >= OPUS_ART_GUCLU]
         seksi_: dict[int, tuple] = {}
         if IC_SEKSI:
@@ -1006,7 +1009,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 # İç çamaşırı açıklığa göre (kullanıcı 30 Kas sabah, #15): bikini/külot/sütyen/dantel gibi göğüs-kalça
                 # yarı açıksa atla; atlet + uzun şort gibi kapalıysa karartma yeter. Genel ayar: KS_IC_SEKSI.
                 neden.append(f"ic_seksi:{seksi_[n_][1]}:{seksi_[n_][0]:.2f}")
-            if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK:
+            # Samimiyet kapısı (kullanıcı kararı yatak_sarili "atlanmasın"): giyinik çift yan yana yatıyorsa yatak tek
+            # başına atlatmaz; samimi puanı yoksa (eski vlm.json) kapı açık sayılır.
+            samimi_ok = SAMIMI is None or r_.get("samimi", 1.0) >= SAMIMI
+            if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK and samimi_ok:
                 neden.append(f"vlm_yatak:{r_['yatak']:.2f}")
             if not neden and OPUS_ART is not None and r_.get("opus", 0) >= OPUS_ART:
                 # Göreli öpüşme eşiği: güçlü öpüşmenin ±YATAK_ART_SN içinde (Flash Gordon 45:30 roket öpüşmesi: 0.93/0.98
@@ -1014,7 +1020,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 t_ = r_.get("t", 0)
                 if any(0 < abs(t_ - g_) <= YATAK_ART_SN for g_ in opus_g_):
                     neden.append(f"vlm_opus_ard:{r_['opus']:.2f}")
-            if not neden and YATAK_ART is not None and r_.get("yatak", 0) >= YATAK_ART:
+            if not neden and YATAK_ART is not None and r_.get("yatak", 0) >= YATAK_ART and samimi_ok:
                 # Göreli yatak eşiği: güçlü yatak/öpüşme çekiminden sonraki YATAK_ART_SN içinde yatak ≥ YATAK_ART
                 # (Crash 38:30 sevişme sonrası yatakta sohbet: 0.02-0.06, temiz çekimler 0.0001-0.003).
                 t_ = r_.get("t", 0)

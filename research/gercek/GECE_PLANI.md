@@ -535,3 +535,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   * yatak_sarili = "atlanmasın" → ÇELİŞKİ: GoT 47:53-48:10 (giyinik çift yatakta uzanıyor, hizmetkâr giriyor) vlm_yatak 0.54
     ile atlanıyor. Yatak kuralı gece −56 kaçan getirmişti; kapatmak yerine ayrım: yatak ≥ eşik çekimlere ek "samimiyet/ilişki"
     sorusu (giyinik yan yana yatma değil). Kulüp puanlamasından sonra denenecek.
+- (17:45) Samimiyet kapısı kodu: vlm.ek_soru genel yardımcı (kulup + samimi), SAMIMI_SORU yatak ≥ 0.05 çekimlere (445 çekim);
+  video.decide KS_SAMIMI (varsayılan kapalı): vlm_yatak / vlm_yatak_ard ve güçlü yatak tohumu samimi ≥ eşik ister.
+  Kuyruk: kulüp puanlama → samimi puanlama → A/B kul0 (KS_VLM_KULUP=-) vs kul1. Sonra samimi dağılımı + A/B.
