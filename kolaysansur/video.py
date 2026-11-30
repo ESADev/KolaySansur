@@ -134,6 +134,10 @@ YATAK_ART_ONCE = __import__("os").environ.get("KS_YATAK_ART_ONCE", "0") == "1"  
 _oa = __import__("os").environ.get("KS_OPUS_ART", "0.2")   # A/B 30 Kas 37 film: kaçan 2267→2195, fazla +46 (uzak 0); 0.3: −55/+26
 OPUS_ART: float | None = float(_oa) if _oa else None   # A/B
 OPUS_ART_GUCLU = 0.9
+# Göreli iç çamaşırı eşiği: güçlü yatak/öpüşme çekiminin ±YATAK_ART_SN içinde ic ≥ IC_ART (BR2049 92:00 Mariette
+# sevişme sonrası giyiniyor: ic 0.21/0.26, sahne atlanıyor ama ardı kaçıyor). A/B; boş: kapalı
+_ia = __import__("os").environ.get("KS_IC_ART", "")
+IC_ART: float | None = float(_ia) if _ia else None
 ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
 ZAYIF_YOGUN_SN = 60.0
 KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
@@ -1020,6 +1024,13 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 t_ = r_.get("t", 0)
                 if any(0 < abs(t_ - g_) <= YATAK_ART_SN for g_ in opus_g_):
                     neden.append(f"vlm_opus_ard:{r_['opus']:.2f}")
+            if not neden and IC_ART is not None and r_.get("ic", 0) >= IC_ART:
+                t_ = r_.get("t", 0)
+                # Çapa: güçlü VLM yatak/öpüşme çekimi ya da dedektörün çıplaklık/yakınlaşma atlaması (kenarına uzaklık)
+                capa_ = [(g_, g_) for g_ in guclu_] + [(sc["start"], sc["end"]) for sc in scenes if sc["action"] == "skip"
+                                                       and {"ciplaklik", "yakinlasma"} & set(sc["categories"])]
+                if any(max(c0_ - t_, t_ - c1_) <= YATAK_ART_SN and not (c0_ <= t_ <= c1_) for c0_, c1_ in capa_):
+                    neden.append(f"vlm_ic_ard:{r_['ic']:.2f}")
             if not neden and YATAK_ART is not None and r_.get("yatak", 0) >= YATAK_ART and samimi_ok:
                 # Göreli yatak eşiği: güçlü yatak/öpüşme çekiminden sonraki YATAK_ART_SN içinde yatak ≥ YATAK_ART
                 # (Crash 38:30 sevişme sonrası yatakta sohbet: 0.02-0.06, temiz çekimler 0.0001-0.003).

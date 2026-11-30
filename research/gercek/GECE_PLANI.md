@@ -577,3 +577,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (19:58) Children of Men 4436-4597 doğum sahnesi (162 sn, 0 kapsanan): 216 sn'lik TEK çekim, VLM yalnız 3 kare görüyor.
   Deneme: 8 sn'de bir 27 kare × 3 soru → maks yatak 0.19 (eşik 0.2), ic 0.03, opus 0.21. RED "uzun çekimi sık örnekle":
   sık örnekleme de yakalamıyor; doğum sorularımızın kapsamında değil, Kee karartma modunda zaten kapalı. (Korpusta >30 sn çekim 70/5100.)
+- (20:03) BR2049 5111-5537 (304 sn kaçan): 5111-5344 Mariette'in gelişi/senkron hazırlığı (VLM hepsi <0.22, açıklık yok denecek),
+  5344-5466 atlanıyor, 5473-5514 sevişme sonrası giyinme (ic 0.21/0.26) kaçıyor. YÖNTEM: KS_IC_ART (varsayılan kapalı) —
+  güçlü VLM yatak/öpüşme ya da dedektör çıplaklık/yakınlaşma atlamasının ±60 sn içinde ic ≥ eşik → atla. dec_fark BR2049
+  0.2: 5465-5514 kapanıyor, +2 küçük çekim (2157 klibi 417-431, 8139 klibi 78-82). Tüm korpus A/B koşuyor: ia0 vs ia20.
