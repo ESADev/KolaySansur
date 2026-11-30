@@ -322,3 +322,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (04:07) Crash 1201-1264 'Sex 3' = polis tacizi (giyinik, elle temas); hiçbir dedektör/VLM sorusu kapsamıyor (yatak maks 0.30). Sayfa gece özeti güncellendi.
 - (04:08) Uzak fazla (listede olmayan atlama, 1540 sn) sebep dökümü: karma köprüsü 563, sekans 218, nipples+nude 133, vlm_opus 132, opus+yatak 107. En büyük 3 karma köprüsünün kare denetimi: Flash Gordon kırbaçlama sahnesinin devamı, A Beautiful Life loş samimi piyano sahnesi, About Time yarı çıplak afişli sergi → üçü de listenin eksik işaretlediği atlanacak içerik. Uzak fazla gerçek yanlış atlamayı abartıyor; KARMA_GAP 90 kalır.
 - (04:20) KABUL: sekans/karma köprüsü yalnız güçlü tohumlar arasında (_zayif_tohum: dayanağı yalnız freepik_x1 / rating / komsu olan atlama köprü ucu olamaz). A/B 35 film: kaçan 2561→2529, fazla 3390→3240, uzak 1540→1462; kaçan artan film yok (Flash Gordon +1). Tetikleyen: Clockwork Orange Ludovico dayak görüntüleri (kan → rating explicit) 47 sn köprü.
+- (04:29) REDDEDİLEN: kişi skoruna manken/heykel/oyuncak/maske/poster negatif metinleri (SigLIP2, 11 istem). 26 elle etiketli
+  iz: yalnız Argo 613 (−0.06) ve 626 (−0.005) eksiye iniyor, gerçek kadın GoT 5601 de −0.003'e düşüyor; manken 615 (+0.010),
+  #17 oyuncak 152 (+0.011) kişi kalıyor. Araştırma: hazır manken/insan ayırıcı yok; literatürdeki iki yol hareketsizlik
+  (HP TD 5793: duran yüzleri ele) ve insan-benzeri negatiflerle eğitim. Sıradaki aday: iz maskesinin sahneye göre katı
+  hareketi (kamera telafili artık ≈ 0 → nesne). Kaynaklar: tdcommons.org/dpubs_series/5793, community.intel.com (person
+  detection chairs/clothes). Gerçekte duran oturan insanlar da var → yalnız kişi skoru ≈ 0 olan kafasız izlerde sınanmalı.
