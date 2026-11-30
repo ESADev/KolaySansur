@@ -392,3 +392,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (07:38) KABUL: OPUS_ART 0.2 (güçlü öpüşme ≥0.9 ±60 sn). 37 film: kaçan 2267→2195 (Flash Gordon −20, Brooklyn −22, After Hours −15, A Beautiful Life −9), fazla +46 hepsi olaya yakın (uzak 0).
 - (08:02) Cool Hand Luke 1229: Luke iç çamaşırıyla cezalık kulübeye (erkek, atlama değil). Catch Me 4810: 82-97 giriş çekimi yatak 0.19 (eşik altı), ardından güçlü yatak 0.90 → YATAK_ART_ONCE (güçlü yataktan önce de) A/B sürüyor.
 - (08:03) Allied 3906: 108-133 adam yatakta telefonda (telefonla cinsel konuşma), önü yatak 0.64, arkası 0.90; YAKIN_GAP 10'a takılıyor → KS_YAKIN_GAP 20/30 A/B sırada.
+- (08:03) REDDEDİLDİ: YATAK_ART_ONCE (güçlü yataktan önce de). Kaçan 2195→2150 (Catch Me −22), fazla +86, uzak +49 (Endgame +14, Allied +17, Flash Gordon +13). Oran kabul edilenlerden kötü; kapalı.
