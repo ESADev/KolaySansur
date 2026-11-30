@@ -406,3 +406,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   figürler — gerçek kaçan, sınıf (g) uzak küçük figür (BTTF penceresi gibi). Aday: geniş planda VLM'e "saldırı/
   taciz" sorusu (yöntem bloğu için).
 - (08:56) Yeniden render edilen 9 klibe otomatik sızıntı taraması: 8 temiz (maks 0.213 #15); #10 75 sn 0.811 → kareler George'un ağaçtan düşüşü (giyinik erkek), yanlış alarm, kendim doğruladım.
+- (09:17) VLM "taciz/saldırı" sorusu bırakıldı: korpusta yalnız 6 etiketli olay, 5'i zaten atlanıyor (doğrulama için yetersiz).
+  Black Bag ofset (0 mı −9 mu, hizalamaya yatak denemesi): olay 1 iç çamaşırı çekimine 0 ile, olay 2 yatak çekimine
+  −7/−9 ile oturuyor → tek liste ofseti iki olayda çelişiyor (sürüm kesimi farkı olabilir); hizalama reddi geçerli.
