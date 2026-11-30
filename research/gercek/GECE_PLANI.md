@@ -518,3 +518,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   saymıyor); TEN_ESIK düşürmek işe yaramaz (251 ölçümden 11'i 0.03-0.08). Ölçümsüz izler çekim bağlamına düşüyor (çekim 37:
   2/5 açık < BAGLAM_PAY). YÖNTEM adayı: bant bölgesinde giysi modeli yerine/yanında ten rengi (YCrCb) ya da diz-kalça
   anahtar noktası arası "kumaş mı" sorusu (VLM kırpım). Erkek-yalnız sahne, düşük öncelik; araştırma bloğuna.
+- (titreme) #25 22 sn yüz oval/oyuk titremesi: kök neden BiSeNet profil yüzüne kare kare 0 px veriyor (521: 71k, 522-529: 0; parse tutma kısa, oy sıfıra çekiyor). Hipotez sırası: saç muafiyeti histerezisi (etkisiz), anahtar nokta eşleme (etkisiz), YUZ_SAHIP (etkisiz) → aşama aşama alan dökümü kökü gösterdi. Çözüm KS_PROFIL_OVAL=1.0: profil geometrisi doğrulanmış boş maskeye anahtar noktalardan oval. #25 titreme 324→284, #9/#16 değişmedi. Ders: tahmin yerine önce aşama aşama piksel sayısı dök.
