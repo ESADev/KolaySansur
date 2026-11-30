@@ -87,6 +87,12 @@ _dy = __import__("os").environ.get("KS_DEVAM_CAPA_YETER", "0.90")   # A/B 30 Kas
 DEVAM_CAPA_YETER: float | None = float(_dy) if _dy else None
 DEVAM_TOL = int(__import__("os").environ.get("KS_DEVAM_TOL", "1"))
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
+IC_SEKSI = __import__("os").environ.get("KS_IC_SEKSI", "1") == "1"   # "iç çamaşırlı seksi sahneleri atla" ayarı
+IC_SEKSI_VLM = float(__import__("os").environ.get("KS_IC_SEKSI_VLM", "0.5"))   # çekimde VLM iç çamaşırı/mayo puanı
+IC_SEKSI_TAG = float(__import__("os").environ.get("KS_IC_SEKSI_TAG", "0.45"))   # ...ve açık iç çamaşırı etiketi (JoyTag)
+IC_SEKSI_ETIKET = {"panties", "bra", "lingerie", "bikini", "underwear_only", "thong", "negligee", "string_bikini",
+                   "micro_bikini", "strapless_bra", "sideboob", "black_panties", "white_panties", "lace_bra",
+                   "garter_belt", "garter_straps", "babydoll"}
 VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_IC" in __import__("os").environ
                        else None)   # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı). KS_VLM_IC: A/B
 # Yatak/örtülü yakınlaşma sorusu (2026-11-28, tools/gercek_vlm_soru.py, 603 korpus çekimi): AUC 0.78; ≥0.3'te poz %15,
@@ -963,13 +969,24 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     # VLM tohumu (Qwen3-VL-2B evet/hayır, WORK/vlm.json: {çekim: {t, opus, cins, ic}}): dedektörlerin göremediği
     # giyinik öpüşme/ilişki ve iç çamaşırı/mayo. 2026-11-27 tam bölüm: opus Boys öpüşme 0.89 (temiz maks 0.22),
     # GoT kule (giyinik ilişki) 0.92, şölen kalabalığında öpüşen çiftler 0.77. None: kapalı.
-    if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None
+    if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None or IC_SEKSI
                                                                     or VLM_YATAK is not None):
         kapli = {sc["shot"] for sc in scenes if sc["action"] == "skip"}
         vj_ = json.loads((Path(work) / "vlm.json").read_text())
         guclu_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit()
                   and max(r_.get("yatak", 0), r_.get("opus", 0)) >= YATAK_ART_GUCLU]
         opus_g_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit() and r_.get("opus", 0) >= OPUS_ART_GUCLU]
+        seksi_: dict[int, tuple] = {}
+        if IC_SEKSI:
+            # Tam kare ve kişi kırpımı örnekleri (uzak figürde tam kare zayıf: Black Bag #15 tam kare 0.42, kırpım 0.48)
+            ornek_ = [(s_["shot"], s_["tags"]) for s_ in analysis["scene_samples"]]
+            for tr_ in analysis["tracks"].values():
+                ornek_ += [(tr_["shot"], x_["tags"]) for x_ in tr_["samples"]]
+            for sh_, tg_ in ornek_:
+                k2_, v2_ = max(((k, v) for k, v in tg_.items() if k in IC_SEKSI_ETIKET), key=lambda kv: kv[1],
+                               default=("", 0))
+                if v2_ > seksi_.get(sh_, (0, ""))[0]:
+                    seksi_[sh_] = (v2_, k2_)
         for k_, r_ in vj_.items():
             if not k_.isdigit():
                 continue
@@ -981,6 +998,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 neden.append(f"vlm_opus:{r_['opus']:.2f}")
             if VLM_IC is not None and r_.get("ic", 0) >= VLM_IC:
                 neden.append(f"vlm_ic:{r_['ic']:.2f}")
+            elif IC_SEKSI and r_.get("ic", 0) >= IC_SEKSI_VLM and seksi_.get(n_, (0, ""))[0] >= IC_SEKSI_TAG:
+                # İç çamaşırı açıklığa göre (kullanıcı 30 Kas sabah, #15): bikini/külot/sütyen/dantel gibi göğüs-kalça
+                # yarı açıksa atla; atlet + uzun şort gibi kapalıysa karartma yeter. Genel ayar: KS_IC_SEKSI.
+                neden.append(f"ic_seksi:{seksi_[n_][1]}:{seksi_[n_][0]:.2f}")
             if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK:
                 neden.append(f"vlm_yatak:{r_['yatak']:.2f}")
             if not neden and OPUS_ART is not None and r_.get("opus", 0) >= OPUS_ART:
