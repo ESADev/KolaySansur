@@ -91,6 +91,7 @@ def altyazi(src: str) -> list[tuple[float, float, str]]:
 
 
 ASR_MODEL = "large-v3-turbo"
+UZUN_PARCA_SN = 20.0   # bundan uzun tek ASR parçası takılma sayılır, yeniden dökülür
 
 
 def konusma(work: str | Path, src: str | None = None) -> list[tuple[float, float, str]]:
@@ -111,6 +112,20 @@ def konusma(work: str | Path, src: str | None = None) -> list[tuple[float, float
     # Uydurma bastırma: müzik/sessizlikte düşük olasılıklı satırlar atılır (ARASTIRMA.md risk tablosu)
     satir = [(round(x.start, 2), round(x.end, 2), x.text.strip()) for x in segs
              if x.avg_logprob > -1.0 and x.no_speech_prob < 0.6 and x.text.strip()]
+    # Takılma: Whisper bazen tek parçayı onlarca saniyeye yayıp gerisini düşürüyor (Asteroid City 73-178 sn tek satır,
+    # Blast 9-51 sn). Uzun parça VAD'siz ve önceki metne koşulsuz yeniden dökülür.
+    duz = []
+    for a_, b_, m_ in satir:
+        if b_ - a_ <= UZUN_PARCA_SN:
+            duz.append((a_, b_, m_))
+            continue
+        s0, s1 = int(a_ * 16000), int(b_ * 16000)
+        yeni, _ = m.transcribe(au[s0:s1], vad_filter=False, beam_size=5, condition_on_previous_text=False,
+                               language=info.language)
+        yeni = [(round(a_ + x.start, 2), round(a_ + x.end, 2), x.text.strip()) for x in yeni
+                if x.avg_logprob > -1.0 and x.no_speech_prob < 0.6 and x.text.strip()]
+        duz += yeni if len(yeni) > 1 else [(a_, b_, m_)]
+    satir = duz
     on.write_text(json.dumps({"model": ASR_MODEL, "dil": info.language, "satir": satir}, ensure_ascii=False))
     return satir
 

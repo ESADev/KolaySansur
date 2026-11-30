@@ -87,6 +87,8 @@ DEVAM_SUR = __import__("os").environ.get("KS_DEVAM_SUR", "1") == "1"
 _dy = __import__("os").environ.get("KS_DEVAM_CAPA_YETER", "0.90")   # A/B 30 Kas: +SUR kaçan 2402→2343 (About Time sergi −57), uzak +34 (Amadeus flört)
 DEVAM_CAPA_YETER: float | None = float(_dy) if _dy else None
 DEVAM_TOL = int(__import__("os").environ.get("KS_DEVAM_TOL", "1"))
+SOZLU = __import__("os").environ.get("KS_SOZLU", "0") == "1"   # sözlü içerik süzgeci (A/B bekliyor)
+SOZLU_HAFIF = __import__("os").environ.get("KS_SOZLU_HAFIF", "0") == "1"
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
 IC_SEKSI = __import__("os").environ.get("KS_IC_SEKSI", "1") == "1"   # "iç çamaşırlı seksi sahneleri atla" ayarı
 IC_SEKSI_VLM = float(__import__("os").environ.get("KS_IC_SEKSI_VLM", "0.5"))   # çekimde VLM iç çamaşırı/mayo puanı
@@ -1209,6 +1211,17 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 "shot": None, "start_frame": int(a_s * fps), "end_frame": int(b_s * fps),
                 "start": round(a_s, 3), "end": round(b_s, 3), "action": "skip", "mute": False,
                 "categories": ["disref"], "reasons": [f"disref:{k_}"],
+            })
+
+    # Sözlü içerik (kolaysansur/sozlu.py, WORK/sozlu.json): görüntüde bir şey yokken cinsel konuşma. Yalnız saf_erotik/
+    # hayal_ettiren atlanır (kullanıcı kuralı); ima_hafif SOZLU_HAFIF açıksa. Ayrı kategori: sekans birleştirmeye girmez.
+    if SOZLU and work is not None:
+        from . import sozlu as _sozlu
+        for a_s, b_s, an_ in _sozlu.atlanacak(work, hafif=SOZLU_HAFIF):
+            scenes.append({
+                "shot": None, "start_frame": int(a_s * fps), "end_frame": int(b_s * fps),
+                "start": round(max(0.0, a_s - 0.3), 3), "end": round(b_s + 0.3, 3), "action": "skip", "mute": False,
+                "categories": ["sozlu"], "reasons": ["sozlu"], "anlatim": an_,
             })
 
     # Kulüp sahnesi (kullanıcı kararı 30 Kas, kulup_arka: "tüm sahne atlansın"): VLM kulüp tohumundan çekim çekim iki

@@ -698,3 +698,14 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   içinde "s01e01 ... .mkv" 465 MB + ".srt" (İngilizce, yalnız analiz). 03:02 komutu:
   python tools/bolum_izle.py "Breaking Bad" 1 1 tt0903747 72A391645B5EA76DD6F5ADE169FFDA943AA81649
 - (01:45) Sapiens2 adım 2: Spartacus'ta bugünkü bant Sapiens2 uyluğunun %56'sını kapatıyor (20/38 kişi-kare <%80); kaçanlar gerçek; bulanık yakın plan yine çözülmedi. Adım 3 sırada.
+- (02:39) SÖZLÜ İÇERİK SÜZGECİ (kolaysansur/sozlu.py, KS_SOZLU=1 varsayılan kapalı, KS_SOZLU_HAFIF):
+  Döküm (altyazı > faster-whisper) ~5 dk örtüşen pencerelerle YALNIZ METİN, claude -p --model sonnet --tools "" şemalı
+  (pencere başına 1 çağrı, ~0.04$ küçük çağrı; WORK/sozlu.json anahtar önbelleği). Sınıf: saf_erotik/hayal_ettiren → atla,
+  ima_hafif → KS_SOZLU_HAFIF. Karar: scenes'e categories ["sozlu"] + "anlatim" alanı (sekans birleştirmeye girmez).
+  Ölçüm 20 klip (VideoSkip kaçan Sex 2/3 olayları + 6 negatif): konuşmalı 7 olayın 7'si konumlandı; atla-sınıfı 2/7
+  (CoG 7304 saf, Crash 1355 hayal), negatiflerde 0 atlama. Hafif dahil 7/7 ama negatiflerin 3'ünde 10-40 sn ek.
+  Konuşmasız "Sex 2" (Blast 3889 şarkılı montaj, AC 1312, CODA işaret dili 3 olay) sözlü değil → görsel/OCR işi.
+  ASR TAKILMA HATASI: 20 klibin 13'ünde Whisper tek parçayı 20-100 sn'ye yayıp gerisini düşürüyordu → anlatim.konusma'ya
+  UZUN_PARCA_SN=20 yeniden döküm (VAD'siz, önceki metne koşulsuz). CODA 7→16 satır, 12→24.
+  Karar /yeni TUR 5 "sozlu_esik" kartında (hafifler atlansın mı). Sonra: anlatım kartı sozlu "anlatim" alanından;
+  harness'siz yedek (Qwen metin ya da sözlük) ölçülmedi.
