@@ -138,6 +138,7 @@ OPUS_ART_GUCLU = 0.9
 # sevişme sonrası giyiniyor: ic 0.21/0.26, sahne atlanıyor ama ardı kaçıyor). A/B; boş: kapalı
 _ia = __import__("os").environ.get("KS_IC_ART", "")
 IC_ART: float | None = float(_ia) if _ia else None
+IC_ART_KADIN = __import__("os").environ.get("KS_IC_ART_KADIN", "0") == "1"   # yalnız kadın görülen çekimde (RED 30 Kas: gerçek kadın çekimlerini düşürüp erkekleri bırakıyor)
 IC_ART_ZINCIR = __import__("os").environ.get("KS_IC_ART_ZINCIR", "0") == "1"   # ic_ard çekimi sekans/karma tohumu olsun mu
 ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
 ZAYIF_YOGUN_SN = 60.0
@@ -1025,7 +1026,9 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 t_ = r_.get("t", 0)
                 if any(0 < abs(t_ - g_) <= YATAK_ART_SN for g_ in opus_g_):
                     neden.append(f"vlm_opus_ard:{r_['opus']:.2f}")
-            if not neden and IC_ART is not None and r_.get("ic", 0) >= IC_ART:
+            # Kadın kapısı: "ic" sorusu "any person" — Flash Gordon'da 9 eklemenin 6'sı çıplak gövdeli erkekti (SINIR: atlanmaz)
+            if not neden and IC_ART is not None and r_.get("ic", 0) >= IC_ART and (
+                    not IC_ART_KADIN or "female" in shot_genders.get(n_, [])):
                 t_ = r_.get("t", 0)
                 # Çapa: güçlü VLM yatak/öpüşme çekimi ya da dedektörün çıplaklık/yakınlaşma atlaması (kenarına uzaklık)
                 capa_ = [(g_, g_) for g_ in guclu_] + [(sc["start"], sc["end"]) for sc in scenes if sc["action"] == "skip"

@@ -584,3 +584,13 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (20:17) A/B ia0→ia20 (KS_IC_ART=0.2, zincirli): kaçan 1930→1712 (−218), fazla +307, uzak +106. Ölçüt geçiyor AMA −127'si
   tek film (CHL); CHL hariç −91 / uzak +104 → geçmiyor. Flash Gordon uzak +87: küçük ic_ard tohumları karma/sekans ile
   büyüyor. Varyant: ic_ard çekimi zincir tohumu olmasın (KS_IC_ART_ZINCIR=0, kategori ic_camasiri) → ia20z koşuyor.
+- (20:21) IC_ART Flash Gordon eklemelerine göz: 9 çekimden 6'sı çıplak gövdeli/atletli ERKEK (Flash, Vultan'ın adamları) —
+  "ic" sorusu "any person" diyor, SINIR "çıplak gövdeli erkek atlanmaz" ile çelişir. Gerçek: 2617+440 (Aura bacak), 1478+530.
+  IC_ART kabul edilecekse kadın kapısı gerekir (çekimde kadın izi / KADIN_VLM).
+- (20:26) A/B ia0→ia20z (IC_ART 0.2 zincirsiz): kaçan 1930→1786 (−144), fazla +122, uzak +43; CHL hariç −73/+43 → ölçüt GEÇİYOR
+  (BR2049 −53, Allied −10, After Hours −6, CHL −71). Ama Flash Gordon eklemelerinde çıplak gövdeli erkek var (SINIR ihlali).
+  Kapı denemeleri: (a) çekimde "female" etiketi → RED (iki gerçek kadın çekimini düşürdü, erkekleri bıraktı);
+  (b) VLM "kadın iç çamaşırı/açık uyluk" sorusu 13 çekimde → RED (erkek çekimleri 0.47-0.80, kadın 0.28-0.82; ayırmıyor —
+  Flash Gordon saray çekimlerinde arka planda açık kostümlü kadınlar var, "erkek" etiketim de tartışmalı).
+  KARAR: IC_ART varsayılan KAPALI kalıyor; ölçüt geçse de SINIR ihlali riski çözülmeden açmıyorum. Kullanıcıya sorulacak
+  (kaçan −144 karşılığında birkaç atletli/çıplak gövdeli erkek çekiminin atlanması kabul mü).
