@@ -1,7 +1,7 @@
 import json,cv2,numpy as np,sys
-sys.path.insert(0,'/home/zerohidz/dev/KolaySansur')
+from pathlib import Path; sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from kolaysansur.gercek.segment import PersonSeg
-W='/home/zerohidz/Videos/gercek/korpus/film_amadeus/klip_940'
+W=str(Path.home()/'Videos/gercek/korpus/film_amadeus/klip_940')
 an=json.load(open(W+'/analysis.json'));cap=cv2.VideoCapture(an['source'])
 ps=PersonSeg()
 out=[]
