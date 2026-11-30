@@ -572,3 +572,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (19:56) Cry Macho 724-855 "Nudity 2" (121 sn kaçan): kırmızı elbiseli kadının ayakta konuşup ayartmaya çalıştığı salon sahnesi;
   VLM puanlarının hepsi <0.04 (opus 725-734'te 0.87 → zaten atlanıyor). Kadın tüm sahne boyunca karartma modunda siyah silüet,
   açıklık yalnız kısa bir an (liste "Nudity 2"). Atlama kuralı eklemek tüm diyalog sahnesini keserdi → DOKUNULMADI, karartma kapsıyor.
+- (19:58) Coraline 2786-3080 (135 sn kaçan): 2786-2829 gösteri öncesi (içerik yok), 2829-2978 atlanıyor, gerçek boşluk 2978-3048
+  trapez numarası (küçük, mayolu animasyon figürleri). Metrik kaçanı şişiriyor; dokunulmadı.
+- (19:58) Children of Men 4436-4597 doğum sahnesi (162 sn, 0 kapsanan): 216 sn'lik TEK çekim, VLM yalnız 3 kare görüyor.
+  Deneme: 8 sn'de bir 27 kare × 3 soru → maks yatak 0.19 (eşik 0.2), ic 0.03, opus 0.21. RED "uzun çekimi sık örnekle":
+  sık örnekleme de yakalamıyor; doğum sorularımızın kapsamında değil, Kee karartma modunda zaten kapalı. (Korpusta >30 sn çekim 70/5100.)
