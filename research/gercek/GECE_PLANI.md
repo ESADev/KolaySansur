@@ -511,3 +511,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   render: garson 51-52 sn kararıyor, yalnız yüz açık; tüm klip 1 sn ızgarada temiz. KABUL.
 - (14:26) A/B kirp → v6 (VLM kadın aday eşiği −0.9 + yeni puanlar): kaçan 2021→2021, fazla 4066→4066, uzak 1756→1756.
   Atlama kararları değişmedi (değişiklik yalnız karartmayı etkiliyor). KABUL.
+- (16:01) Toplu yeniden render bitti (profil yüz + VLM v6): 30 klibin hepsi yeni kodla, 1 sn ızgarada denetlendi,
+  tarama sızıntısı yok (#10 75 sn bilinen yanlış alarm). Açık kalan bilinen: #13 12 sn çiçekli kadın (bölütleme).
