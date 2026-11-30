@@ -310,3 +310,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   yarısı < 0.2) ama Argo klibinde: peruklu/yüzlü manken başı 618 ve 626'yı insan saydı (0.3-0.7), gerçek çıplak kol 184 ve
   yürüyen bacak 222'yi insan saymadı (0.06-0.13) → kadın uzvunu açma riski (kaçan). JoyTag no_humans da ayırt etmiyor
   (yüzsüz beden kırpımlarında 0.8+). #20 açık kaldı; manken ayrımı için başka sinyal gerekli (sahneye göre hareketsizlik?).
+- (03:46) Render #2 #19 #21 #23 #25: #2/#21/#23 değişmedi, #19 ±%1. #25 13-34 sn arkadan-profil kadının yanağı kapandı: faceparse yanağı saç etiketliyor (yüz 3289 px, saç 144k), kabuk/yama saç oyması yanağı da oyuyor (A/B: saç boş → yanak açık; FACE_HOLD_SAC kapalı veya yama oyması kapalı tek başına yetmiyor). Kaçan tarafı (saç açılması #7 #13) öncelikli → kabul, sayfada not.
