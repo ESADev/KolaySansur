@@ -333,3 +333,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (05:02) KABUL: küçük yüz (< 50 px, SCRFD ≥ 0.65) ayrıştırma boşsa da elips (faceparse TINY_*). #21 13 sn yürüyen kadının
   yüzü kararıyordu (ten %0). Set kliplerinde < 50 px, ≥ 0.6, işaretli kafa içindeki 45 yüzün 45'i gerçek yüz. CPU'da
   doğrulandı (elips yüzde, saçta değil). #21 render'ı GPU boşalınca (ks-gpu korpus analizinde).
+- (05:24) 9 klip yeniden render (faststart). #21 13 sn yüz açık doğrulandı. #08 31-35 sn kalabalıkta +%3.5 kararma (sabah kullanıcıya soruldu), diğerleri kenar farkı.
