@@ -617,3 +617,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   anlatılır). → anlatım projesine modül olarak girer. Erotik ses modeli YOK (yalnız CLAP ses gömmesi ses.npz, sahne
   benzerliği için, kapalı); CLAP sıfır-atış "inleme" denenebilir. /yeni sayfası kuruldu: 10:16 sonrası değişenler +
   cevapsız eski kartlar (ic_camasiri + Butch kombinezon, kalca_odak, ic_ard); cevaplar yorumlar.json "yeni"/"karar".
+- (22:01) ANLATIM PROJESİ başladı (kullanıcı 10:25 talimatı, 12 saat). Araştırma ajanı arka planda: harness'ten bağımsız
+  bağlantı (MCP / CLI+kuyruk / headless), Piper Türkçe, erotik ses (CLAP sıfır-atış, AudioSet modelleri), siyah ekran,
+  illüstrasyon, sözlü içerik (altyazı/ASR). Çıktı research/anlatim/ARASTIRMA.md. Not: korpusta tam film yok (kesitler),
+  .srt yalnız birkaç indirmede; faster-whisper kurulu değil.
