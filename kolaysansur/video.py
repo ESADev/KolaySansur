@@ -2226,6 +2226,7 @@ SAHIPSIZ_MIN_PX, SAHIPSIZ_KADIN, SAHIPSIZ_ETIKET, SAHIPSIZ_TUT = 16, 0.3, 0.5, 6
 SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: beden dikdörtgeni
 YUZ_CEKIRDEK = float(__import__("os").environ.get("KS_YUZ_CEKIRDEK", "0.12"))
 PROFIL_GOZ = float(__import__("os").environ.get("KS_PROFIL_GOZ", "0.12"))  # 0 = kapalı; set'te 0.12+burun ≈ yüzlerin %15'i
+BAS_PAY = float(__import__("os").environ.get("KS_BAS_PAY", "0.06"))   # baş çevresi dışa genişleme (0 = kapalı)
 PROFIL_MUAF = __import__("os").environ.get("KS_PROFIL_MUAF", "0") == "1"   # profilde saç çıkarma muafiyeti (eski)
 PROFIL_OVAL = float(__import__("os").environ.get("KS_PROFIL_OVAL", "1.0"))  # 0 = kapalı; elips ölçeği
 SAC_MUAF_TUT = int(__import__("os").environ.get("KS_SAC_MUAF_TUT", "12"))   # 0 = kapalı
@@ -2911,6 +2912,19 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             labels = None
             fh_ = frame_heads(idx)
             n_heads = Counter(t for _, t in fh_)
+            if hijab and BAS_PAY > 0:
+                # Baş çevresi payı (kullanıcı 30 Kas 23:15, #25 son kare): maske kenarından taşan ince saç telleri ve
+                # tüyler. Karartılan her başın çevresinde maske dışa doğru BAS_PAY × kutu genişliği büyütülür; yüz
+                # açıklığı sonra çıkarıldığı için yüz küçülmez. Yalnız başın genişletilmiş kutusu içinde.
+                for (x1, y1, x2, y2), t in fh_:
+                    if t is None or t not in flagged:
+                        continue
+                    bw_ = x2 - x1; r_ = max(1, int(BAS_PAY * bw_))
+                    gx1, gy1 = int(max(x1 - 0.5 * bw_, 0)), int(max(y1 - 0.3 * bw_, 0))
+                    gx2, gy2 = int(min(x2 + 0.5 * bw_, w)), int(min(y2 + 0.3 * bw_, h))
+                    if gx2 > gx1 and gy2 > gy1 and region[gy1:gy2, gx1:gx2].any():
+                        k_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1, 2 * r_ + 1))
+                        region[gy1:gy2, gx1:gx2] |= cv2.dilate(region[gy1:gy2, gx1:gx2].astype(np.uint8), k_).astype(bool)
             for (x1, y1, x2, y2), t in fh_ + [(hb, None) for hb in live_heads(idx, img)]:
                 ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
                 if t is None or t in flagged:

@@ -652,3 +652,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   kliplerindeki kullanıcı notları doğruluk etiketi olarak kullanılacak.
   Beden bölütleme araştırması: research/gercek/BEDEN_BOLUT_ARASTIRMA.md — YOLO yalnız person/17 nokta (işe yaramaz,
   AGPL); aday Sapiens2 seg 0.4B (29 sınıf, Upper_Leg ayrı; ONNX fp16 777 MB). Deneme planı 3 adım.
+- (23:27) Baş çevresi payı + anlatım kararı:
+  KS_BAS_PAY=0.06 (varsayılan açık): tesettürde karartılan başın çevresinde maske kutu genişliğinin %6'sı dışa büyür,
+  yüz açıklığı sonra çıkarıldığı için yüz küçülmez. #25 son karede taşan saç telleri kapandı (kullanıcı notu). #15 baş
+  taşması (16 sn) bununla düzelmedi: piksel değil hareket gecikmesi, ayrı iş.
+  Kullanıcı: Piper seslendirme gereksiz, anlatım yalnız ekranda yazı. Qwen kalır, harness az/toplu/önbellekli kullanılır.
+  Güven ölçüsü v1 (tools/karartma_guven.py): kaynak eşleme + ölçek iyi; kenar_hareket maske çevresinden geçen insanları
+  da sayıyor (#6, #10 boş alarm, #15 gerçek sorundan 10 kat yüksek) → kaplama ölçüsüne (kişi bölütleme) geçilecek.

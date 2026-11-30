@@ -21,3 +21,6 @@ Durum 30 Kas 22:50: araştırma raporu research/anlatim/ARASTIRMA.md (6 adımlı
 (CUDA 13 ↔ ctranslate2 CUDA 12 uyumsuz; ses ffmpeg ile dizi olarak verilir). claude -p --json-schema çalışıyor (8 sn);
 opencode yavaş (208 sn); codex yeniden giriş istiyor. Tuzak: piper-tts onnxruntime CPU çekip onnxruntime-gpu'yu bozar →
 `uv pip uninstall onnxruntime` + `--reinstall onnxruntime-gpu==1.31.1`.
+
+KARAR 30 Kas 23:25 (kullanıcı, Piper örneklerini dinledikten sonra): "idare eder ama seslendirmeye gerek yok aslında.
+kullanıcılar ekrandaki açıklamayı okusun daha iyi olur." → TTS/Piper YOK; anlatım yalnız ekranda yazı kartı.
