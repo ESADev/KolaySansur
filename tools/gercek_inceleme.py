@@ -59,8 +59,10 @@ KARARLAR = [
      "kamera kalçaya odaklandığı çekim boyunca o kişi tamamen karartılıyor; erkek de olsa. Görsel: yeni hâl. "
      "Tüm kişi yerine yalnız bel-diz bandı istersen poz modeli bu yakın planda çalışmıyor, söylemen lazım.",
      "gorsel": ["kalca_odak.jpg"], "secenek": ["böyle kalsın", "kalça yakın planı hiç karartılmasın"]},
-    {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla görünüyor (listelerde 'male, underwear'). "
-     "Kadın yok.", "secenek": ["atlansın", "atlanmasın"]},
+    {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla ya da peştamalla görünüyor, kadın yok. Bugün sahne atlanmıyor, "
+     "göbek-diz bandı karartılıyor (uyluk açıksa). Videolarda bandın yerinde ve yeterli olup olmadığına bak. "
+     "Bildiğim eksikler (Spartacus): bazı peştamallı adamlarda bant hiç kararmıyor, bazı adamların başı yanlışlıkla kararıyor. Cool Hand Luke'ta külotlu yatan adamlar bant yerine baştan aşağı tamamen kararıyor (kadın gibi); bu bir hata.",
+     "video": [["avret_sparta", "Spartacus gladyatör antrenmanı (40 sn)"], ["erkek_chl", "Cool Hand Luke koğuş, külotlu mahkûmlar (36 sn)"]], "secenek": ["atlansın", "atlanmasın"]},
 ]
 
 SAYFA = r"""<!doctype html><html lang="tr"><head><meta charset="utf-8">

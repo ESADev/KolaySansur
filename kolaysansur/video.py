@@ -2087,6 +2087,7 @@ FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey ka
 FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzün içindeki ada delikleri doldurulur (kullanıcı
                          # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
                          # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
+FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "3"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
@@ -2465,6 +2466,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     fm_prev = []     # [(kutu, maske, son görüldüğü kare)]
     shot_starts = [a_ for a_, _ in analysis["shots"]]
     parse_iyi = []   # [(kutu, maske, kare, çekim)] son sağlam yüz bölütlemeleri
+    yuz_gecmis = []  # [(kutu, maske, kare, çekim)] yüz şekli çoğunluk oyu için son kareler
 
     def _parse_hold(ham, src_i, shot_, sacs=None):
         """Yüz kutusu yerinde ama bölütleme maskesi çöktüyse (profil/kenarda BiSeNet kareden kareye 37k → 0.5k px,
@@ -2494,6 +2496,27 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         parse_iyi = yeni + [e for e in parse_iyi if not any(_box_iou(e[0], y[0]) >= FACE_HOLD_IOU for y in yeni)]
         return out
 
+    def _yuz_oy(ham, src_i, shot_):
+        """Yüz açıklığının şekli kareden kareye oynuyor (kenarda çentik bir var bir yok, #19 27 sn): aynı yüzün
+        son FACE_OY karedeki maskeleri kutu kaymasıyla hizalanıp çoğunluk oyu alınır. Kutu sıçrarsa ya da çekim
+        değişirse geçmiş kullanılmaz."""
+        nonlocal yuz_gecmis
+        yuz_gecmis = [e for e in yuz_gecmis if 0 < src_i - e[2] < FACE_OY and e[3] == shot_]
+        out = []
+        for b, m in ham:
+            es = [e for e in yuz_gecmis if _box_iou(e[0], b) >= FACE_HOLD_IOU]
+            if not m.any() or len(es) < 2:
+                out.append((b, m))
+                continue
+            oy = m.astype(np.uint8)
+            for b0, m0, _, _ in es:
+                dx, dy = (b[0] + b[2] - b0[0] - b0[2]) / 2, (b[1] + b[3] - b0[1] - b0[3]) / 2
+                oy += cv2.warpAffine(m0.astype(np.uint8), np.float32([[1, 0, dx], [0, 1, dy]]),
+                                     (m.shape[1], m.shape[0]), flags=cv2.INTER_NEAREST)
+            out.append((b, oy * 2 > len(es) + 1))
+        yuz_gecmis = yuz_gecmis + [(b, m, src_i, shot_) for b, m in ham]
+        return out
+
     def face_masks_at(src_i, img):
         nonlocal fm_prev
         if src_i not in fm_cache:
@@ -2512,6 +2535,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
                 ham = _parse_hold(ham, src_i, shot_, sacs_ if len(sacs_) == len(ham) else None)
+            if FACE_OY > 1:
+                ham = _yuz_oy(ham, src_i, shot_)
             cur = [(b, m) for b, m in ham
                    if m.sum() >= FACE_MIN_FILL * max((b[2] - b[0]) * (b[3] - b[1]), 1)]
             held = [(b, m, f0) for b, m, f0 in fm_prev
