@@ -20,3 +20,4 @@
 - [Windscribe ↔ Tailscale](windscribe-tailscale.md) — VPN bağlıyken Tailscale offline, SSH kopuyor; ks-vpn kapalı, bütçe 46/50 GB
 - [İnceleme sayfası telefondan](inceleme-telefon.md) — Tailscale+Firefox; Range/faststart/ters DNS/reboot tuzakları
 - [İnsan benzeri nesne](insan-benzeri-nesne.md) — manken/maske/oyuncak kararıyor; 5 sinyal denendi, hiçbiri güvenli değil
+- [Atlama A/B yöntemi](atlama-ab-yontemi.md) — tools/ab betikleri, kabul ölçütü kaçan düşüşü ≥ uzak fazla artışı, set klibi kontrolü
