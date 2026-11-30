@@ -382,3 +382,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   çıplaklıkla atlanıyor, aradaki 77 sn (kadın hâlâ çıplak) SEQ_GAP 30'a takılıyor. GUCLU_GAP (iki uç freepik/nudenet
   ≥5 kare ≥0.95 ise 90 sn) yazıldı, A/B sürüyor.
 - (07:13) KABUL: GUCLU_GAP 90 (iki uç ≥5 kare ≥0.95 çıplaklık). 37 film: kaçan 2343→2267, fazla değişmedi. Toplam kaçan bu gece 2529 → 2267.
+- (07:19) Kaçan incelemesi devam: About Time 2797 boşluğu (99-146) gece yürüyüşü + kapı önünde giyinik konuşma (sahne
+  girişi, liste kaba). Blast from the Past 2600/3410/4287 "Sex 2": XXX dükkânı önünde sohbet, arabada/lokantada konuşma,
+  dekolteli parti — çıplaklık yok, SÖZLÜ/İMA sınıfı; görüntüyle bulunamaz (altyazı/ses gerekir). Kaçan sınıfları özeti:
+  (a) liste kabalığı/sahne girişi, (b) iç çamaşırı kararı, (c) sözlü ima, (d) karanlık/erkek çıplaklığı, (e) gerçek
+  dedektör/köprü boşluğu — (e) bu gece 4 kuralla kapatıldı (yatak 0.2, yatak_ard, devam çapa-yeter+sürdür, güçlü köprü).
