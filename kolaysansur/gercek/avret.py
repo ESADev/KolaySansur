@@ -58,7 +58,8 @@ BEL_YARI = 1.0
 # Açıklık: şerit ∩ iz maskesinde giysi modelinin BACAK dediği piksel payı (payda: modelin kişi dediği pikseller).
 TEN_ESIK = 0.08
 TEN_MIN_PX = 150      # maske çözünürlüğünde (960x540) bundan küçük şerit ölçülmez (uzak figür: oran gürültülü)
-ODAK_TUT, ODAK_DUSUS = 4, 0.75   # kare / alan oranı: küçülen odak maskesine son sağlam maske eklenir
+ODAK_KAYIP = 4   # kare: karede bulunamayan odak izinin son maskesi bu kadar tutulur
+ODAK_TUT = 2   # kare: odak maskesi son ODAK_TUT karenin ham maskeleriyle birleşir
 ODAK_ESIK = 0.5      # kalça odağı (ass_focus) kayan ortanca eşiği; bkz. Serit.odak
 ACIK_PAY = 1 / 3      # iz × çekim: ölçümlerin bu payı eşiği geçerse açık
 BAGLAM_MIN, BAGLAM_PAY = 2, 0.6   # ölçümsüz iz: çekimde ≥ BAGLAM_MIN ölçülmüş izin bu payı açıksa açık
@@ -474,6 +475,7 @@ class Serit:
         # tek örnekli tetikler (asker sırtı, kalabalık) ortancada düşüyor.
         self.odak: dict[str, set] = {}       # iz → kalça odağı çekimleri
         self._odak_son: dict[str, tuple] = {}  # iz → (kare, sağlam maske, çekim)
+        self._odak_gec: dict[str, list] = {}   # iz → [(kare, çekim, ham maske)] son ODAK_TUT kare
         for t, tr in analysis["tracks"].items():
             ss = sorted(tr["samples"], key=lambda x: x["frame"])
             v = [x["tags"].get("ass_focus", 0) for x in ss]
@@ -534,14 +536,15 @@ class Serit:
                         if labels is None:
                             return None
                     m = labels == k + 1
-                    # Maske kare kare belden yukarısını kaybediyor (#16 30 sn, kullanıcı "gidip geliyor"): aynı çekimde
-                    # son ODAK_TUT kare içindeki sağlam maske küçülen maskeyle birleştirilir.
-                    son = self._odak_son.get(t)
-                    if (son is not None and 0 < src - son[0] <= ODAK_TUT and son[2] == int(self.shot[src])
-                            and m.sum() < ODAK_DUSUS * son[1].sum()):
-                        m = m | son[1]
-                    else:
-                        self._odak_son[t] = (src, m, int(self.shot[src]))
+                    # Maske kare kare belden yukarısını kaybediyor (#16 30 sn, kullanıcı "gidip geliyor"). Tek karelik
+                    # küçük düşüşler de (kişi ikinci bir ize bölünüyor, #16 13/23/25. kareler) titretiyordu:
+                    # son ODAK_TUT karedeki ham maskelerle her zaman birleştirilir (hareket ederken kısa iz kalır).
+                    sh_ = int(self.shot[src])
+                    gec_ = [x for x in self._odak_gec.get(t, []) if 0 < src - x[0] <= ODAK_TUT and x[1] == sh_]
+                    self._odak_gec[t] = gec_ + [(src, sh_, m)]
+                    for x in gec_:
+                        m = m | x[2]
+                    self._odak_son[t] = (src, m, sh_)
                     out = m if out is None else out | m
                     continue
             if t not in self.iz:
@@ -562,6 +565,6 @@ class Serit:
         # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_TUT karedeki maskesi kullanılır
         var_ = {str(c["track"]) for c in chars}
         for t_, (f_, m_, sh_) in self._odak_son.items():
-            if t_ not in var_ and 0 < src - f_ <= ODAK_TUT and sh_ == int(self.shot[src]):
+            if t_ not in var_ and 0 < src - f_ <= ODAK_KAYIP and sh_ == int(self.shot[src]):
                 out = m_ if out is None else out | m_
         return out
