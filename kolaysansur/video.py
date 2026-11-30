@@ -1930,7 +1930,7 @@ class _Regions:
 
 
 _ZAYIF = __import__("re").compile(r"^(freepik_x1|rating:|komsu)")
-SEKANS_GUCLU = __import__("os").environ.get("KS_SEKANS_GUCLU", "0") == "1"
+SEKANS_GUCLU = __import__("os").environ.get("KS_SEKANS_GUCLU", "1") == "1"   # A/B 35 film: kaçan −32, fazla −150 sn
 
 
 def _zayif_tohum(s: dict) -> bool:
