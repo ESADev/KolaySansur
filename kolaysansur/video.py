@@ -2122,6 +2122,7 @@ ERKEK_NUDE = 0.7
 ERKEK_BANT_ETIKET = {"male_underwear", "underwear_only", "fundoshi", "loincloth", "swim_briefs", "male_swimwear",
                      "swim_trunks", "short_shorts", "towel", "naked_towel"}
 FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "5"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
+SAC_KARANLIK = float(__import__("os").environ.get("KS_SAC_KARANLIK", "30"))  # yüz kutusu gri ortancası; altında saç çıkarılmaz (#19 kafalar 10-25, Airplane #7 36-60)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
@@ -2571,7 +2572,17 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 ham = [(b, _yuz_kabuk(m)) for b, m in ham]
                 if len(sacs_) == len(ham):
                     # Kabuk ten parçaları arasındaki saçı da dolduruyordu: saç etiketli piksel açılmaz
-                    ham = [(b, m & ~s_) for (b, m), s_ in zip(ham, sacs_)]
+                    # Karanlık yüzde (kutu parlaklık ortancası < SAC_KARANLIK) bölütleme gölgeyi saç sanıyor, çıkarma
+                    # yüzde delik/titreme yapıyordu: orada yapılmaz (kullanıcı 30 Kas sabah, #19)
+                    gri_ = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if SAC_KARANLIK > 0 else None
+
+                    def _karanlik(b):
+                        if gri_ is None:
+                            return False
+                        x1, y1, x2, y2 = [int(round(v)) for v in b[:4]]
+                        p_ = gri_[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
+                        return p_.size > 0 and float(np.median(p_)) < SAC_KARANLIK
+                    ham = [(b, m if _karanlik(b) else m & ~s_) for (b, m), s_ in zip(ham, sacs_)]
                 if FACE_DELIK:
                     ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
