@@ -35,6 +35,7 @@ from .render import SOFT_BASE, SOFT_FOCUS, black_out, blur_frame, body_mask, sof
 from .rules import FEMALE as _FEMALE_RULES, CHILD_MIN, SCENE_CATEGORY, SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
+DUP_BLOK = float(__import__("os").environ.get("KS_DUP_BLOK", "2"))   # >0: yerel blok farkı bu kadarsa kopya değil
 DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
 MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
 TRACK_IOU = 0.3
@@ -187,6 +188,14 @@ TARA_EXPOSED = ("FEMALE_BREAST_EXPOSED", "BUTTOCKS_EXPOSED", "FEMALE_GENITALIA_E
 KOMSU_K, KOMSU_MAXDUR = 2, 4.0   # GoT: K=1 kaçan 22/fazla 54, K=2 15/65, K=3 11/99 sn
 
 
+def _blok_fark(a: np.ndarray, b: np.ndarray, k: int = 8) -> float:
+    """En çok değişen k×k bloğun ortalama farkı. Ortalama fark (DUP_EPS) durağan karanlık kadrajda yerel hareketi
+    görmüyor: #15 Black Bag'de kadın doğrulurken 1.3 sn (31 kare) kopya sayıldı, maske eski yerde kaldı (baş taşması)."""
+    d = np.abs(a - b)
+    h, w = d.shape[0] // k * k, d.shape[1] // k * k
+    return float(d[:h, :w].reshape(h // k, k, w // k, k).mean(axis=(1, 3)).max())
+
+
 def _small(img: np.ndarray) -> np.ndarray:
     return cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (64, 36), interpolation=cv2.INTER_AREA).astype(np.float32)
 
@@ -313,7 +322,8 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6, c
                 # Kopya kararı son BENZERSİZ kareye göre: önceki kareye göre verilince yavaş kaydırmada her adım
                 # eşiğin altında kalıyor, kayma birikip maske saniyelerce eski yerde duruyordu (Haikyuu S4E9 17:52)
                 d_uniq = 255.0 if uniq_small is None else float(np.abs(small - uniq_small).mean())
-                if not new_shot and d_uniq < DUP_EPS and have_unique:
+                if not new_shot and d_uniq < DUP_EPS and have_unique and not (
+                        DUP_BLOK > 0 and _blok_fark(small, uniq_small) >= DUP_BLOK):
                     q.put((None, False, True, None, None, None))
                     continue
                 have_unique, uniq_small = True, small

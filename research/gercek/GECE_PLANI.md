@@ -685,3 +685,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   bir sonraki karelerin maskesini karşılaştır (geride kalma = maske t+k'da gelen yeri t'de kaplamıyor).
 - (00:46) Sapiens2 seg 0.4B adım 1: sınıflar doğrulandı (alfabetik sıra), Spartacus uzak gladyatörde uyluk/peştamal/gövde doğru;
   bulanık ön plan figürü hâlâ zayıf; 0.55 sn/kırpım. Ayrıntı BEDEN_BOLUT_ARASTIRMA.md sonu.
+- (01:14) #15 BAŞ TAŞMASI KÖK NEDEN + DÜZELTME (KS_DUP_BLOK=2, yeni analizlerde varsayılan):
+  Analiz kopya kare kararı ortalama farkla (DUP_EPS 0.6, 64×36 gri): karanlık durağan kadrajda kadın doğrulurken 98.3-99.6 sn
+  (31 kare) "dup 2356" → maske eski yerde. Ortalama fark 0.17→0.56 (eşiğe hiç varmıyor), en çok değişen 8×8 blok 1.0→6.5.
+  Kural: blok farkı ≥2 ise kopya değil. Deneme analizinde (out/gercek/deneme/dup15) benzersiz kare 2157→2733 (+%27),
+  analiz süresi 430→369 sn (artmadı). Render: baş taşması ve sağ şerit yok, tüm klip temiz, sızıntı taraması temiz.
+  Set #15 bu deneme render'ı (korpus analizi ESKİ: set_tekrar 15 eski hâle döndürür). AÇIK İŞ: korpus yeniden analizi
+  (~89 klip × ~7 dk) + A/B taban — dup değişikliği tespit/izleri değiştirir. Breaking Bad yeni kuralla analiz edilecek.
