@@ -365,3 +365,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   DEVAM_CAPA_YETER (tohuma ≥0.90 ise ardışık eşik aranmaz), DEVAM_SUR (köprüden sonra zincir sürer), DEVAM_TOL_SN.
   About Time 97-178 tam köprülendi. Korpus A/B "capay" sırada.
 - (06:22) REDDEDİLDİ: zayıf tohum yoğunluğu (ZAYIF_YOGUN 3/4). Kaçan 2402→2375 (yalnız CHL −26), fazla +92..+120 (uzak +24..+41; Clockwork, City of God, Amadeus, About Time). Tek filme uyum; kapalı kalır.
+- (06:29) REDDEDİLDİ: DEVAM_TOL=2 (+MAX 90): kaçan −49 ama As Good As It Gets banyo→bar 40 sn temiz atlama; MAX 90 ek olarak Clockwork +67 fazla (uzak +41), kaçan kazancı yok. Çapa kuralı (capay) sınanıyor.
