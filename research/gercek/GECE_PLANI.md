@@ -683,3 +683,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   (açık kenar / karartılmış alan) küçük paydada 1'i aşıyor. v3 fikri: yalnız diğer örneklerle örtüşmeyen tekil kişi;
   payda kişi alanı; taşma yalnız baş üstü/yan bandında (baş kutusu çevresi). Ya da: render'ın kendi iz maskesiyle
   bir sonraki karelerin maskesini karşılaştır (geride kalma = maske t+k'da gelen yeri t'de kaplamıyor).
+- (00:46) Sapiens2 seg 0.4B adım 1: sınıflar doğrulandı (alfabetik sıra), Spartacus uzak gladyatörde uyluk/peştamal/gövde doğru;
+  bulanık ön plan figürü hâlâ zayıf; 0.55 sn/kırpım. Ayrıntı BEDEN_BOLUT_ARASTIRMA.md sonu.

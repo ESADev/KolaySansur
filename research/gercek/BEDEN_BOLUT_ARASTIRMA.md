@@ -115,3 +115,20 @@ altındaki uyluk bölgesi" ayrıca gerekirse (ör. uzun etek altı) denenir.
 - DensePose: https://raw.githubusercontent.com/facebookresearch/detectron2/main/projects/DensePose/README.md · https://ar5iv.labs.arxiv.org/html/1802.00434
 - BodyPix: https://github.com/tensorflow/tfjs-models/tree/master/body-pix
 - Ultralytics pose: https://docs.ultralytics.com/tasks/pose/
+
+## Deneme adım 1 sonucu (1 Ara 2026, 00:45)
+
+- Model: topluluk ONNX `seg_0.4b_fp16` (models/gercek/sapiens2, giriş 1×3×1024×768, RGB, ImageNet ortalama/sapma ×255).
+- **Sınıf sırası v1'den farklı, alfabetik** (resmî docs/SEG.md): 0 Background, 1 Apparel, 2 Eyeglass, 3 Face_Neck, 4 Hair,
+  5 Left_Foot, 6 Left_Hand, 7 Left_Lower_Arm, 8 Left_Lower_Leg, 9 Left_Shoe, 10 Left_Sock, 11 Left_Upper_Arm,
+  12 Left_Upper_Leg, 13 Lower_Clothing, 14 Right_Foot, 15 Right_Hand, 16 Right_Lower_Arm, 17 Right_Lower_Leg, 18 Right_Shoe,
+  19 Right_Sock, 20 Right_Upper_Arm, 21 Right_Upper_Leg, 22 Torso, 23 Upper_Clothing, 24-28 dudak/diş/dil.
+  v1 sırasıyla okununca anlamsız çıkıyor (ilk denemede "Lower_Lip" yüz binlerce piksel).
+- Spartacus klip_186 127 sn uzaktaki gladyatör: Torso / Lower_Clothing (deri peştamal) / Upper_Leg (çıplak uyluk) DOĞRU
+  ayrılıyor — bugünkü SegFormer bu kişide bant payını 0 ölçüyordu. CHL koğuş yataktaki adam: Torso + Lower_Clothing doğru.
+- Zayıf: kadrajı dolduran bulanık ön plan figürü (127 sn iz 223) çoğunlukla Lower_Leg/Shoe etiketleniyor → en zor vaka
+  çözülmedi; ayrıca ızgara (checkerboard) gürültüsü bulanık/karanlık kırpımda belirgin.
+- Hız: ORT CUDA (kolaysansur.gpu sağlayıcıları) 0.55 sn/kırpım (ilk çağrı 1.4 sn); 768×576 giriş kabul etmiyor (sabit
+  boyut). Tam film için pahalı → yalnız bant gereken çekimlerde seyrek örnek (≤2/sn/kişi) + mevcut maske takibiyle yayma;
+  TensorRT EP denenmedi (hızlandırma adayı).
+- Sonraki adım: 2. adım (bant kapsamı ölçümü ~40 kare, SegFormer poligonuyla karşılaştırma).
