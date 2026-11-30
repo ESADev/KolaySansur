@@ -358,3 +358,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   DEVAM_TOL=1 → köprü düşüyor. A/B: KS_DEVAM_TOL=2 (sırada). Kesit kullanıcıya GÖSTERİLMEZ (arka planda açık fotoğraf).
 - (06:00) Zayıf yoğunluk ilk A/B etkisizdi (sayım yalnız çıplaklık kategorili zayıf atlamaları alıyordu; komşu/rating girmiyordu). Düzeltildi: CHL 249-493 kapsam 120→146 sn. Korpus A/B (zy3b/zy4b) sırada.
 - (06:17) DEVAM_TOL=2 A/B: kaçan 2402→2353 (CHL −34, Chess −15), fazla 3709→3803 (uzak +14; As Good As It Gets +38). About Time değişmedi: engel DEVAM_MAX 60 (tohum 77 sn → hedef 158). Sırada tol2+max90.
+- (06:20) Sahne devamı incelemesi (About Time sergi): üç ayrı engel — (1) DEVAM_MAX 60, (2) zincir ilk ulaştığı atlamada
+  (97 sn komşu) duruyor, komşu atlamaları tohum değil, (3) karşılıklı çekimde ardışık benzerlik 0.90-0.92'ye düşüyor.
+  Tolerans 2 As Good As It Gets'te banyo→bar konuşmasına taşıyor (iki uzun çekim tolerans hakkıyla yutuldu, 40 sn
+  temiz). Yeni seçenekler (hepsi ortam değişkeni, varsayılan kapalı): DEVAM_CAPA (tohuma ≥0.88 benzerlik şartı),
+  DEVAM_CAPA_YETER (tohuma ≥0.90 ise ardışık eşik aranmaz), DEVAM_SUR (köprüden sonra zincir sürer), DEVAM_TOL_SN.
+  About Time 97-178 tam köprülendi. Korpus A/B "capay" sırada.

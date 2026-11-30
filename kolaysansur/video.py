@@ -79,6 +79,12 @@ TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapa
 BATH_LINK = 10.0    # sn
 DEVAM_SIM: float | None = 0.93   # sahne devamı köprüsü (karşılıklı çekim), decide içinde. A/B 2026-11-27: HotD 3/4→4/4, kaçan 70→28, fazla +3; GoT/Boys/Spartacus aynı
 DEVAM_K, DEVAM_MAX = 3, float(__import__("os").environ.get("KS_DEVAM_MAX", "60"))
+_dc = __import__("os").environ.get("KS_DEVAM_CAPA", "")
+DEVAM_CAPA: float | None = float(_dc) if _dc else None   # A/B
+DEVAM_TOL_SN = float(__import__("os").environ.get("KS_DEVAM_TOL_SN", "1e9"))   # uyumsuz geçilen çekimin en uzun süresi
+DEVAM_SUR = __import__("os").environ.get("KS_DEVAM_SUR", "0") == "1"
+_dy = __import__("os").environ.get("KS_DEVAM_CAPA_YETER", "")
+DEVAM_CAPA_YETER: float | None = float(_dy) if _dy else None
 DEVAM_TOL = int(__import__("os").environ.get("KS_DEVAM_TOL", "1"))
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
 VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_IC" in __import__("os").environ
@@ -1012,17 +1018,27 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                             if DEVAM_KOPRU and aday:   # boşluğu geçip öbür atlamaya ulaştı: aynı sahne
                                 for k in aday:
                                     ekle.setdefault(k, t_)
-                                break
+                                if not DEVAM_SUR:
+                                    break
+                                # Sürdür: köprü kurulan atlamadan sonra da aynı sahne sürüyorsa bir sonraki atlamaya
+                                # (About Time sergi: 77 tohum → 97 komşu → 158 komşu, aradaki 58 sn galeri)
+                                aday, kacik, sure_ = [], 0, 0.0
                             zincir.append(j_)
                             j_ += yon
                             continue
                         son = [M_[k] for k in zincir[-DEVAM_K:] if k in M_]
-                        if not son or max(float(M_[j_] @ m) for m in son) < DEVAM_SIM:
+                        # Çapa: zincir sahne değiştirince yeni sahnenin kendi içinde benzeşmesiyle sürmesin (As Good As
+                        # It Gets: banyo → bar konuşması). Tohum çekimine de en az DEVAM_CAPA benzemeli.
+                        capa_ = float(M_[j_] @ M_[t_]) if t_ in M_ else 1.0
+                        capa_ok = DEVAM_CAPA is None or capa_ >= DEVAM_CAPA
+                        # Karşılıklı çekim sırası ardışık benzerliği 0.90-0.92'ye düşürür; tohuma çok benziyorsa geçer
+                        yeter_ = DEVAM_CAPA_YETER is not None and capa_ >= DEVAM_CAPA_YETER
+                        if not son or (max(float(M_[j_] @ m) for m in son) < DEVAM_SIM and not yeter_) or not capa_ok:
                             # köprüde tek uyumsuz çekime (geniş plan: HotD 15:28 oda) izin; zincire eklenmez
-                            if not DEVAM_KOPRU or kacik >= DEVAM_TOL:
+                            a_, b_ = analysis["shots"][j_]
+                            if not DEVAM_KOPRU or kacik >= DEVAM_TOL or (b_ + 1 - a_) / fps > DEVAM_TOL_SN:
                                 break
                             kacik += 1
-                            a_, b_ = analysis["shots"][j_]
                             sure_ += (b_ + 1 - a_) / fps
                             aday.append(j_)
                             j_ += yon
