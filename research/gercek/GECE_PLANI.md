@@ -676,3 +676,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   yeni bilgi, yoksa goster=false ("Sahne atlandı"). Şema metin ≤200 + goster. Yeniden koşu: 8 anlatım 77-159 kr, BR2049
   "İkili birlikte olur...", tekrar ve uydurma yok; 5 olay yeterli_bilgi=false. /yeni 5. tur: a_metin kartı.
   Sırada: render'a yazı kartı (atlama yerine birkaç sn), sözlü içerik süzgeci.
+- (00:19) Güven ölçüsü v2 (kaplama sıçraması) RED — henüz kural yapılamaz:
+  30 klip ölçüldü (out/gercek/karartma/guven/*.json). #15 16-18 sn gerçek baş taşmasını yakalıyor (görsel kanıt: kişi
+  maskesinin karartılmamış kısmı başın üstü + sağ kenar), ama en yüksek 4 saniyenin 4'ü de boş alarm: kalabalıkta
+  RTMDet karartılmış kadını yanındaki erkekle/çocukla tek örnek yapıyor (#13 Amadeus, #8 kale, #7 uçak çocuk), oran
+  (açık kenar / karartılmış alan) küçük paydada 1'i aşıyor. v3 fikri: yalnız diğer örneklerle örtüşmeyen tekil kişi;
+  payda kişi alanı; taşma yalnız baş üstü/yan bandında (baş kutusu çevresi). Ya da: render'ın kendi iz maskesiyle
+  bir sonraki karelerin maskesini karşılaştır (geride kalma = maske t+k'da gelen yeri t'de kaplamıyor).
