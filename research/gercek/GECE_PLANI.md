@@ -544,3 +544,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   gelip gidiyor. Döşeme yardım ediyor ama: kenarda kesilen maskelerin birleştirilmesi, iz eşleme ve korpusun yeniden
   analizi (GPU saatleri) gerekiyor → bu gece değil. Betik research/gercek/kanit/sahi_deneme.py. Erkek bant A/B (eb) 11:11'de kapanmış.
   Spartacus uyluk: YCrCb 27 Kas'ta denenip reddedilmiş (avret.py başlığı) → tekrar denenmedi.
+- (18:25) RED: samimiyet kapısı (KS_SAMIMI). Yatak ≥0.2 çekimlerde dış listedeki sevişme/yatak olayı içindeki 120 çekimin
+  0.05 eşiğinde 28'i kapıdan düşüyor (kaçan), liste dışı 92'nin 30'u düşüyor (0.2: 50/120 vs 60/92) → ayırt etmiyor, kaçan
+  bedeli yüksek. Kod duruyor, varsayılan kapalı. Not: betik out/gercek/<iş>/vlm.json (tek seviye, GoT) dizinlerini kaçırdı.
+  KULLANICIYA SORU: yatak_sarili "atlanmasın" ile yatak kuralı çelişiyor (GoT 47:53-48:10 atlanıyor). Kuralı kapatmak
+  gece kazanılan ~56 sn kaçanı geri getirir. Seçenek: (a) kural kalsın, giyinik yan yana yatma da atlansın; (b) kural kalksın.
