@@ -19,3 +19,4 @@
 - [Boşta bekleme yok](bosta-bekleme.md) — GPU başka işteyken de CPU geliştirmesi var; "durum değişmedi" cevabı yasak (2 kez ihlal)
 - [Windscribe ↔ Tailscale](windscribe-tailscale.md) — VPN bağlıyken Tailscale offline, SSH kopuyor; ks-vpn kapalı, bütçe 46/50 GB
 - [İnceleme sayfası telefondan](inceleme-telefon.md) — Tailscale+Firefox; Range/faststart/ters DNS/reboot tuzakları
+- [İnsan benzeri nesne](insan-benzeri-nesne.md) — manken/maske/oyuncak kararıyor; 5 sinyal denendi, hiçbiri güvenli değil
