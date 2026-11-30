@@ -1264,6 +1264,14 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 drop = ("kadin:",) + (("pantyhose:",) if head_ok else ())
                 raw = [r for r in raw if not r.startswith(drop)]
                 hits = hits_other
+        if raw and ERKEK_BANT and genders == {"male"} and analysis.get("mod") == "gercek" and level.all_women:
+            # Gerçek mod: iç çamaşırlı/peştamallı erkeğin avreti göbek-diz bandıyla örtülüyor (gercek/avret.py);
+            # anime kuralı onu baştan aşağı karartıyordu (Cool Hand Luke koğuş, kullanıcı 30 Kas sabah).
+            # Tamamen çıplak erkek (nude/bottomless/groin) tamamen kararmaya devam eder.
+            # JoyTag gömleksiz/külotlu erkeğe 'nude' 0.5-0.7 diyor (korpusta erkek nude izlerinin 141/148'i bu
+            # bantta; Cool Hand Luke koğuş 0.52); çıplak erkek ≥ ERKEK_NUDE
+            raw = [r for r in raw if r.split(":")[0] not in ERKEK_BANT_ETIKET
+                   and not (r.split(":")[0] in ("nude", "completely_nude") and _skor(r) < ERKEK_NUDE)]
         if raw and (hits >= 3 or hits / max(n, 1) >= 0.25):
             reasons = _dedupe(raw)
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
@@ -2087,6 +2095,10 @@ FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey ka
 FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzün içindeki ada delikleri doldurulur (kullanıcı
                          # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
                          # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
+ERKEK_BANT = __import__("os").environ.get("KS_ERKEK_BANT", "1") == "1"
+ERKEK_NUDE = 0.7
+ERKEK_BANT_ETIKET = {"male_underwear", "underwear_only", "fundoshi", "loincloth", "swim_briefs", "male_swimwear",
+                     "swim_trunks", "short_shorts", "towel", "naked_towel"}
 FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "5"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
@@ -2101,6 +2113,13 @@ MOTION_MIN_PX = 0.5     # tahmin çözünürlüğünde en küçük kayma
 MOTION_GAIN = 0.8       # kaydırılmış kaynak, kaydırılmamışa göre en az %20 daha iyi oturmalı
 MOTION_PART_MIN = 40    # tahmin çözünürlüğünde parça başına kayma ölçülecek en küçük alan (piksel)
 MOTION_PART_PAD = 0.2   # parça kutusuna eklenen pay (hareketin kendisi kutunun dışına taşabilir)
+
+
+def _skor(r: str) -> float:
+    try:
+        return float(r.rsplit(":", 1)[1])
+    except (IndexError, ValueError):
+        return 1.0
 
 
 def _delik_doldur(m: np.ndarray) -> np.ndarray:
