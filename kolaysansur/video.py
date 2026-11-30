@@ -2095,6 +2095,7 @@ FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey ka
 FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzün içindeki ada delikleri doldurulur (kullanıcı
                          # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
                          # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
+YUZ_SAHIP = __import__("os").environ.get("KS_YUZ_SAHIP", "1") == "1"
 ERKEK_BANT = __import__("os").environ.get("KS_ERKEK_BANT", "1") == "1"
 ERKEK_NUDE = 0.7
 ERKEK_BANT_ETIKET = {"male_underwear", "underwear_only", "fundoshi", "loincloth", "swim_briefs", "male_swimwear",
@@ -2701,6 +2702,17 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 # Yüz maskesi yalnız yüz derisi: kimin olursa olsun açılması güvenli. Kafaya bağlanmadan açılır,
                 # çünkü dev yakın planda kafa dedektörü kafayı hiç bulmuyor, yüz tümden kararıyordu (Mentalist 4:05)
                 for _, fm in face_masks_at(src_i, orig):
+                    if YUZ_SAHIP and fm.any():
+                        # Yüz açıklığı yalnız yüzün sahibi olan kişinin (etiket haritasında yüz piksellerinin
+                        # çoğunluğu) ve boş arka planın üstünde açar: kabuk/oval yanındaki kişinin bedenine taşınca
+                        # kadının kıyafetini açıyordu (#7 Airplane 31 sn, pilotun yüzü, kullanıcı 30 Kas sabah)
+                        if labels is None:
+                            labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+                        lab_ = labels[fm]
+                        say_ = np.bincount(lab_[lab_ > 0]) if (lab_ > 0).any() else None
+                        if say_ is not None:
+                            sahip_ = int(np.argmax(say_))
+                            fm = fm & ((labels == sahip_) | (labels == 0))
                     region &= ~fm
             img = black_out(img, region)
         if blur[idx]:
