@@ -538,3 +538,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (17:45) Samimiyet kapısı kodu: vlm.ek_soru genel yardımcı (kulup + samimi), SAMIMI_SORU yatak ≥ 0.05 çekimlere (445 çekim);
   video.decide KS_SAMIMI (varsayılan kapalı): vlm_yatak / vlm_yatak_ard ve güçlü yatak tohumu samimi ≥ eşik ister.
   Kuyruk: kulüp puanlama → samimi puanlama → A/B kul0 (KS_VLM_KULUP=-) vs kul1. Sonra samimi dağılımı + A/B.
+- (17:55) Kulüp puanlaması bitti (442 çekim). ≥0.5 tohum: BHC 4 (doğru), Blade Runner 2862/77 sn 0.72 (sahnede bikinili dansçılar, doğru), BR2049 5709/93 sn 0.57 (Las Vegas dev kadın heykeli silüeti — kulüp değil; turuncu sahnede renk yayılımı uzun fazla yapabilir, A/B'de bak). Clockwork Orange 4963 0.27-0.43 (Korova barı?) eşik altı.
+- (18:10) YÖNTEM (kanıt, sonraya): #13 12 sn çiçekli kadın için döşemeli ikinci segmentasyon geçişi (RTMDet-Ins, 2×2 %60
+  döşeme). 299.2 sn: tam karede ayrı maskesi yok, döşemede başı ayrı örnek; 299.6 sn: tam kare de buluyor → kare kare
+  gelip gidiyor. Döşeme yardım ediyor ama: kenarda kesilen maskelerin birleştirilmesi, iz eşleme ve korpusun yeniden
+  analizi (GPU saatleri) gerekiyor → bu gece değil. Betik research/gercek/kanit/sahi_deneme.py. Erkek bant A/B (eb) 11:11'de kapanmış.
+  Spartacus uyluk: YCrCb 27 Kas'ta denenip reddedilmiş (avret.py başlığı) → tekrar denenmedi.
