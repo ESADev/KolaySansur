@@ -68,6 +68,7 @@ class GercekBackend:
         fs = self._faces.detect(img_bgr)
         self.son_sac = []
         self.son_tespit = [list(map(float, f[0])) for f in fs]   # ham yüz kutuları (video.sahipsiz_at)
+        self.son_kps = [np.asarray(f[2], np.float32) for f in fs]  # 5 anahtar nokta, face_masks sırasıyla (video yüz çekirdeği)
         if not fs:
             return []
         ms = self._parser.masks(img_bgr, [f[0] for f in fs], [f[2] for f in fs], [float(f[1]) for f in fs])

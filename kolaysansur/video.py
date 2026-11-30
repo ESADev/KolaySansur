@@ -2132,6 +2132,9 @@ SAHIPSIZ = __import__("os").environ.get("KS_SAHIPSIZ", "0") == "1"   # maskesiz 
 # duvar kâğıdı, sancak, bulanık leke) → boş arka planda kara dikdörtgen. Açmadan önce yüz doğrulaması (kişi/ten) gerek.
 SAHIPSIZ_MIN_PX, SAHIPSIZ_KADIN, SAHIPSIZ_ETIKET, SAHIPSIZ_TUT = 16, 0.3, 0.5, 6   # etiket: yüz kutusunun komşulara düşen payı (#13: 0.37)
 SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: beden dikdörtgeni
+YUZ_CEKIRDEK = float(__import__("os").environ.get("KS_YUZ_CEKIRDEK", "0.12"))
+PROFIL_GOZ = float(__import__("os").environ.get("KS_PROFIL_GOZ", "0.12"))  # 0 = kapalı; set'te 0.12+burun ≈ yüzlerin %15'i
+PROFIL_BURUN = 0.5   # burnun göz aralığı dışına taşması (göz aralığı katı); #25 profilleri ≥0.98  # kutu genişliği payı; 0 = kapalı
 SAC_KARANLIK = float(__import__("os").environ.get("KS_SAC_KARANLIK", "30"))  # yüz kutusu gri ortancası; altında saç çıkarılmaz (#19 kafalar 10-25, Airplane #7 36-60)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
@@ -2633,7 +2636,31 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                         x1, y1, x2, y2 = [int(round(v)) for v in b[:4]]
                         p_ = gri_[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
                         return p_.size > 0 and float(np.median(p_)) < SAC_KARANLIK
-                    ham = [(b, m if _karanlik(b) else m & ~s_) for (b, m), s_ in zip(ham, sacs_)]
+                    kps_ = list(getattr(be_, "son_kps", []) or [])
+
+                    def _cekirdek(b, m, k):
+                        # Yüz çekirdeği (5 anahtar noktanın kabuğu, kutu genişliğinin YUZ_CEKIRDEK'i kadar genişletilmiş)
+                        # saç çıkarmadan muaf: profilde bölütleme göz/alın çevresini saç sanıyor, yalnız yanak açık
+                        # kalıyordu (#25, kullanıcı 30 Kas sabah: "yanağı hariç her yeri kapalı")
+                        if k is None or YUZ_CEKIRDEK <= 0:
+                            return np.zeros_like(m)
+                        c = np.zeros(m.shape, np.uint8)
+                        cv2.fillConvexPoly(c, cv2.convexHull(k.astype(np.int32)), 1)
+                        r = max(1, int(YUZ_CEKIRDEK * (b[2] - b[0])))
+                        return cv2.dilate(c, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(bool) & m
+                    if len(kps_) != len(ham):
+                        kps_ = [None] * len(ham)
+                    def _profil(b, k):
+                        # Profil: iki göz arası kutu genişliğinin PROFIL_GOZ'ünden kısa. Profilde bölütleme alın/göz
+                        # çevresini saç sanıyor (#25); karanlık sahnedeki gibi saç çıkarma atlanır.
+                        if k is None or PROFIL_GOZ <= 0:
+                            return False
+                        ex0, ex1 = sorted((float(k[0][0]), float(k[1][0])))
+                        tasma = max(ex0 - float(k[2][0]), float(k[2][0]) - ex1, 0.0) / max(1.0, ex1 - ex0)
+                        return (float(np.hypot(*(k[0] - k[1]))) < PROFIL_GOZ * max(1.0, float(b[2] - b[0]))
+                                and tasma > PROFIL_BURUN)
+                    ham = [(b, m if (_karanlik(b) or _profil(b, k_)) else (m & ~s_) | _cekirdek(b, m, k_))
+                           for (b, m), s_, k_ in zip(ham, sacs_, kps_)]
                 if FACE_DELIK:
                     ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
