@@ -405,3 +405,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   yok (ofset zayıf). Clockwork Orange 290 (77-91): terk edilmiş tiyatroda çete saldırısı, çok uzak geniş plan, küçük
   figürler — gerçek kaçan, sınıf (g) uzak küçük figür (BTTF penceresi gibi). Aday: geniş planda VLM'e "saldırı/
   taciz" sorusu (yöntem bloğu için).
+- (08:56) Yeniden render edilen 9 klibe otomatik sızıntı taraması: 8 temiz (maks 0.213 #15); #10 75 sn 0.811 → kareler George'un ağaçtan düşüşü (giyinik erkek), yanlış alarm, kendim doğruladım.
