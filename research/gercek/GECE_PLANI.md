@@ -356,3 +356,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   karartılıyor; ARKADAKİ büyük fotoğraf (çıplak sırtlı kadın, odak dışı, adamın başı önünde) KARARTILMIYOR → gerçek
   kaçan. Sahne devamı köprüsü 98→158 arası SigLIP benzerliği ≥0.93 ama 33/34. çekimlerde iki kopuş (0.91-0.92),
   DEVAM_TOL=1 → köprü düşüyor. A/B: KS_DEVAM_TOL=2 (sırada). Kesit kullanıcıya GÖSTERİLMEZ (arka planda açık fotoğraf).
+- (06:00) Zayıf yoğunluk ilk A/B etkisizdi (sayım yalnız çıplaklık kategorili zayıf atlamaları alıyordu; komşu/rating girmiyordu). Düzeltildi: CHL 249-493 kapsam 120→146 sn. Korpus A/B (zy3b/zy4b) sırada.

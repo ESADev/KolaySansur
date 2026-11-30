@@ -1125,11 +1125,12 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     # atlanır. Kesme dedektörü sekansı onlarca kısa çekime böler; arada tek tük temiz görünen çekim
     # (MHA S3E02 16:10–16:37 Mineta duvarda) sekansı delik deşik bırakmasın.
     _sk = [s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])]
-    _zt = [s["start"] for s in _sk if _zayif_tohum(s)]
+    _zs = [s for s in scenes if s["action"] == "skip" and ZAYIF_YOGUN > 0 and all(_ZAYIF.match(r) for r in s["reasons"])]
+    _zt = [s["start"] for s in _zs]
     # Zayıf tohum yoğunsa (ZAYIF_YOGUN_SN içinde ≥ ZAYIF_YOGUN atlama) sekansa girer: teşhir sahnesi (Cool Hand Luke
     # araba yıkama: kadın çekimleri rating/freepik ile, araya erkek tepki çekimleri). A/B.
     _yog = lambda s: ZAYIF_YOGUN > 0 and sum(abs(t - s["start"]) <= ZAYIF_YOGUN_SN / 2 for t in _zt) >= ZAYIF_YOGUN
-    seq = sorted((s for s in _sk if not _zayif_tohum(s) or _yog(s)), key=lambda s: s["start"])
+    seq = sorted([s for s in _sk if not _zayif_tohum(s)] + [s for s in _zs if _yog(s)], key=lambda s: s["start"])
     for prev, nxt in zip(seq, seq[1:]):
         if 0 < nxt["start"] - prev["end"] <= SEQ_GAP:
             scenes.append({
