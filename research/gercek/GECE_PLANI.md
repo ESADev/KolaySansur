@@ -496,3 +496,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   < 0.12×kutu ve burun göz aralığı dışına >0.5 taşmış; set'te yüzlerin ~%15'i) → saç çıkarma atlanır (KS_PROFIL_GOZ). Ayrıca
   anahtar nokta kabuğu çekirdeği saçtan muaf (KS_YUZ_CEKIRDEK 0.12). #25 yeniden render, temiz. Diğer kliplerde profil yüz
   daha geniş açılacak (kâkül teli); sıradaki toplu render'da görülür.
+- (13:02) Cool Hand Luke koğuş "külotlu erkekler tamamen kararıyor": güncel kodla karar yeniden hesaplandı, koğuştaki
+  (156-192 sn) hiçbir erkek işaretli değil (ERKEK_BANT 10:20 commit). Karar videosu erkek_chl.mp4 10:12'de, kuraldan ÖNCE
+  render edilmişti → yeniden render (erkek_chl_y.mp4) kuyrukta. Profil düzeltmesiyle #7 #10 #19 #24 yeniden render ediliyor.

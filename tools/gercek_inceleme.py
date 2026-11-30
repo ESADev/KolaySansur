@@ -61,7 +61,7 @@ KARARLAR = [
      "gorsel": ["kalca_odak.jpg"], "secenek": ["böyle kalsın", "kalça yakın planı hiç karartılmasın"]},
     {"id": "erkek_ic", "soru": "Erkek yalnız iç çamaşırıyla ya da peştamalla görünüyor, kadın yok. Bugün sahne atlanmıyor, "
      "göbek-diz bandı karartılıyor (uyluk açıksa). Videolarda bandın yerinde ve yeterli olup olmadığına bak. "
-     "Bildiğim eksikler (Spartacus): bazı peştamallı adamlarda bant hiç kararmıyor, bazı adamların başı yanlışlıkla kararıyor. Cool Hand Luke'ta külotlu yatan adamlar bant yerine baştan aşağı tamamen kararıyor (kadın gibi); bu bir hata.",
+     "Bildiğim eksikler (Spartacus): bazı peştamallı adamlarda bant hiç kararmıyor, bazı adamların başı yanlışlıkla kararıyor. Cool Hand Luke'ta külotlu yatan adamlar önceki videoda baştan aşağı kararıyordu; düzeltildi (30 Kas 13:35 yeni video): artık yalnız göbek-diz bandı kararıyor, çarşafla örtülü/kadraj dışı karelerde bant yok.",
      "video": [["avret_sparta", "Spartacus gladyatör antrenmanı (40 sn)"], ["erkek_chl", "Cool Hand Luke koğuş, külotlu mahkûmlar (36 sn)"]], "secenek": ["atlansın", "atlanmasın"]},
 ]
 
