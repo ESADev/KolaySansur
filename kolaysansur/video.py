@@ -2127,6 +2127,11 @@ ERKEK_NUDE = 0.7
 ERKEK_BANT_ETIKET = {"male_underwear", "underwear_only", "fundoshi", "loincloth", "swim_briefs", "male_swimwear",
                      "swim_trunks", "short_shorts", "towel", "naked_towel"}
 FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "5"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
+SAHIPSIZ = __import__("os").environ.get("KS_SAHIPSIZ", "0") == "1"   # maskesiz kadın yüzü → beden bölgesi (sahipsiz_at).
+# VARSAYILAN KAPALI: set kliplerinde 1 sn örneklemede 9 tetik, 1 gerçek (Amadeus #13 çiçekli kadın), 8 yanlış (Argo maskeleri,
+# duvar kâğıdı, sancak, bulanık leke) → boş arka planda kara dikdörtgen. Açmadan önce yüz doğrulaması (kişi/ten) gerek.
+SAHIPSIZ_MIN_PX, SAHIPSIZ_KADIN, SAHIPSIZ_ETIKET, SAHIPSIZ_TUT = 16, 0.3, 0.5, 6   # etiket: yüz kutusunun komşulara düşen payı (#13: 0.37)
+SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: beden dikdörtgeni
 SAC_KARANLIK = float(__import__("os").environ.get("KS_SAC_KARANLIK", "30"))  # yüz kutusu gri ortancası; altında saç çıkarılmaz (#19 kafalar 10-25, Airplane #7 36-60)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
@@ -2564,6 +2569,47 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         yuz_gecmis = yuz_gecmis + [(b, m, src_i, shot_) for b, m in ham]
         return out
 
+    sahipsiz_gec: list = []      # [(kare, çekim, kutu)] son sahipsiz kadın yüzleri
+
+    def sahipsiz_at(src_i, img):
+        """Bölütlemenin hiç bulmadığı (yüzün altında etiket yok) kadın yüzü: yüzden aşağı beden bölgesi kararır, başka
+        kişilerin pikseline taşmaz; yüz sonra yüz maskesiyle açılır. Amadeus #13 12 sn: Mozart'ın arkasındaki kadın
+        maskesiz (etiket 0), SCRFD buluyor, genderage erkek 0.08 (2026-11-30). Dedektör kaçırırsa SAHIPSIZ_TUT kare tutulur."""
+        nonlocal sahipsiz_gec
+        shot_ = bisect_right(shot_starts, src_i)
+        lab_ = None
+        kutular = []
+        face_masks_at(src_i, img)
+        # Ham tespitler: yarı örtülü yüzün bölütlemesi küçük kalınca face_masks_at onu FACE_MIN_FILL ile eliyor
+        for b in list(getattr(be_, "son_tespit", []) or []):
+            x1, y1, x2, y2 = [int(round(v)) for v in b[:4]]
+            fw, fh = x2 - x1, y2 - y1
+            if fw < SAHIPSIZ_MIN_PX:
+                continue
+            if lab_ is None:
+                lab_ = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+            cy, cx = min(max((y1 + y2) // 2, 0), h - 1), min(max((x1 + x2) // 2, 0), w - 1)
+            if lab_[cy, cx] != 0 or lab_[max(0, y1):y2, max(0, x1):x2].astype(bool).mean() > SAHIPSIZ_ETIKET:
+                continue
+            erkek_, _ = be_._faces.gender_age(img, np.asarray(b[:4], np.float32))
+            if erkek_ <= SAHIPSIZ_KADIN:
+                kutular.append((x1, y1, x2, y2))
+        sahipsiz_gec = [x for x in sahipsiz_gec if 0 < src_i - x[0] <= SAHIPSIZ_TUT and x[1] == shot_]
+        tut_ = [x[2] for x in sahipsiz_gec if not any(_box_iou(x[2], k) > 0.3 for k in kutular)]
+        sahipsiz_gec += [(src_i, shot_, k) for k in kutular]
+        kutular = kutular + tut_
+        if not kutular:
+            return None
+        if lab_ is None:
+            lab_ = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+        ek = np.zeros((h, w), bool)
+        for x1, y1, x2, y2 in kutular:
+            fw, fh = x2 - x1, y2 - y1
+            cx = (x1 + x2) / 2
+            ek[max(0, int(y1 - 0.6 * fh)):min(h, int(y2 + SAHIPSIZ_BOY * fh)),
+               max(0, int(cx - SAHIPSIZ_EN * fw)):min(w, int(cx + SAHIPSIZ_EN * fw))] = True
+        return ek & (lab_ == 0)
+
     def face_masks_at(src_i, img):
         nonlocal fm_prev
         if src_i not in fm_cache:
@@ -2698,8 +2744,11 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         band = serit.at(idx) if serit is not None else None
         if band is not None:
             small = small | band
-        if small.any():
+        ek_ = sahipsiz_at(frames_[idx].get("dup", idx), img) if hijab and SAHIPSIZ else None
+        if small.any() or ek_ is not None:
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
+            if ek_ is not None:
+                region |= ek_
             if SOFT_EDGES:
                 # Siluet bozma yüz açılmadan önce: kafa kesimi en son, yoksa boyun hattı yumuşayıp belli olur
                 region = soften(region, getattr(_mod.of(analysis), "SOFT_FOCUS", SOFT_FOCUS) if any(str(c["track"]) in focus_tracks
