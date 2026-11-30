@@ -100,6 +100,8 @@ SES_SIM: float | None = None     # aynı yayılım CLAP ses gömmesiyle (WORK/se
 YAY_BIRLIKTE: tuple | None = None   # (görsel eşik, ses eşik): ikisi birden geçmeli
 MEKAN_TOL, MEKAN_MAX, MEKAN_MIN_TOHUM = 2, 300.0, 2
 DEVAM_KOPRU = True   # yalnız iki atlama arasını köprüle (serbest uzatma GoT'ta temiz sahneye taşıyordu)
+GUCLU_GAP = float(__import__("os").environ.get("KS_GUCLU_GAP", "0"))   # A/B; 0 kapalı
+GUCLU_N, GUCLU_SKOR = 5, 0.95
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 OWNERLESS_MIN, OWNERLESS_STRONG = 0.7, 0.85
 LONE_KEEP = 0.9        # tek örneklik kanıt bu skorun üstündeyse erkek odaklı çekimde de sayılır
@@ -1148,7 +1150,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     _yog = lambda s: ZAYIF_YOGUN > 0 and sum(abs(t - s["start"]) <= ZAYIF_YOGUN_SN / 2 for t in _zt) >= ZAYIF_YOGUN
     seq = sorted([s for s in _sk if not _zayif_tohum(s)] + [s for s in _zs if _yog(s)], key=lambda s: s["start"])
     for prev, nxt in zip(seq, seq[1:]):
-        if 0 < nxt["start"] - prev["end"] <= SEQ_GAP:
+        bos_ = nxt["start"] - prev["end"]
+        # Güçlü uçlar: iki yanda da çok karede kesin çıplaklık varsa daha uzun boşluk aynı sahnedir (Blade Runner 2049
+        # 39:00 Wallace'ın yeni doğan replikantı: 140-188 ve 265-379 atlanıyor, aradaki 77 sn'de kadın hâlâ çıplak).
+        if 0 < bos_ <= SEQ_GAP or (GUCLU_GAP > 0 and 0 < bos_ <= GUCLU_GAP and _guclu_cip(prev) and _guclu_cip(nxt)):
             scenes.append({
                 "shot": None, "start_frame": prev["end_frame"] + 1, "end_frame": nxt["start_frame"] - 1,
                 "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
@@ -1967,6 +1972,15 @@ class _Regions:
 
 _ZAYIF = __import__("re").compile(r"^(freepik_x1|rating:|komsu)")
 SEKANS_GUCLU = __import__("os").environ.get("KS_SEKANS_GUCLU", "1") == "1"   # A/B 35 film: kaçan −32, fazla −150 sn
+
+
+def _guclu_cip(s: dict) -> bool:
+    """Çok karede kesin çıplaklık: freepik_xN / nudenet_xN, N ≥ GUCLU_N ve skor ≥ GUCLU_SKOR."""
+    for r in s["reasons"]:
+        m = __import__("re").match(r"^(freepik|nudenet)_x(\d+):([\d.]+)", r)
+        if m and int(m.group(2)) >= GUCLU_N and float(m.group(3)) >= GUCLU_SKOR:
+            return True
+    return False
 
 
 def _zayif_tohum(s: dict) -> bool:

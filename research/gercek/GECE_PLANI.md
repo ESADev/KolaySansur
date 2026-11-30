@@ -376,3 +376,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   +109 (uzak +34: Amadeus Mozart-Constanze flörtü +20, Cinema Paradiso +12). Denenip bırakılanlar: DEVAM_CAPA 0.88
   şartı (Cinema Paradiso meşru köprüyü kesti), DEVAM_TOL_SN 6/20 (CP'deki 24 sn'lik meşru çekimi kesti), MAX 90
   (Clockwork 69 sn temiz çekim). Tohuma benzerlik de süre de meşru/temiz tolere çekimi ayırmıyor (0.71 vs 0.68-0.73).
+- (07:12) Set klipleri: gece kabul edilen atlama kuralları (yatak 0.2, yatak_ard, devam çapa/sürdür) 30 klibin hiçbirinde
+  pencere içi atlamayı değiştirmiyor → yeniden render gerekmez.
+- (07:12) Blade Runner 2049 2218 (169 sn kaçan): Wallace'ın yeni doğan çıplak replikantı; 140-188 ve 265-379 güçlü
+  çıplaklıkla atlanıyor, aradaki 77 sn (kadın hâlâ çıplak) SEQ_GAP 30'a takılıyor. GUCLU_GAP (iki uç freepik/nudenet
+  ≥5 kare ≥0.95 ise 90 sn) yazıldı, A/B sürüyor.
