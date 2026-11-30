@@ -608,3 +608,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   tetikleniyor; 6 örnek karenin hepsi yanlış (#9 kotlu bacak + motosiklet, #13 kürk pelerinli yargıç, #20 goril maskesi,
   #27 eller/çerçeve, #1/#12 zaten karartılmış kadın). Spartacus ön plan bulanık uyluğu için ayırt edici sinyal yok;
   açık kalıyor. Kullanıcıya bildirildi.
+- (21:41) Kalan kaçanlar: Blast from the Past 4 × "Sex 2" (97 sn, 0 kapsanan), Asteroid City 1387, City of God 6509 —
+  VLM opus/yatak hepsi <0.02. Blast karelerine bakıldı: sokakta/kamyonette/lokantada giyinik diyalog → olay SÖZLÜ
+  (cinsel konuşma). Görsel karartma/atlama kapsamı dışında; altyazı/ses tabanlı "sözlü içerik" modülü gerekir (ayrı iş;
+  anlatım projesindeki altyazı okuma ile birleştirilebilir). Metrik bu ~150 sn'yi kaçan sayıyor.
