@@ -118,6 +118,7 @@ _ya = __import__("os").environ.get("KS_YATAK_ART", "0.05")   # A/B 30 Kas 37 fil
 YATAK_ART: float | None = float(_ya) if _ya else None   # göreli yatak eşiği (A/B); None: kapalı
 YATAK_ART_SN = float(__import__("os").environ.get("KS_YATAK_ART_SN", "60"))
 YATAK_ART_GUCLU = 0.5
+YATAK_ART_ONCE = __import__("os").environ.get("KS_YATAK_ART_ONCE", "0") == "1"   # güçlü yataktan ÖNCE de (A/B)
 _oa = __import__("os").environ.get("KS_OPUS_ART", "0.2")   # A/B 30 Kas 37 film: kaçan 2267→2195, fazla +46 (uzak 0); 0.3: −55/+26
 OPUS_ART: float | None = float(_oa) if _oa else None   # A/B
 OPUS_ART_GUCLU = 0.9
@@ -992,7 +993,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 # Göreli yatak eşiği: güçlü yatak/öpüşme çekiminden sonraki YATAK_ART_SN içinde yatak ≥ YATAK_ART
                 # (Crash 38:30 sevişme sonrası yatakta sohbet: 0.02-0.06, temiz çekimler 0.0001-0.003).
                 t_ = r_.get("t", 0)
-                if any(0 < t_ - g_ <= YATAK_ART_SN for g_ in guclu_):
+                if any((0 < t_ - g_ <= YATAK_ART_SN) or (YATAK_ART_ONCE and 0 < g_ - t_ <= YATAK_ART_SN) for g_ in guclu_):
                     neden.append(f"vlm_yatak_ard:{r_['yatak']:.2f}")
             if not neden:
                 continue
