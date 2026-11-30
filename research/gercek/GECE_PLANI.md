@@ -460,3 +460,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   örtüşmesi 0); garson ayrı kişi ve cinsiyeti yanlış: 146'nın yüzü erkek dedi, diğerleri beden skoru ≈ 0 → prep erkek.
   Kök: beyaz üniforma + şapkalı, yüzü kısmen görünen garsonda cinsiyet. Aday: VLM "kadın mı" kırpım sorusunu (KADIN_VLM)
   yüzü kısa/zayıf izlere de uygula.
+- (10:53) #15: iç çamaşırı kuralı (ic_seksi:bra 76-91 + karma 91-124) iç çamaşırlı kısmı atlıyor, klip 37.8 → 8.3 sn;
+  31 sn gecikmesi atlanan kısımda kaldı. Kalan 8 sn temiz (yalnız adam). Karanlık yüzde saç çıkarma kapalı (KS_SAC_KARANLIK
+  30: #19 kafa ortancası 10-25, Airplane #7 36-60). Spartacus bant boşluğu: yakın planda giysi modeli çıplak uyluğa 0 diyor
+  (iz 223 126 sn) — yalnız erkek sahnesi, düşük öncelik, açık. set_tekrar.sh: #1-4, #16, #19 set bitince yeniden render.
