@@ -509,3 +509,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (14:12) vlm_iz sürüm 6 korpusta bitti: yeni aralıkta (yüz −0.9..−0.7) 9 iz kadına döndü; kırpımlarda ≥6'sı açıkça
   kadın (Ripley, BTTF garson, About Time, Coraline ×2, Crime 101), 3'ü kalabalık/belirsiz (fazla karartma, kabul). #10 yeniden
   render: garson 51-52 sn kararıyor, yalnız yüz açık; tüm klip 1 sn ızgarada temiz. KABUL.
+- (14:26) A/B kirp → v6 (VLM kadın aday eşiği −0.9 + yeni puanlar): kaçan 2021→2021, fazla 4066→4066, uzak 1756→1756.
+  Atlama kararları değişmedi (değişiklik yalnız karartmayı etkiliyor). KABUL.
