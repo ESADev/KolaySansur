@@ -357,3 +357,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   kaçan. Sahne devamı köprüsü 98→158 arası SigLIP benzerliği ≥0.93 ama 33/34. çekimlerde iki kopuş (0.91-0.92),
   DEVAM_TOL=1 → köprü düşüyor. A/B: KS_DEVAM_TOL=2 (sırada). Kesit kullanıcıya GÖSTERİLMEZ (arka planda açık fotoğraf).
 - (06:00) Zayıf yoğunluk ilk A/B etkisizdi (sayım yalnız çıplaklık kategorili zayıf atlamaları alıyordu; komşu/rating girmiyordu). Düzeltildi: CHL 249-493 kapsam 120→146 sn. Korpus A/B (zy3b/zy4b) sırada.
+- (06:17) DEVAM_TOL=2 A/B: kaçan 2402→2353 (CHL −34, Chess −15), fazla 3709→3803 (uzak +14; As Good As It Gets +38). About Time değişmedi: engel DEVAM_MAX 60 (tohum 77 sn → hedef 158). Sırada tol2+max90.
