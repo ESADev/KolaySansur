@@ -394,3 +394,9 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (08:03) Allied 3906: 108-133 adam yatakta telefonda (telefonla cinsel konuşma), önü yatak 0.64, arkası 0.90; YAKIN_GAP 10'a takılıyor → KS_YAKIN_GAP 20/30 A/B sırada.
 - (08:03) REDDEDİLDİ: YATAK_ART_ONCE (güçlü yataktan önce de). Kaçan 2195→2150 (Catch Me −22), fazla +86, uzak +49 (Endgame +14, Allied +17, Flash Gordon +13). Oran kabul edilenlerden kötü; kapalı.
 - (08:15) KABUL: YAKIN_GAP 10→30. 37 film: kaçan 2195→2063 (Allied −24, Crash −23, BR2049 −30, Chess −15, Alien −13, Brooklyn −12), fazla +113 (uzak +33, About Time +30). 20 sn: −87/+20.
+- (08:22) Blade Runner 2049 5783/7358: dev çıplak heykel (Las Vegas varışı) ve pembe Joi hologram reklamı — kişi değil
+  heykel/hologram; dedektör ve VLM sıfır, ofset zayıf (fark 0.126). Yeni kaçan sınıfı (f) dev heykel/hologram.
+- SABAH ÖZETİ (atlama, 37 film): kaçan 2529 → 2063 sn (%36.4 → %29.1). Kabul edilen 7 kural: VLM_YATAK 0.2,
+  YATAK_ART 0.05, DEVAM_CAPA_YETER 0.90 + DEVAM_SUR, GUCLU_GAP 90, OPUS_ART 0.2, YAKIN_GAP 30. Reddedilen 8 deneme
+  (opus 0.4, zayıf yoğunluk, devam tol2/max90/çapa/tol_sn, orantılı vuruş, yatak öncesi, hizalamaya yatak). Set klipleri
+  etkilenmedi. Kalan kaçan sınıfları: liste kabalığı, iç çamaşırı kararı, sözlü ima, karanlık/erkek, heykel/hologram.
