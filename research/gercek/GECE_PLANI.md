@@ -565,7 +565,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Cry Macho 121. Butch 1330-1530 "Sex 2": 1321-1372 öpüşme atlanıyor; 1399-1411 pencerede soyunan kadın (sırt) ve 1444-1540
   silah zoruyla kombinezona soyunma KAÇIYOR (ic 0.1-0.59 çekim çekim, IC_SEKSI etiketi yok — kombinezon "örtülü" sayılıyor).
   Kullanıcı kuralı: soyunma/giyinme → atla. YÖNTEM: VLM "soyunma" sorusu (tools/gercek_vlm_soru.py soyunma --neg 15) koşuyor.
-- (20:10) RED soyunma VLM sorusu: AUC 0.661 (49 poz / 547 neg); ≥0.3'te poz %27, neg %0.5. Butch 1444-1540'ta yalnız
+- (19:54) RED soyunma VLM sorusu: AUC 0.661 (49 poz / 547 neg); ≥0.3'te poz %27, neg %0.5. Butch 1444-1540'ta yalnız
   1480-1488 çekimi 0.74, kalanı 0.1-0.39 — mevcut "ic" puanıyla (0.59/0.34/0.55, aynı çekimler) neredeyse aynı bilgi.
   Yeni sinyal eklemiyor. Butch kaçanı aslında VLM_IC kapalı olduğu için (kullanıcı kararı bekliyor) ve IC_SEKSI tagger
   etiketi gelmediği için duruyor: kombinezon = "örtülü iç çamaşırı" sınıfı. Karar kullanıcıda (#15 toggle ile aynı soru).
+- (19:56) Cry Macho 724-855 "Nudity 2" (121 sn kaçan): kırmızı elbiseli kadının ayakta konuşup ayartmaya çalıştığı salon sahnesi;
+  VLM puanlarının hepsi <0.04 (opus 725-734'te 0.87 → zaten atlanıyor). Kadın tüm sahne boyunca karartma modunda siyah silüet,
+  açıklık yalnız kısa bir an (liste "Nudity 2"). Atlama kuralı eklemek tüm diyalog sahnesini keserdi → DOKUNULMADI, karartma kapsıyor.
