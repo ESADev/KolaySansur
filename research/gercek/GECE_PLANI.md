@@ -487,3 +487,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   çocuk sayılıyordu (eşik 0.016, kimlik 0.02). Korpusta 1girl ≥ 0.5 ve 0.016-0.03 bandında 18 iz: çoğu yetişkin/ergen kadın
   (Amadeus, City of God genç kızlar, Coraline Öteki Anne/Coraline), birkaç çocuk (Allied kız, Brooklyn/CoG oğlan). Eşik 0.03.
   #13 yeniden render'da. (#3 ilk saniyeler yeni render'da temiz görünüyor.)
+- (12:32) #13 çiçekli kadın: bölütleme hiç bulmuyor (etiket 0), SCRFD yüzü 11.5-12.3 sn buluyor, genderage kadın 0.03.
+  "Sahipsiz kadın yüzü → beden dikdörtgeni" kuralı yazıldı (KS_SAHIPSIZ). Etkisi kısmi (12.7 sn sonrası yüz başka etikete
+  düşüyor/bulunmuyor) ve set'te 1 sn örneklemede 9 tetikten 8'i yanlış (Argo maskeleri, duvar kâğıdı, sancak) → VARSAYILAN
+  KAPALI. Asıl çözüm bölütleme tarafında (kalabalıkta örtülü kişi). A/B kirp: VLM onarımı atlamayı değiştirmiyor (beklenen).
+  YÖNTEM adayı: kalabalıkta örtülü kişi için ikinci bölütleme geçişi (SAHI benzeri döşeme) — #10 pencere ile aynı aile.
