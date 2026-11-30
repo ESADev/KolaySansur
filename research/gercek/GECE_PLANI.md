@@ -479,3 +479,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   yoktu → kırpım düşüyordu (151: 1 kırpım 0.65, kural ≥ 3 ister). Korpusta 70 iz < 3 kırpım, birçoğu 0.85-0.94 "kadın"
   (About Time kisa 306/343) — kaçan. Düzeltildi (yalnız bulunduğu kareler), vlm_iz_onar.py ile eksikler yeniden soruluyor (CPU).
   Sonra A/B (taban ic2) ve set kliplerinin karar farkı.
+- (12:00) VLM onarımı bitti (37 iş). #10 garson 151 artık 5 kırpım ama puan 0.29-0.65 (model emin değil) → çözülmedi,
+  başka yol gerek (garson şapkası/üniforma; belki "kafali" eşiği yerine ortanca ≥ 0.6 + JoyTag 1girl?). Set etkisi: #16 iz 24
+  (33.6-38 sn, kisa 0.56-0.95) ve #21 iz 28 (15.6-16.3 sn, kisa 0.77-0.87) artık karartılıyor; ikisi yeniden render'da.
+  A/B kirp koşuyor.
