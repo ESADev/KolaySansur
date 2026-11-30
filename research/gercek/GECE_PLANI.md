@@ -401,3 +401,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   (opus 0.4, zayıf yoğunluk, devam tol2/max90/çapa/tol_sn, orantılı vuruş, yatak öncesi, hizalamaya yatak). Set klipleri
   etkilenmedi. Kalan kaçan sınıfları: liste kabalığı, iç çamaşırı kararı, sözlü ima, karanlık/erkek, heykel/hologram.
 - (08:29) Crash 1430 (22 sn): kombinezonlu kadın yatağın kenarında, kapı aralığından (VLM ic 0.15, yatak 0.03) → iç çamaşırı kararı + yatak bağlamı sınıfı.
+- (08:52) Black Bag 322 = #15 klibi sahnesi (VLM ic 0.886) → iç çamaşırı kararı. City of God 4640: dans partisi, çıplaklık
+  yok (ofset zayıf). Clockwork Orange 290 (77-91): terk edilmiş tiyatroda çete saldırısı, çok uzak geniş plan, küçük
+  figürler — gerçek kaçan, sınıf (g) uzak küçük figür (BTTF penceresi gibi). Aday: geniş planda VLM'e "saldırı/
+  taciz" sorusu (yöntem bloğu için).
