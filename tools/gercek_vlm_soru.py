@@ -27,9 +27,11 @@ SORU = {
     # 2026-11-30: NudeNet karanlık/kısmi çıplaklıkta kör (karanlık karede AUC 0.59; Children of Men doğum 162 sn kaçan)
     "ciplak": ("Is any person in this image naked or nude, showing bare breasts, bare buttocks or genitals? "
                "Answer Yes or No."),
+    # 2026-11-30: soyunma (Butch Cassidy 1444-1540 kombinezona soyunma kaçıyor; kullanıcı: soyunma/giyinme → atla)
+    "soyunma": ("Is a woman undressing, taking off her clothes, or standing in her slip or underwear? Answer Yes or No."),
 }
 POZ = re.compile(r"in bed|sensual|simulated|rape|after sex|explicit|sex scene|and sex|^sex 2$|having sex|fooling", re.I)
-POZLAR = {"ciplak": re.compile(r"nud|naked|topless|breast", re.I)}
+POZLAR = {"ciplak": re.compile(r"nud|naked|topless|breast", re.I), "soyunma": re.compile(r"undress|strip|disrob|lingerie|underwear", re.I)}
 
 
 def ornekler(neg_n, poz=POZ):

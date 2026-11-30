@@ -561,3 +561,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   PROFIL_OVAL / KADIN_VLM 0.70 sonrası set tutarlılığı: kalan 26 klip yeniden render (st_hepsi.log), sonra kare denetimi.
 - (19:45) 26 klip yeniden render bitti (faststart + tara): 30'un 29'u sızıntısız, #10 75 sn bilinen yanlış alarm (George düşüyor).
   Tüm klipler 1 sn ızgarada kare kare denetlendi: temiz (açık kalanlar çocuk: #11 yatak, #27 Morgan, #29 kız kardeş). Sayfa 30.
+- (19:50) En çok kaçan (kul1): BR2049 501, Butch Cassidy 241/259 (2 olay, 0 yakalanan), Children of Men 162, CHL 150, Coraline 135,
+  Cry Macho 121. Butch 1330-1530 "Sex 2": 1321-1372 öpüşme atlanıyor; 1399-1411 pencerede soyunan kadın (sırt) ve 1444-1540
+  silah zoruyla kombinezona soyunma KAÇIYOR (ic 0.1-0.59 çekim çekim, IC_SEKSI etiketi yok — kombinezon "örtülü" sayılıyor).
+  Kullanıcı kuralı: soyunma/giyinme → atla. YÖNTEM: VLM "soyunma" sorusu (tools/gercek_vlm_soru.py soyunma --neg 15) koşuyor.
