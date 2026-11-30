@@ -464,3 +464,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   31 sn gecikmesi atlanan kısımda kaldı. Kalan 8 sn temiz (yalnız adam). Karanlık yüzde saç çıkarma kapalı (KS_SAC_KARANLIK
   30: #19 kafa ortancası 10-25, Airplane #7 36-60). Spartacus bant boşluğu: yakın planda giysi modeli çıplak uyluğa 0 diyor
   (iz 223 126 sn) — yalnız erkek sahnesi, düşük öncelik, açık. set_tekrar.sh: #1-4, #16, #19 set bitince yeniden render.
+- (11:11) A/B: erkek bant atlamayı değiştirmiyor (eb0b = yeni) → KABUL (yalnız karartma). İç çamaşırı kuralı ic0→yeni
+  kaçan −78 / uzak +108: fazlanın çoğu karma köprüsü (City of God 305-397 84 sn, About Time plaj 75-102). Kural doğru şeyi
+  yakalıyor (bikini/sütyen/külot, VideoSkip bunları listelemiyor) → iç çamaşırı çekimi zincir tohumu değil (KS_IC_SEKSI_TOHUM=0),
+  A/B ic2 koşuyor. Set 0530 render bitti, 23 klip kare kare denetlendi (temiz); #10 75 sn tarama alarmı yanlış (George düşüyor),
+  sizinti_yanlis ile işaretlendi. #1-4, #15, #16, #19 yeniden render'da (bekliyor, sayfada gizli).
