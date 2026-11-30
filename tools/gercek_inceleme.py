@@ -29,16 +29,25 @@ GECE = ("Notlarındaki maddelerin çoğu düzeltildi, klipler yeniden işlendi. 
         "Atlama tarafı (bu klipleri etkilemez, 37 filmlik ölçüm): kaçan %36,4 → %29,1. Sevişme sonrası yatak sohbeti, öpüşme sahnelerinin arasındaki sarılma çekimleri, "
         "karşılıklı çekimli sahne devamı (ör. arkada çıplak fotoğrafların olduğu sergi salonu) artık atlanıyor; uzun çıplak sahnelerin ortasındaki boşluklar da kapanıyor. "
         "En büyük kalan kaçanların bir kısmı iç çamaşırı kararına bağlı (Blade Runner 2049, Alien, Butch Cassidy).")
+def _onayli():
+    """Kareleri tek tek denetlenmiş karar videoları (out/gercek/karartma/karar_v/onayli.json)."""
+    p = OUT / "karar_v" / "onayli.json"
+    return set(json.loads(p.read_text())) if p.exists() else set()
+
+
 KARARLAR = [
-    {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
-     "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn). Görsel: sahnenin başı, bugünkü hâl (Catelyn karartılmış).", "gorsel": ["yatak_sarili.jpg"], "secenek": ["atlansın", "atlanmasın"]},
-    {"id": "ic_camasiri", "soru": "Kadın iç çamaşırıyla ya da mayoyla görünüyor (karartma uygulanmış hâlde: "
-     "siyah siluet). Çıplaklık yok. Örn. Alien finali, plajda bikini. Görsel: Alien finali, bugünkü hâl (Ripley iç çamaşırıyla; karartılmış). "
-     "Ölçüm (30 Kas gece, 35 film): 'atlansın' dersen listelerdeki kaçan 2561 → 2333 sn (−%9; Butch Cassidy silah zoruyla "
-     "soyunma, Alien finali, Clockwork Orange), ama listede olmayan fazladan atlama +276 sn (çoğu Flash Gordon kostümleri). Gece incelemesi: korpusun en büyük kaçanlarından Blade Runner 2049 sabah giyinme sahnesi, Alien finali, Butch Cassidy soyunma ve Crash kombinezonla yatak kenarı bu karara bağlı.", "gorsel": ["ic_camasiri.jpg"], "secenek": ["atlansın", "karartma yeter"]},
-    {"id": "kulup_arka", "soru": "Striptiz kulübünde konuşan iki polis; arka planda yarı çıplak dansçılar görünüyor "
-     "(Beverly Hills Cop). Dansçılar ön plandayken sistem atlıyor, yalnız arka plandayken atlamıyor. Görsel: kulüpteki konuşma (dansçılı kareleri göstermedim).",
-     "gorsel": ["kulup_arka.jpg"], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
+    {"id": "ic_camasiri", "soru": "Kadın iç çamaşırıyla görünüyor, çıplaklık yok. Bugün kadın siyah siluetle karartılıyor, sahne atlanmıyor. "
+     "Videolarda karartmanın yerinde kaçak var mı bak: kaçak yoksa 'karartma yeter', güvenmiyorsan 'atlansın'. "
+     "Bilmen gereken: bu videoları hazırlarken iki kaçak buldum. Alien finalinin ilk ~3,5 sn'sinde kadının çıplak omzu ve kolu açık kaldı "
+     "(o videoyu bu yüzden koymadım). Crash'in başında kameranın önünden bulanık geçen kadın yarım saniye karartılmadı (o kısmı kestim).",
+     "video": [["ic_br2049", "Blade Runner 2049 sabah sahnesi (64 sn)"], ["ic_crash", "Crash, yatak kenarı (21 sn, baştaki kaçak kesildi)"]],
+     "secenek": ["atlansın", "karartma yeter"]},
+    {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı konuşuyor; öpüşme ve çıplaklık yok. Kadın karartılıyor. "
+     "Bu sahne atlansın mı?", "video": [["yatak_got", "Game of Thrones 1. bölüm (70 sn; ilk 5 sn önceki ziyafet sahnesi)"]], "gorsel": [], "secenek": ["atlansın", "atlanmasın"]},
+    {"id": "kulup_arka", "soru": "Striptiz kulübünde iki polis konuşuyor, arka planda dansçılar var. Dansçılar karartılıyor; "
+     "ön plana geldikleri çekimler atlanıyor. Video hazırladım ama göstermiyorum: kırmızı ışıkta, kameranın önünden geçen "
+     "dansçıların bacakları ve kolları birçok karede karartılmamış. Yani bu tür sahnede karartmaya güvenemeyiz; önerim 'tüm sahne atlansın'.",
+     "video": [], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
     {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
      "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
      "Şu an ikisi de karartılıyor (aşağıdaki görsel: Lorraine, bugünkü hâl).", "gorsel": ["ergen_kiz.jpg"], "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},
@@ -98,7 +107,7 @@ function kart(k){const y=Y.klip[k.no]||(Y.klip[k.no]={etiket:[],not:''});const d
   b.onclick=()=>{b.classList.toggle('on');y.etiket=[...e.querySelectorAll('.on')].map(z=>z.textContent);kaydet(s)};e.appendChild(b)});
  let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{y.not=t.value;kaydet(s)},600)};return d}
 function karar(k){const d=document.createElement('div');d.className='kart';const y=Y.karar[k.id]||{};
- d.innerHTML=`<div>${k.soru}</div>${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}<div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
+ d.innerHTML=`<div>${k.soru}</div>${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}${(k.video||[]).map(v=>`<div style="margin-top:10px;font-size:.9em;opacity:.8">${v[1]}</div><video src="/kararv/${v[0]}.mp4" controls preload="metadata" playsinline style="width:100%;border-radius:6px"></video>`).join('')}<div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.secenek'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
  k.secenek.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.secim===x)b.classList.add('on');
   b.onclick=()=>{e.querySelectorAll('button').forEach(q=>q.classList.remove('on'));b.classList.add('on');
@@ -125,7 +134,7 @@ class H(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path in ("/", "/index.html"):
             b = (SAYFA.replace("__ETIKETLER__", json.dumps(ETIKETLER, ensure_ascii=False))
-                 .replace("__KARARLAR__", json.dumps(KARARLAR, ensure_ascii=False))
+                 .replace("__KARARLAR__", json.dumps([{**k, "video": [v for v in k.get("video", []) if v[0] in _onayli()]} for k in KARARLAR], ensure_ascii=False))
                  .replace("__GECE__", GECE)).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -160,13 +169,17 @@ class H(SimpleHTTPRequestHandler):
             self.wfile.write(b)
         elif self.path.startswith("/klip/"):
             self._klip()
+        elif self.path.startswith("/kararv/"):
+            self._klip("karar_v")
         else:
             self.send_error(404)
 
-    def _klip(self):
+    def _klip(self, dizin="klip"):
         """Range destekli video (telefon tarayıcıları 206 olmadan oynatmıyor, 2026-11-29)."""
         ad = Path(self.path.split("?")[0]).name
-        p = OUT / "klip" / ad
+        p = OUT / dizin / ad
+        if dizin == "karar_v" and ad.removesuffix(".mp4") not in _onayli():
+            return self.send_error(404)  # kareleri Claude denetlemeden gösterilmez
         if not ad.endswith(".mp4") or not p.is_file():
             return self.send_error(404)
         n = p.stat().st_size

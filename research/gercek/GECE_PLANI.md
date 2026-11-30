@@ -427,3 +427,4 @@ Yapılacaklar (sırayla):
 olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize kadar pantolon gibi kapalıysa karartma yeter.
 **Genel ayar istendi:** "iç çamaşırlı seksi sahneleri atla" açılıp kapanabilir. Soyunma sahnesi algılayan model varsa onu kullan.
 İç çamaşırı kartı: BR2049 ve Crash videolarında kaçak yok (kullanıcı onayı).
+- (sabah) Karar videoları: BHC kulüp — kırmızı ışıkta ön plandan geçen dansçı bacak/kolları karartılmıyor (gösterilmedi). Alien finali ilk 3.5 sn omuz/kol açık (gösterilmedi). Crash başı 0.5 sn bulanık geçiş açık (kesildi).

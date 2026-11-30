@@ -2084,6 +2084,9 @@ FACE_MIN_FILL = 0.15  # yüz maskesi kutusunun bu oranından azsa açılmaz: ark
 FACE_PARSE_HOLD = True   # yüz kutusu yerindeyken çöken bölütleme maskesi yerine son sağlamı (2026-11-28, Allied titreme)
 FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey kabuk (kullanıcı 2026-11-30: yüzde "harita"
                          # deseni ve titreme, #2/#16/#19/#21/#23/#25: gölge/sakal/el maskede delik bırakıyordu)
+FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzün içindeki ada delikleri doldurulur (kullanıcı
+                         # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
+                         # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
@@ -2097,6 +2100,20 @@ MOTION_MIN_PX = 0.5     # tahmin çözünürlüğünde en küçük kayma
 MOTION_GAIN = 0.8       # kaydırılmış kaynak, kaydırılmamışa göre en az %20 daha iyi oturmalı
 MOTION_PART_MIN = 40    # tahmin çözünürlüğünde parça başına kayma ölçülecek en küçük alan (piksel)
 MOTION_PART_PAD = 0.2   # parça kutusuna eklenen pay (hareketin kendisi kutunun dışına taşabilir)
+
+
+def _delik_doldur(m: np.ndarray) -> np.ndarray:
+    """Maskenin dışarıdan erişilemeyen kapalı alanlarını (iç delikleri) doldurur."""
+    if not m.any():
+        return m
+    ys, xs = np.nonzero(m)
+    y0, x0, y1, x1 = ys.min(), xs.min(), ys.max() + 1, xs.max() + 1
+    sub = np.pad(m[y0:y1, x0:x1].astype(np.uint8), 1)
+    ff = sub.copy()
+    cv2.floodFill(ff, np.zeros((ff.shape[0] + 2, ff.shape[1] + 2), np.uint8), (0, 0), 2)
+    out = m.copy()
+    out[y0:y1, x0:x1] |= (ff[1:-1, 1:-1] == 0)
+    return out
 
 
 def _yuz_kabuk(m: np.ndarray) -> np.ndarray:
@@ -2264,6 +2281,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         a = max(0, int(s["start"] * fps))
         b = min(len(skip), int(np.ceil(s["end"] * fps)))
         (skip if s["action"] == "skip" else blur)[a:b] = True
+    if __import__("os").environ.get("KS_ATLAMASIZ") == "1":
+        # İnceleme: atlanacak sahne de karartılmış hâliyle çıksın (karar videoları, kullanıcı karartmayı değerlendirir)
+        skip[:] = False
     shots_keep = None
     if only:
         keep = np.zeros_like(skip)
@@ -2488,6 +2508,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 if len(sacs_) == len(ham):
                     # Kabuk ten parçaları arasındaki saçı da dolduruyordu: saç etiketli piksel açılmaz
                     ham = [(b, m & ~s_) for (b, m), s_ in zip(ham, sacs_)]
+                if FACE_DELIK:
+                    ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
                 ham = _parse_hold(ham, src_i, shot_, sacs_ if len(sacs_) == len(ham) else None)
             cur = [(b, m) for b, m in ham
