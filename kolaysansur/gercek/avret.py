@@ -559,4 +559,9 @@ class Serit:
             sm = serit_maskesi(kp, self.shape) & m
             if sm.any():
                 out = sm if out is None else out | sm
+        # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_TUT karedeki maskesi kullanılır
+        var_ = {str(c["track"]) for c in chars}
+        for t_, (f_, m_, sh_) in self._odak_son.items():
+            if t_ not in var_ and 0 < src - f_ <= ODAK_TUT and sh_ == int(self.shot[src]):
+                out = m_ if out is None else out | m_
         return out
