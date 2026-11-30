@@ -135,3 +135,48 @@ def hazirla(work: str | Path, level: str = "kadin", ofset: float = 0.0) -> list[
         (d / "istek.json").write_text(json.dumps(istek, ensure_ascii=False, indent=1))
         yazilan.append(d)
     return yazilan
+
+
+def kareler(work: str | Path, level: str = "kadin", genislik: int = 640) -> int:
+    """istek.json'lardaki bağlam kare zamanlarını KARARTILMIŞ render'dan çıkarır (tek GPU render çağrısı, --only ile
+    yalnız o kareler; KS_ATLAMASIZ: kareler zaten izlenen zamanlardan). Ham kaynak kare yazılmaz. Döner: kare sayısı."""
+    import os
+    import tempfile
+    work = Path(work)
+    an = json.loads((work / "analysis.json").read_text())
+    fps = an["fps"]
+    isler = []      # (olay dizini, ad, kare no)
+    for d in sorted((work / "anlatim").glob("olay_*")):
+        i = json.loads((d / "istek.json").read_text())
+        for yon in ("once", "sonra"):
+            for k, t in enumerate(i["kare_zamanlari"][yon]):
+                isler.append((d, f"{yon}_{k}.jpg", min(int(round(t * fps)), len(an["frames"]) - 1)))
+    if not isler:
+        return 0
+    kare_no = sorted({f for _, _, f in isler})
+    from .video import render_video
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "k.mp4"
+        eski = os.environ.get("KS_ATLAMASIZ")
+        os.environ["KS_ATLAMASIZ"] = "1"
+        try:
+            render_video(work, level, out, only=[(f, f) for f in kare_no], quiet=True)
+        finally:
+            if eski is None:
+                os.environ.pop("KS_ATLAMASIZ", None)
+            else:
+                os.environ["KS_ATLAMASIZ"] = eski
+        # Çıktı yalnız istenen kareleri sırayla içerir
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out), "-vf", f"scale={genislik}:-2",
+                        "-q:v", "3", str(Path(tmp) / "%05d.jpg")], check=True)
+        cikan = sorted(Path(tmp).glob("*.jpg"))
+        if len(cikan) != len(kare_no):
+            raise RuntimeError(f"render {len(cikan)} kare verdi, {len(kare_no)} bekleniyordu")
+        sira = {f: p for f, p in zip(kare_no, cikan)}
+        for d, ad, f in isler:
+            (d / ad).write_bytes(sira[f].read_bytes())
+    for d in sorted((work / "anlatim").glob("olay_*")):
+        i = json.loads((d / "istek.json").read_text())
+        i["kareler"] = sorted(p.name for p in d.glob("once_*.jpg")) + sorted(p.name for p in d.glob("sonra_*.jpg"))
+        (d / "istek.json").write_text(json.dumps(i, ensure_ascii=False, indent=1))
+    return len(isler)

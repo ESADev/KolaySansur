@@ -119,7 +119,7 @@ function kart(k){const y=Y.klip[k.no]||(Y.klip[k.no]={etiket:[],not:''});const d
   b.onclick=()=>{b.classList.toggle('on');y.etiket=[...e.querySelectorAll('.on')].map(z=>z.textContent);kaydet(s)};e.appendChild(b)});
  let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{y.not=t.value;kaydet(s)},600)};return d}
 function karar(k){const d=document.createElement('div');d.className='kart';const y=Y.karar[k.id]||{};
- d.innerHTML=`<div>${k.soru}</div>${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}${(k.video||[]).map(v=>`<div style="margin-top:10px;font-size:.9em;opacity:.8">${v[1]}</div><video src="/kararv/${v[0]}.mp4" controls preload="metadata" playsinline style="width:100%;border-radius:6px"></video>`).join('')}<div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
+ d.innerHTML=`<div>${k.soru}</div>${(k.sesler||[]).map(v=>`<div class="ne">${v[1]}</div><audio controls preload="none" src="/ses/${v[0]}.mp3" style="width:100%"></audio>`).join('')}${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}${(k.video||[]).map(v=>`<div style="margin-top:10px;font-size:.9em;opacity:.8">${v[1]}</div><video src="/kararv/${v[0]}.mp4" controls preload="metadata" playsinline style="width:100%;border-radius:6px"></video>`).join('')}<div class="secenek etiket" style="margin-top:8px"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
  const e=d.querySelector('.secenek'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
  k.secenek.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.secim===x)b.classList.add('on');
   b.onclick=()=>{e.querySelectorAll('button').forEach(q=>q.classList.remove('on'));b.classList.add('on');
@@ -169,6 +169,13 @@ YENI = [
            "çiftin yan yana yattığı sahneyi de atlıyor. Ayırmak için 'öpüşüyor/sevişiyor mu' sorusu denedim: gerçek sevişme "
            "çekimlerinin 28/120'sini kaçırdı → reddettim. Hangisi?",
      "secenek": ["yatak kuralı kalsın (giyinik çift de atlansın)", "kapat (56 sn kaçan geri gelir)"]},
+    {"id": "a_piper", "baslik": "ANLATIM: Piper Türkçe ses örnekleri (dinle)",
+     "ne": "Atlanan sahne anlatımı bu sesle okunacak. Piper'ın şu an tek Türkçe sesi var (dfki, kadın sesi; kişisel kullanıma "
+           "açık, ticari değil). Metinler örnek, gerçek anlatım senin yapay zekâ aracından gelecek. Telaffuz/ton nasıl?",
+     "sesler": [["piper_0", "Luke ve diğer mahkûmlar yol kenarında çalışırken bir kadın arabasını yıkar…"],
+                ["piper_1", "İkili o geceyi birlikte geçirir. Sabah Kee'nin hamile olduğu ortaya çıkar…"],
+                ["piper_2", "Mariette, Joi'nin yerine geçmeyi kabul eder…"]],
+     "secenek": ["iyi", "idare eder", "kötü, başka ses ara"]},
     # Eski, hâlâ cevapsız karar kartları (ana sayfadakiyle aynı kayıt: yorumlar.json "karar")
     {"id": "ic_camasiri", "kart": "ic_camasiri", "baslik": "ESKİ SORU: iç çamaşırıyla kadın (cevapsız)",
      "ek": " YENİ ÖRNEK (30 Kas akşam): Butch Cassidy'de kadın silah zoruyla kombinezona kadar soyunuyor (omuz/kol açık); "
@@ -276,6 +283,17 @@ class H(SimpleHTTPRequestHandler):
             self.wfile.write(b)
         elif self.path.startswith("/klip/"):
             self._klip()
+        elif self.path.startswith("/ses/"):
+            ad = Path(self.path.split("?")[0]).name
+            p = OUT / "karar_v" / ad
+            if not (ad.startswith("piper_") and ad.endswith(".mp3")) or not p.is_file():
+                return self.send_error(404)
+            b = p.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/mpeg")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
         elif self.path.startswith("/kararv/"):
             self._klip("karar_v")
         else:

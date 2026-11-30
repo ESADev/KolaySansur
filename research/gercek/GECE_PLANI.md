@@ -626,3 +626,15 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   cevap şeması, görev metni). Korpus: 127 klip, 146 olay, süre medyan 54 sn (ort 70, maks 314). 5 klipte uçtan uca:
   bağlam kare zamanlarının hiçbiri atlanan aralıkta değil (ihlal 0). Korpus kliplerinde altyazı YOK → ASR şart.
   faster-whisper kurulumu izin sisteminde reddedildi → kullanıcıya soruldu (Piper ve harness testi de izin istiyor).
+- (22:37) ANLATIM adım 2-4 ilk kanıtlar (kullanıcı izni 22:20):
+  faster-whisper 1.2.1 + piper-tts 1.8.0 kuruldu.
+  DİKKAT: piper-tts onnxruntime (CPU) 1.32 çekip onnxruntime-gpu'yu bozdu (sağlayıcılar yalnız CPU) → onnxruntime
+  kaldırıldı, onnxruntime-gpu 1.31.1 --reinstall: TensorRT/CUDA/CPU geri, proje importları ve ks-gpu sağlam.
+  kareler(): CHL 5 olayda 18 bağlam karesi karartılmış render'dan (tek GPU çağrısı) — gözle temiz (kadın siluet).
+  Piper tr_TR-dfki-medium (models/piper): 6 sn ses 0.2 sn'de (RTF 0.03, CPU). /yeni'de 3 örnek dinlemeye açıldı.
+  ASR: ctranslate2 CUDA 12 istiyor, sistem CUDA 13 → CPU int8 large-v3-turbo: 184 sn ses 59 sn (RTF 0.32; 2 sa film
+  ~40 dk). av sürümü uyumsuz → ses ffmpeg ile çözülüp dizi verilir. Blast 2600-2635 "Sex 2" = kaba cinsel konuşma, döküm net.
+  Harness: claude -p (--json-schema, --tools Read) 8 sn şemalı cevap OK; opencode run 208 sn OK (metinden JSON ayıkla);
+  codex: oturum süresi dolmuş (kullanıcı codex login yapmalı).
+  KAZA: not heredoc'u tırnaksızdı, ters tırnaklı "codex login" komut olarak çalıştı → hemen durduruldu, giriş yapılmadı.
+  Ders: kabuk heredoc'una metin yazarken <<'EOF' (tırnaklı) kullan.
