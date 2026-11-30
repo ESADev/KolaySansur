@@ -429,3 +429,15 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 İç çamaşırı kartı: BR2049 ve Crash videolarında kaçak yok (kullanıcı onayı).
 - (sabah) Karar videoları: BHC kulüp — kırmızı ışıkta ön plandan geçen dansçı bacak/kolları karartılmıyor (gösterilmedi). Alien finali ilk 3.5 sn omuz/kol açık (gösterilmedi). Crash başı 0.5 sn bulanık geçiş açık (kesildi).
 - (sabah) Erkek iç çamaşırı videoları: Spartacus bazı peştamallılarda bant yok, bazı erkek başları kararıyor; Cool Hand Luke külotlu erkekler tamamen kararıyor (hata, incelenecek).
+
+## KULLANICI TALİMATI (30 Kas ~10:25) — 24 saat aralıksız geliştirme
+- %80/%20 sürüyor. Önce mevcut özellikleri geliştir/düzelt (yukarıdaki sabah geri bildirim listesi).
+- **~22:30'dan (12 saat sonra) itibaren yeni iş: atlanan sahnelerin yazıya ve sese dökülmesi.**
+  - Atlanan kısmı bir LLM izleyip anlatacak; YEREL ÇALIŞMASI GEREKMİYOR. Kullanıcının kendi harness'ı (Claude Code,
+    Codex, opencode...) bağlanır; harness'ı olmayana anlatım yok. "Kolay bağlanacak bir sistem" kur.
+  - Ses: Piper (yerel TTS) olabilir.
+  - Önce yöntemi araştıracak bir ajan kur (harness-agnostik bağlantı: MCP? CLI komutu? dosya kuyruğu?).
+  - Alternatif/ek fikir (kullanıcı): bazı sahnelerde atlamak yerine EKRAN KARARTILIR, yalnız konuşma + altyazı kalır
+    (ör. Cool Hand Luke koğuş). Sahnede erotik ses var mı algılayan bir sistem → yoksa ses açık kalır.
+  - Harness'a sahneyi anlatan illüstrasyon ürettirmek (abartı mı, değerlendir).
+  - Hepsini değerlendir, örnekler çıkar, jüri alt ajanlarına onaylat.

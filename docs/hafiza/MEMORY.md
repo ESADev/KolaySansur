@@ -21,3 +21,4 @@
 - [İnceleme sayfası telefondan](inceleme-telefon.md) — Tailscale+Firefox; Range/faststart/ters DNS/reboot tuzakları
 - [İnsan benzeri nesne](insan-benzeri-nesne.md) — manken/maske/oyuncak kararıyor; 5 sinyal denendi, hiçbiri güvenli değil
 - [Atlama A/B yöntemi](atlama-ab-yontemi.md) — tools/ab betikleri, kabul ölçütü kaçan düşüşü ≥ uzak fazla artışı, set klibi kontrolü
+- [Atlanan sahne anlatımı](atlanan-sahne-anlatim.md) — 30 Kas ~22:30'da başla: harness-agnostik LLM anlatım, Piper, karart+ses modu
