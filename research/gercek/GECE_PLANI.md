@@ -553,3 +553,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   fazla +115, uzak +56. Uzak artış ölçütü geçmiyor ama eklenenler: Blade Runner 2862-2942 (Zhora'nın kulübü, tüm sahne — kullanıcı
   kararıyla istenen), BR2049 5775-5845 (liste 5782-5802 çıplaklık çevresi). Set klipleri etkilenmiyor. BHC çıktısı: araba → karakol,
   kulüp 79.7-331.4 tamamen atlandı; karar kartı güncellendi, kulup_bhc onaylı (1 fps kare denetimi).
+- (18:45) RED: #10 röntgen VLM sahne sorusu ("man secretly watching a woman through a window / woman undressing"). BTTF pencere
+  çekimleri (klip 75-93 sn) maks 0.13, 150 rastgele negatifin maksı 0.26 → ayırt etmiyor (kadın ~30 px, 448 px tam karede
+  görünmüyor). #10 ve #13 aynı kök: küçük/örtülü figür → döşemeli ikinci geçiş (kanıt: research/gercek/kanit/sahi_deneme.py).
