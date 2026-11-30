@@ -313,3 +313,7 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (03:46) Render #2 #19 #21 #23 #25: #2/#21/#23 değişmedi, #19 ±%1. #25 13-34 sn arkadan-profil kadının yanağı kapandı: faceparse yanağı saç etiketliyor (yüz 3289 px, saç 144k), kabuk/yama saç oyması yanağı da oyuyor (A/B: saç boş → yanak açık; FACE_HOLD_SAC kapalı veya yama oyması kapalı tek başına yetmiyor). Kaçan tarafı (saç açılması #7 #13) öncelikli → kabul, sayfada not.
 - (04:02) Kısa iz VLM GoT: 172 aday, 40 dönüş; 24 örneklemde ~%80 kadın (şüpheli: 3260 gri saçlı erkek?, 600 çocuk, 2787/4794 karanlık, 2359 kalabalık). Eşik aynı. Çıplaklık sahne VLM sorusu (ciplak): 1463 çekim, AUC 0.666, ≥0.3 poz %15 / neg %1.0; mevcut kararın kapsamadığı ek katkı ölçülecek. VLM_IC=0.3 korpus A/B sürüyor (iç çamaşırı kararı için sayı).
 - (04:03) VLM_IC=0.3 A/B (35 film): kaçan 2561→2333 (−228 sn), fazla 3390→3953 (+563; uzak +276, Flash Gordon +174 kostüm). Kullanıcı kararı bekliyor; sayılar sayfadaki ic_camasiri sorusuna eklendi.
+- (04:04) REDDEDİLEN: sahne VLM'ine çıplaklık sorusu (ciplak). 1463 çekim AUC 0.666; ≥0.3'te yakaladığı 68 pozitifin 60'ı zaten
+  atlanıyor, ek 8 çekim / 2 yanlış; ≥0.5'te ek 4 / 0. Children of Men doğum (tek uzun çekim, 5 sn arayla 40 kare) en çok 0.08:
+  karanlık çıplaklık VLM'le de görülmüyor. Ek katkı VLM süresini %33 uzatmaya değmez. Kalan karanlık kaçan için tek
+  kaynak dış liste (VideoSkip).
