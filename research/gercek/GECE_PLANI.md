@@ -371,3 +371,8 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   211-245 karanlıkta gecelikli/soyunan kadın (gerçek olabilir); After Hours 626 118-146 sütyenli heykeltıraş (ic sınıfı,
   liste yazmamış). Sonuç: "uzak fazla" listenin kaçırdıklarını da sayıyor, fazlayı şişiriyor; çiçek deseni nude yanlışı
   aday iş.
+- (06:59) KABUL: sahne devamı DEVAM_CAPA_YETER 0.90 (tohuma ≥0.90 benzeyen çekim ardışık eşik aranmadan zincire girer —
+  karşılıklı çekim) + DEVAM_SUR (köprüden sonra zincir sürer). 37 film: kaçan 2402→2343 (About Time 115→58), fazla
+  +109 (uzak +34: Amadeus Mozart-Constanze flörtü +20, Cinema Paradiso +12). Denenip bırakılanlar: DEVAM_CAPA 0.88
+  şartı (Cinema Paradiso meşru köprüyü kesti), DEVAM_TOL_SN 6/20 (CP'deki 24 sn'lik meşru çekimi kesti), MAX 90
+  (Clockwork 69 sn temiz çekim). Tohuma benzerlik de süre de meşru/temiz tolere çekimi ayırmıyor (0.71 vs 0.68-0.73).

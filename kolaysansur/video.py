@@ -82,8 +82,8 @@ DEVAM_K, DEVAM_MAX = 3, float(__import__("os").environ.get("KS_DEVAM_MAX", "60")
 _dc = __import__("os").environ.get("KS_DEVAM_CAPA", "")
 DEVAM_CAPA: float | None = float(_dc) if _dc else None   # A/B
 DEVAM_TOL_SN = float(__import__("os").environ.get("KS_DEVAM_TOL_SN", "1e9"))   # uyumsuz geçilen çekimin en uzun süresi
-DEVAM_SUR = __import__("os").environ.get("KS_DEVAM_SUR", "0") == "1"
-_dy = __import__("os").environ.get("KS_DEVAM_CAPA_YETER", "")
+DEVAM_SUR = __import__("os").environ.get("KS_DEVAM_SUR", "1") == "1"
+_dy = __import__("os").environ.get("KS_DEVAM_CAPA_YETER", "0.90")   # A/B 30 Kas: +SUR kaçan 2402→2343 (About Time sergi −57), uzak +34 (Amadeus flört)
 DEVAM_CAPA_YETER: float | None = float(_dy) if _dy else None
 DEVAM_TOL = int(__import__("os").environ.get("KS_DEVAM_TOL", "1"))
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
