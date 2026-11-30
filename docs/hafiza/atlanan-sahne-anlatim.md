@@ -15,3 +15,9 @@ dökülmesine geç. Kararlar/fikirler:
 
 **Why:** Atlama hikâyeyi koparıyor; kullanıcı izleyicinin ne kaçırdığını haramı görmeden bilmesini istiyor.
 **How to apply:** Ayrıntılı talimat research/gercek/GECE_PLANI.md "KULLANICI TALİMATI (30 Kas ~10:25)". Bkz. [[atlama-sinirlari]], [[kullaniciya-haram-gosterme]].
+
+Durum 30 Kas 22:50: araştırma raporu research/anlatim/ARASTIRMA.md (6 adımlı prototip planı). Adım 1 kuyruk
+(kolaysansur/anlatim.py: olaylar/hazirla/kareler) bitti. Piper tr_TR-dfki-medium models/piper'da; faster-whisper CPU int8
+(CUDA 13 ↔ ctranslate2 CUDA 12 uyumsuz; ses ffmpeg ile dizi olarak verilir). claude -p --json-schema çalışıyor (8 sn);
+opencode yavaş (208 sn); codex yeniden giriş istiyor. Tuzak: piper-tts onnxruntime CPU çekip onnxruntime-gpu'yu bozar →
+`uv pip uninstall onnxruntime` + `--reinstall onnxruntime-gpu==1.31.1`.
