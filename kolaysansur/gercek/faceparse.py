@@ -29,7 +29,7 @@ SCALE = 1.8         # kırpım kenarı / SCRFD kutusunun uzun kenarı (CelebA-HQ
 FACE_CLASSES = (1, 2, 3, 4, 5, 6, 10, 11, 12, 13)
 # delik doldurmada bile açılmayacak sınıflar: kulak, küpe, boyun, kolye, giysi, saç, şapka
 NEVER_CLASSES = (7, 8, 9, 14, 15, 16, 17, 18)
-CLIP = 0.12         # maske SCRFD kutusunun her yanda bu oranda genişletilmişinin dışına taşmaz (boyun/ense
+CLIP = float(__import__("os").environ.get("KS_FACE_CLIP", "0.12"))         # maske SCRFD kutusunun her yanda bu oranda genişletilmişinin dışına taşmaz (boyun/ense
                      # cilt sanılınca yayılmasın; ölçüm: arkadan profilde maske kutunun 1.3 katına yayılıyordu)
 # Yüz elipsi, göz-ağız eksenine göre (göz 0, ağız 1; birim = göz-ağız mesafesi): merkez ELL_C, eksen boyu
 # yarıçapı ELL_A, enine yarıçap ELL_B. Alın üstü ~-1.15, çene ucu ~1.7. Eksen boyu kırpma (-1.25..1.85) şakaktaki
@@ -45,6 +45,7 @@ DILATE = -0.0075     # < 0: içe çekme (yüz kutusu uzun kenarının oranı). G
 # beklemediği için ensedeki sahte yüz kutusunda saçı daire olarak açıyordu: elips yalnız ayrıştırma kutunun en az
 # ELL_MIN_FILL'i kadar yüz derisi bulduysa çizilir, bulmadıysa yüz açılmaz (video.FACE_MIN_FILL ile aynı oran).
 SMALL_FACE_PX = 160
+FACE_ELL = float(__import__("os").environ.get("KS_FACE_ELL", "0.7"))  # büyük yüzde eklenen oval ölçeği (0 = kapalı)
 ELL_MIN_FILL = 0.15
 ELL_SMALL = 0.9
 TINY_FACE_PX = 50
@@ -205,6 +206,11 @@ class FaceParser:
             full[:, cx1:] = False
             if kps is not None:
                 self._axis_clip(full, np.asarray(kps, np.float32))
+                if FACE_ELL > 0 and not small and full.any():
+                    # Gölgede kalan burun/ağız/çene bölütlemede kare kare kayboluyor; kabuk onu düz bir kirişle
+                    # kesiyordu (kullanıcı 30 Kas sabah "harita/titreme", #19 27 sn). Göz-ağız noktalarından çizilen
+                    # küçük oval (kararlı) eklenir; saç yine video tarafında çıkarılır.
+                    full |= self.ellipse_mask((h, w), np.asarray(kps, np.float32), FACE_ELL)
             if small:
                 area = max((bx2 - bx1) * (by2 - by1), 1.0)
                 # Çok küçük yüz (< TINY_FACE_PX): ayrıştırıcı 30 px yüzü büyütünce tamamen arka plan diyor (About Time

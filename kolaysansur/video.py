@@ -2087,7 +2087,7 @@ FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey ka
 FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzün içindeki ada delikleri doldurulur (kullanıcı
                          # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
                          # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
-FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "3"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
+FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "5"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
