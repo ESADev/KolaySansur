@@ -441,3 +441,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
     (ör. Cool Hand Luke koğuş). Sahnede erotik ses var mı algılayan bir sistem → yoksa ses açık kalır.
   - Harness'a sahneyi anlatan illüstrasyon ürettirmek (abartı mı, değerlendir).
   - Hepsini değerlendir, örnekler çıkar, jüri alt ajanlarına onaylat.
+- (10:24) #21 balon kök neden: kadın 'cleavage' ile odak izi → SOFT_FOCUS 1.5 (anime) gerçek tabanın 5 katı. GercekBackend.SOFT_FOCUS=0.6.
+  Yüz titremesi kök neden: BiSeNet gölgedeki burun/ağız/çeneyi kare kare kaçırıyor, kabuk düz kirişle kesiyor →
+  iç delik doldurma + 0.7 oval birleşimi + 5 karelik şekil oyu. #7: yüz açıklığı yalnız sahibinin pikseli+arka plan.
+  Erkek: iç çamaşırlı/peştamallı erkek bant (ERKEK_BANT), erkek nude eşiği 0.7 (141/148 erkek nude izi 0.5-0.7). A/B eb0/eb1 koşuyor.
+  #10 "alarm var kadın yok" kuralı zaten var (sahipsiz, eşik 0.7) ama BTTF penceresinde JoyTag alarm vermiyor (nude ≤0.15,
+  breasts ≤0.3) → yöntem adayı: uzak küçük figür için kareyi döşeyip (SAHI) parça başına NudeNet/JoyTag.
+  30 klip yeniden render ediliyor (render_0530.log); #1-#4 kod değişikliklerinden önce başladı → sonra yeniden render.
