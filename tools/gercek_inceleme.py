@@ -46,10 +46,11 @@ KARARLAR = [
      "secenek": ["atlansın", "karartma yeter"]},
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı konuşuyor; öpüşme ve çıplaklık yok. Kadın karartılıyor. "
      "Bu sahne atlansın mı?", "video": [["yatak_got", "Game of Thrones 1. bölüm (70 sn; ilk 5 sn önceki ziyafet sahnesi)"]], "gorsel": [], "secenek": ["atlansın", "atlanmasın"]},
-    {"id": "kulup_arka", "soru": "Striptiz kulübünde iki polis konuşuyor, arka planda dansçılar var. Dansçılar karartılıyor; "
-     "ön plana geldikleri çekimler atlanıyor. Video hazırladım ama göstermiyorum: kırmızı ışıkta, kameranın önünden geçen "
-     "dansçıların bacakları ve kolları birçok karede karartılmamış. Yani bu tür sahnede karartmaya güvenemeyiz; önerim 'tüm sahne atlansın'.",
-     "video": [], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
+    {"id": "kulup_arka", "soru": "Striptiz kulübünde iki polis konuşuyor, arka planda dansçılar var. Senin kararın: tüm sahne atlansın. "
+     "UYGULANDI (30 Kas 18:35): sistem kulüp çekimini tanıyor (yapay zekâya 'striptiz kulübü mü' sorusu), sahneyi renk sürekliliğiyle "
+     "baştan sona atlıyor. Beverly Hills Cop: araba sohbetinden doğrudan karakola geçiyor, kulüpteki 4 dakika atlanıyor. Korpusta "
+     "Blade Runner'daki dans kulübü de artık bütünüyle atlanıyor. Video: kulüp aralığının çıktısı (15 sn, kare kare bakıldı).",
+     "video": [["kulup_bhc", "Beverly Hills Cop: kulüp sahnesi atlanmış çıktı (15 sn)"]], "secenek": ["tüm sahne atlansın", "arka plan karartması yeter"]},
     {"id": "ergen_kiz", "soru": "Çocuk muafiyeti: sistem küçük kızları açık bırakıyor ama 'çocuk' skoru 11 yaşındaki "
      "kızla 17 yaşındaki genç kızı ayıramıyor (Arya ~11 ve Back to the Future'daki 17 yaşındaki Lorraine aynı skor). "
      "Şu an ikisi de karartılıyor (aşağıdaki görsel: Lorraine, bugünkü hâl).", "gorsel": ["ergen_kiz.jpg"], "secenek": ["ikisi de karartılsın", "ikisi de açık kalsın (bugünkü)"]},

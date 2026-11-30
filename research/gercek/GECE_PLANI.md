@@ -549,3 +549,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   bedeli yüksek. Kod duruyor, varsayılan kapalı. Not: betik out/gercek/<iş>/vlm.json (tek seviye, GoT) dizinlerini kaçırdı.
   KULLANICIYA SORU: yatak_sarili "atlanmasın" ile yatak kuralı çelişiyor (GoT 47:53-48:10 atlanıyor). Kuralı kapatmak
   gece kazanılan ~56 sn kaçanı geri getirir. Seçenek: (a) kural kalsın, giyinik yan yana yatma da atlansın; (b) kural kalksın.
+- (18:35) KABUL (kullanıcı kararı kulup_arka): VLM_KULUP 0.5. A/B kul0→kul1: kaçan 1968→1930 (−38, BR2049 5782 çıplaklık),
+  fazla +115, uzak +56. Uzak artış ölçütü geçmiyor ama eklenenler: Blade Runner 2862-2942 (Zhora'nın kulübü, tüm sahne — kullanıcı
+  kararıyla istenen), BR2049 5775-5845 (liste 5782-5802 çıplaklık çevresi). Set klipleri etkilenmiyor. BHC çıktısı: araba → karakol,
+  kulüp 79.7-331.4 tamamen atlandı; karar kartı güncellendi, kulup_bhc onaylı (1 fps kare denetimi).
