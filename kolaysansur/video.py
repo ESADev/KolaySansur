@@ -2134,6 +2134,8 @@ SAHIPSIZ_MIN_PX, SAHIPSIZ_KADIN, SAHIPSIZ_ETIKET, SAHIPSIZ_TUT = 16, 0.3, 0.5, 6
 SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: beden dikdörtgeni
 YUZ_CEKIRDEK = float(__import__("os").environ.get("KS_YUZ_CEKIRDEK", "0.12"))
 PROFIL_GOZ = float(__import__("os").environ.get("KS_PROFIL_GOZ", "0.12"))  # 0 = kapalı; set'te 0.12+burun ≈ yüzlerin %15'i
+PROFIL_OVAL = float(__import__("os").environ.get("KS_PROFIL_OVAL", "1.0"))  # 0 = kapalı; elips ölçeği
+SAC_MUAF_TUT = int(__import__("os").environ.get("KS_SAC_MUAF_TUT", "12"))   # 0 = kapalı
 PROFIL_BURUN = 0.5   # burnun göz aralığı dışına taşması (göz aralığı katı); #25 profilleri ≥0.98  # kutu genişliği payı; 0 = kapalı
 SAC_KARANLIK = float(__import__("os").environ.get("KS_SAC_KARANLIK", "30"))  # yüz kutusu gri ortancası; altında saç çıkarılmaz (#19 kafalar 10-25, Airplane #7 36-60)
 FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
@@ -2613,6 +2615,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                max(0, int(cx - SAHIPSIZ_EN * fw)):min(w, int(cx + SAHIPSIZ_EN * fw))] = True
         return ek & (lab_ == 0)
 
+    muaf_gec: list = []          # [(kare, çekim, kutu)] saç çıkarmadan muaf yüzler (face_masks_at)
+
     def face_masks_at(src_i, img):
         nonlocal fm_prev
         if src_i not in fm_cache:
@@ -2648,7 +2652,16 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                         cv2.fillConvexPoly(c, cv2.convexHull(k.astype(np.int32)), 1)
                         r = max(1, int(YUZ_CEKIRDEK * (b[2] - b[0])))
                         return cv2.dilate(c, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(bool) & m
-                    if len(kps_) != len(ham):
+                    tesp_ = list(getattr(be_, "son_tespit", []) or [])
+                    if len(kps_) != len(ham) and len(tesp_) == len(kps_):
+                        # face_masks bazı tespitleri eliyor (FACE_MIN_FILL): sıra kayınca tüm anahtar noktalar düşüyor,
+                        # profil kararı o karede hiç verilmiyordu (#25 22 sn ilk 5 kare oyuk). Kutu örtüşmesiyle eşle.
+                        def _kp_bul(b):
+                            iou_ = [_box_iou(b[:4], t_[:4]) for t_ in tesp_]
+                            j_ = int(np.argmax(iou_)) if iou_ else -1
+                            return kps_[j_] if j_ >= 0 and iou_[j_] > 0.5 else None
+                        kps_ = [_kp_bul(b) for b, _m in ham]
+                    elif len(kps_) != len(ham):
                         kps_ = [None] * len(ham)
                     def _profil(b, k):
                         # Profil: iki göz arası kutu genişliğinin PROFIL_GOZ'ünden kısa. Profilde bölütleme alın/göz
@@ -2659,8 +2672,23 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                         tasma = max(ex0 - float(k[2][0]), float(k[2][0]) - ex1, 0.0) / max(1.0, ex1 - ex0)
                         return (float(np.hypot(*(k[0] - k[1]))) < PROFIL_GOZ * max(1.0, float(b[2] - b[0]))
                                 and tasma > PROFIL_BURUN)
-                    ham = [(b, m if (_karanlik(b) or _profil(b, k_)) else (m & ~s_) | _cekirdek(b, m, k_))
-                           for (b, m), s_, k_ in zip(ham, sacs_, kps_)]
+                    # Muafiyet (karanlık/profil) kare kare gidip gelince yüz bir oval bir oyuk oluyordu (#25 22 sn,
+                    # titreme ölçüsünde set'in en kötüsü): aynı çekimde aynı yerdeki yüz SAC_MUAF_TUT kare muaf kalır.
+                    nonlocal muaf_gec
+                    muaf_gec = [x for x in muaf_gec if x[1] == shot_ and 0 < src_i - x[0] <= SAC_MUAF_TUT]
+                    muaf_ = [_karanlik(b) or _profil(b, k_) or any(_box_iou(b[:4], x[2]) > 0.3 for x in muaf_gec)
+                             for (b, _m), k_ in zip(ham, kps_)]
+                    muaf_gec += [(src_i, shot_, list(map(float, b[:4]))) for (b, _m), mu in zip(ham, muaf_) if mu]
+                    ham = [(b, m if mu else (m & ~s_) | _cekirdek(b, m, k_))
+                           for (b, m), s_, k_, mu in zip(ham, sacs_, kps_, muaf_)]
+                    if PROFIL_OVAL:
+                        # Profilde bölütleme yüzü kare kare tümden kaçırıyor (#25 22 sn: 521 71k px, 522-529 çoğu 0);
+                        # parse tutma kısa, oy sıfıra çekiyordu → yüz oval/oyuk arasında titriyordu. Profil geometrisi
+                        # doğrulanmış (arkadan baş değil) boş maskeye anahtar noktalardan oval.
+                        from .gercek.faceparse import FaceParser, FACE_ELL as _FE
+                        ham = [(b, FaceParser.ellipse_mask(m.shape, k_, max(_FE, PROFIL_OVAL))
+                                if (k_ is not None and not m.any() and _profil(b, k_)) else m)
+                               for (b, m), k_ in zip(ham, kps_)]
                 if FACE_DELIK:
                     ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
