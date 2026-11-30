@@ -594,3 +594,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Flash Gordon saray çekimlerinde arka planda açık kostümlü kadınlar var, "erkek" etiketim de tartışmalı).
   KARAR: IC_ART varsayılan KAPALI kalıyor; ölçüt geçse de SINIR ihlali riski çözülmeden açmıyorum. Kullanıcıya sorulacak
   (kaçan −144 karşılığında birkaç atletli/çıplak gövdeli erkek çekiminin atlanması kabul mü).
+- (20:45) IC_ART karar kartı inceleme sayfasına eklendi (metin, görsel yok). Korpusta 89 klipte vlm_iz.json HİÇ yok →
+  KADIN_VLM düzeltmesi ve iki/kafalı/kısa iz soruları o kliplerde devre dışıydı. tools/vlm_iz_eksik.py CPU'da koşuyor
+  (unit izeksik, log out/gercek/deneme/iz_eksik.log). Bitince taban yeniden ölçülecek (A/B tabanı değişir).
