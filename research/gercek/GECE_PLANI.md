@@ -452,3 +452,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   → kasıtlı temkin (kaçan > fazla), değiştirilmedi. #16 kalça: odak maskesi küçülünce son sağlam maske (ODAK_TUT 4).
   İç çamaşırı açıklık kuralı (IC_SEKSI): VLM ic ≥ 0.5 + açık iç çamaşırı etiketi (tam kare/kırpım) ≥ 0.45 → atla.
   Alien finali 3 çekim, Black Bag #15 76-91 sn yakalandı; Flash Gordon/Crash/BR2049/Butch etkisiz. A/B ic0 kuyrukta.
+- (10:48) #7 31 sn DÜZELDİ (yüz sahipliği: pilotun yüz açıklığı kadının kıyafetini açmıyor). #6 14 sn yeni render'da kapalı.
+  #10 51-52 sn AÇIK: garson Marty'nin arkasında yarı örtülünce kısa parça izlere bölünüyor (146/150/151/152: 1girl 0.3-0.6,
+  kadin_skor ≈ 0), işaretli ana iz 131'e bağlanmıyor. Aday: aynı karede işaretli izin maskesine bitişik/örtüşen, kafası olmayan
+  kısa iz → aynı kişi (erkek kanıtı yoksa). Kalça odağı: kaybolan iz de son maskesiyle tutuluyor (deneme d16 kuyrukta).
