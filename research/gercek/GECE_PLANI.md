@@ -604,3 +604,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   bağlam kuralı da açmıyor. 130 sn'de iz 241 şeridi çiziliyor ama peştamal altı uyluğun bir kısmı maske kenarında kalıyor.
   Aday çözüm: "kadrajı dolduran başsız iz" (kutu boyu ≥ %80) için ölçüm yoksa/0 ise tüm alt gövdeyi kapat. RİSK: dizilerdeki
   omuz üstü (OTS) çekimlerde ön plandaki giyinik kişi → büyük fazla. Render setiyle A/B gerekir; bu gece yapılmadı.
+- (21:22) RED "kadrajı dolduran başsız iz" kuralı (Spartacus uyluk adayı), render etmeden ölçüldü: 30 set klibinde 73/1211 sn
+  tetikleniyor; 6 örnek karenin hepsi yanlış (#9 kotlu bacak + motosiklet, #13 kürk pelerinli yargıç, #20 goril maskesi,
+  #27 eller/çerçeve, #1/#12 zaten karartılmış kadın). Spartacus ön plan bulanık uyluğu için ayırt edici sinyal yok;
+  açık kalıyor. Kullanıcıya bildirildi.
