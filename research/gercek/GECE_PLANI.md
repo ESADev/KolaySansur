@@ -364,3 +364,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   temiz). Yeni seçenekler (hepsi ortam değişkeni, varsayılan kapalı): DEVAM_CAPA (tohuma ≥0.88 benzerlik şartı),
   DEVAM_CAPA_YETER (tohuma ≥0.90 ise ardışık eşik aranmaz), DEVAM_SUR (köprüden sonra zincir sürer), DEVAM_TOL_SN.
   About Time 97-178 tam köprülendi. Korpus A/B "capay" sırada.
+- (06:22) REDDEDİLDİ: zayıf tohum yoğunluğu (ZAYIF_YOGUN 3/4). Kaçan 2402→2375 (yalnız CHL −26), fazla +92..+120 (uzak +24..+41; Clockwork, City of God, Amadeus, About Time). Tek filme uyum; kapalı kalır.
