@@ -26,7 +26,7 @@ GECE = ("Notlarındaki maddelerin çoğu düzeltildi, klipler yeniden işlendi. 
         "Yeni karar soruları: saç tutamı, kalça yakın planı; iç çamaşırı sorusuna ölçüm sayıları eklendi. "
         "Sabaha doğru: <b>#21</b> 13. saniyede yürüyen kadının yüzü artık açık; <b>#08</b> 31-35 sn kalabalıkta birkaç kişi "
         "daha kararıyor (fazla mı, söyler misin). "
-        "Atlama tarafı (bu klipleri etkilemez, 37 filmlik ölçüm): kaçan %36,4 → %31,0. Sevişme sonrası yatak sohbeti, öpüşme sahnelerinin arasındaki sarılma çekimleri, "
+        "Atlama tarafı (bu klipleri etkilemez, 37 filmlik ölçüm): kaçan %36,4 → %29,1. Sevişme sonrası yatak sohbeti, öpüşme sahnelerinin arasındaki sarılma çekimleri, "
         "karşılıklı çekimli sahne devamı (ör. arkada çıplak fotoğrafların olduğu sergi salonu) artık atlanıyor; uzun çıplak sahnelerin ortasındaki boşluklar da kapanıyor. "
         "En büyük kalan kaçanların bir kısmı iç çamaşırı kararına bağlı (Blade Runner 2049, Alien, Butch Cassidy).")
 KARARLAR = [
