@@ -351,3 +351,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
 - (05:54) YÖNTEM (REDDEDİLDİ, şimdilik): ölçüm hizalama sinyaline VLM yatak puanı. 48 listede fark çoğunda artıyor (Black Bag
   0.055→0.507 ofset 0→−9, A Beautiful Mind 0.11→0.28), ama 10 listede ofset kayıyor; Butch Cassidy gözle doğrulanan −41'den
   +16'ya (fark 0.058→0.027) gidiyor. Kanıtsız toplu değişiklik yok. Black Bag −9 kare kontrolüyle ayrı doğrulanabilir.
+  * Cry Macho 724 (121 sn, yeni film): kırmızı açık elbiseli kadının baştan çıkarma sohbeti; karelerde çıplaklık yok, kadın karartılıyor, öpüşme girişimi atlanıyor. Liste kabalığı/açık giysi sınıfı.
