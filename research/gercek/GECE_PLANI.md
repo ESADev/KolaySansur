@@ -328,3 +328,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   (HP TD 5793: duran yüzleri ele) ve insan-benzeri negatiflerle eğitim. Sıradaki aday: iz maskesinin sahneye göre katı
   hareketi (kamera telafili artık ≈ 0 → nesne). Kaynaklar: tdcommons.org/dpubs_series/5793, community.intel.com (person
   detection chairs/clothes). Gerçekte duran oturan insanlar da var → yalnız kişi skoru ≈ 0 olan kafasız izlerde sınanmalı.
+- (04:31) REDDEDİLEN: hareketsizlik (kamera telafili iz içi/arka plan artık oranı, 8 kare çifti medyanı). Nesneler 0.8-1.15 (manken 615/618/626, oyuncak 152, perde, araba) ama oturan gerçek kadınlar 561 0.72, 191 0.81; bazı nesneler 1.4-2.6. Örtüşüyor. Manken/oyuncak sorunu (#17 #20) için elimdeki sinyallerin hiçbiri (JoyTag no_humans, SigLIP kişi/manken istemleri, VLM, hareket) güvenli ayırmıyor; fazla-karartma yönünde kalır.
