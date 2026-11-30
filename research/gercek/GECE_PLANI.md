@@ -344,3 +344,6 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
     (temiz 0.0001-0.003) → göreli yatak eşiği A/B sürüyor (KS_YATAK_ART).
   * Chess Story 5124 (54 sn): çıplak erkek tutuklu → avret bandı işi, atlama değil.
   * City of God 6510 (51 sn): kanepede giyinik sarılma + boş karanlık koridor; ofset fark 0.21 (güvenilmez).
+  * About Time 2080 (57 sn): sergi salonu, arkada duvara yansıtılan kadın fotoğrafları (bazıları çıplak), önde giyinik
+    sohbet. 15-100 atlanıyor; 100-158 arka plandaki yansıtılmış görüntüler. Yapılacak (GPU boşalınca): 100-160 kesitini
+    kadın modunda render edip yansıtılan çıplak görüntülerin karartılıp karartılmadığını kendim denetle.
