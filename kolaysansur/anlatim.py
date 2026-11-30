@@ -338,7 +338,7 @@ def kart_gorsel(kare, metin: str):
     z = cv2.GaussianBlur(cv2.resize(kare, (max(1, w // 16), max(1, h // 16))), (0, 0), 2)
     z = (cv2.resize(z, (w, h), interpolation=cv2.INTER_LINEAR) * 0.35).astype(np.uint8)
     im = Image.fromarray(cv2.cvtColor(z, cv2.COLOR_BGR2RGB)); dr = ImageDraw.Draw(im)
-    fs = max(18, h // 22); f = ImageFont.truetype(KART_FONT, fs); fk = ImageFont.truetype(KART_FONT, int(fs * 0.7))
+    fs = max(20, h // 17); f = ImageFont.truetype(KART_FONT, fs); fk = ImageFont.truetype(KART_FONT, int(fs * 0.7))
     satir, s = [], ""
     for k in metin.split():
         t = (s + " " + k).strip()
