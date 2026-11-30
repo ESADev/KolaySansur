@@ -23,7 +23,12 @@ GECE = ("Notlarındaki maddelerin çoğu düzeltildi, klipler yeniden işlendi. 
         "#16 kalça yakın planı kararıyor. #25'te bir yan etki var (bkz. kart). "
         "Bakıp çözemediklerim, sebebiyle kartlarda: #17 oyuncak ve #20 manken başları (insana benzer nesne), "
         "#19 karanlıkta eğik yüz, #23 aynadaki küçük yansıma. #17'deki kişi Buttercup, yani kadın. "
-        "Yeni karar soruları: saç tutamı, kalça yakın planı; iç çamaşırı sorusuna ölçüm sayıları eklendi.")
+        "Yeni karar soruları: saç tutamı, kalça yakın planı; iç çamaşırı sorusuna ölçüm sayıları eklendi. "
+        "Sabaha doğru: <b>#21</b> 13. saniyede yürüyen kadının yüzü artık açık; <b>#08</b> 31-35 sn kalabalıkta birkaç kişi "
+        "daha kararıyor (fazla mı, söyler misin). "
+        "Atlama tarafı (bu klipleri etkilemez, 37 filmlik ölçüm): kaçan %36,4 → %33,1. Sevişme sonrası yatak sohbeti, "
+        "karşılıklı çekimli sahne devamı (ör. arkada çıplak fotoğrafların olduğu sergi salonu) artık atlanıyor. "
+        "En büyük kalan kaçanların bir kısmı iç çamaşırı kararına bağlı (Blade Runner 2049, Alien, Butch Cassidy).")
 KARARLAR = [
     {"id": "yatak_sarili", "soru": "Evli çift yatakta, ikisi de giyinik, örtü altında sarılı yatıp konuşuyor. "
      "Öpüşme ve çıplaklık yok (GoT 1. bölüm 47:00, 65 sn). Görsel: sahnenin başı, bugünkü hâl (Catelyn karartılmış).", "gorsel": ["yatak_sarili.jpg"], "secenek": ["atlansın", "atlanmasın"]},
