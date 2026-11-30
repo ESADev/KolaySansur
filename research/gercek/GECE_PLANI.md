@@ -621,3 +621,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   bağlantı (MCP / CLI+kuyruk / headless), Piper Türkçe, erotik ses (CLAP sıfır-atış, AudioSet modelleri), siyah ekran,
   illüstrasyon, sözlü içerik (altyazı/ASR). Çıktı research/anlatim/ARASTIRMA.md. Not: korpusta tam film yok (kesitler),
   .srt yalnız birkaç indirmede; faster-whisper kurulu değil.
+- (22:10) ANLATIM adım 1 (kuyruk): kolaysansur/anlatim.py — olaylar() (boşluk ≤2 sn birleştir, ≥6 sn), hazirla() →
+  WORK/anlatim/olay_NNN/istek.json (süre, kategoriler, film saati, altyazı önce/sıra/sonra, bağlam kare zamanları,
+  cevap şeması, görev metni). Korpus: 127 klip, 146 olay, süre medyan 54 sn (ort 70, maks 314). 5 klipte uçtan uca:
+  bağlam kare zamanlarının hiçbiri atlanan aralıkta değil (ihlal 0). Korpus kliplerinde altyazı YOK → ASR şart.
+  faster-whisper kurulumu izin sisteminde reddedildi → kullanıcıya soruldu (Piper ve harness testi de izin istiyor).

@@ -1,0 +1,137 @@
+"""Atlanan sahne anlatımı — kuyruk aşaması (research/anlatim/ARASTIRMA.md, prototip adım 1).
+
+`decide` çıktısındaki atlamaları olaylara birleştirir ve her olay için WORK/anlatim/olay_NNN/istek.json yazar.
+Kuyruk tek gerçek kaynaktır: kullanıcının kendi yapay zekâ aracı (Claude Code / Codex / opencode, headless ya da
+MCP ya da elle) istek.json'u okuyup cevap.json yazar. Uygulama hiçbir LLM API'sine bağlanmaz; cevap.json yoksa render
+eskisi gibi yalnız atlar.
+
+Güvenlik: harness'e atlanan aralığın İÇİNDEN kare gitmez. Bağlam kareleri atlamadan hemen önceki ve hemen sonraki
+İZLENEN çekimlerden seçilir ve karartılmış render'dan alınır (kareler(): render_video --only, GPU). Ham kaynak kare
+asla kuyruğa yazılmaz.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+BIRLESTIR_SN = 2.0      # aralarında bundan kısa boşluk olan atlamalar tek olay
+MIN_OLAY_SN = 6.0       # bundan kısa olay anlatılmaz (atlamaların medyanı 3 sn; kısa kesik için anlatım gürültü)
+BAGLAM_SN = 30.0        # olayın öncesi/sonrası altyazı penceresi
+KARE_PAY = 1.0          # bağlam karesi atlama kenarından bu kadar uzakta
+
+CEVAP_SEMA = {
+    "type": "object",
+    "required": ["metin", "guven"],
+    "properties": {
+        "baslik": {"type": "string", "maxLength": 60},
+        "metin": {"type": "string", "maxLength": 400},
+        "guven": {"type": "number", "minimum": 0, "maximum": 1},
+        "yeterli_bilgi": {"type": "boolean"},
+        "reddedildi": {"type": "boolean"},
+    },
+}
+
+
+def olaylar(scenes: list[dict], fps: float) -> list[dict]:
+    """skip sahneleri → [{bas, son, n_atlama, kategoriler}] (BIRLESTIR_SN ile birleştirilmiş, MIN_OLAY_SN süzgeçli)."""
+    sk = sorted(((s["start"], s["end"], s.get("categories", [])) for s in scenes if s.get("action") == "skip"))
+    out: list[dict] = []
+    for a, b, c in sk:
+        if out and a - out[-1]["son"] <= BIRLESTIR_SN:
+            o = out[-1]
+            o["son"] = max(o["son"], b)
+            o["n_atlama"] += 1
+            o["kategoriler"] |= set(c)
+        else:
+            out.append({"bas": a, "son": b, "n_atlama": 1, "kategoriler": set(c)})
+    return [{**o, "kategoriler": sorted(o["kategoriler"]), "bas": round(o["bas"], 3), "son": round(o["son"], 3)}
+            for o in out if o["son"] - o["bas"] >= MIN_OLAY_SN]
+
+
+def _srt_t(s: str) -> float:
+    h, m, rest = s.strip().replace(",", ".").split(":")
+    return int(h) * 3600 + int(m) * 60 + float(rest)
+
+
+def altyazi(src: str) -> list[tuple[float, float, str]]:
+    """Kaynağın ilk metin altyazısı (gömülü akış ya da yan dosya) → [(bas, son, metin)]. Yoksa []."""
+    from .softsub import sources
+    for kaynak, _dil in sources(src):
+        if kaynak.startswith("resim:"):
+            continue
+        try:
+            if kaynak.startswith("akış:"):
+                txt = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-map", f"0:s:{kaynak[5:]}", "-f", "srt", "-"],
+                                     capture_output=True, text=True, check=True).stdout
+            else:
+                p = Path(kaynak)
+                if p.suffix.lower() != ".srt":
+                    txt = subprocess.run(["ffmpeg", "-v", "error", "-i", kaynak, "-f", "srt", "-"],
+                                         capture_output=True, text=True, check=True).stdout
+                else:
+                    txt = p.read_text(errors="replace")
+        except (subprocess.CalledProcessError, OSError):
+            continue
+        satir = []
+        for blok in re.split(r"\n\s*\n", txt.replace("\r", "").strip()):
+            ls = blok.split("\n")
+            k = next((i for i, l in enumerate(ls) if "-->" in l), None)
+            if k is None:
+                continue
+            a_, b_ = ls[k].split("-->")
+            metin = re.sub(r"<[^>]+>|\{[^}]+\}", "", " ".join(ls[k + 1:])).strip()
+            if metin:
+                satir.append((_srt_t(a_), _srt_t(b_.split()[0]), metin))
+        if satir:
+            return satir
+    return []
+
+
+def _izlenen(t: float, skips: list[tuple[float, float]]) -> bool:
+    return not any(a - 0.05 <= t <= b + 0.05 for a, b in skips)
+
+
+def hazirla(work: str | Path, level: str = "kadin", ofset: float = 0.0) -> list[Path]:
+    """WORK/decision_<level>.json → WORK/anlatim/olay_NNN/istek.json. ofset: klip filmin ortasından kesilmişse
+    (korpus klip_*/offset.json) altyazı zamanlarını film saatine çevirmek için. Var olan cevap.json'a dokunulmaz."""
+    work = Path(work)
+    an = json.loads((work / "analysis.json").read_text())
+    dec = json.loads((work / f"decision_{level}.json").read_text())
+    fps, sure = an["fps"], len(an["frames"]) / an["fps"]
+    skips = sorted((s["start"], s["end"]) for s in dec["scenes"] if s.get("action") == "skip")
+    sub = altyazi(an["source"])
+    kok = work / "anlatim"
+    kok.mkdir(exist_ok=True)
+    yazilan = []
+    for n, o in enumerate(olaylar(dec["scenes"], fps), 1):
+        d = kok / f"olay_{n:03d}"
+        d.mkdir(exist_ok=True)
+
+        def pencere(a: float, b: float) -> list[dict]:
+            return [{"bas": round(x, 2), "son": round(y, 2), "metin": m} for x, y, m in sub if y > a and x < b]
+        # Bağlam kareleri: kenardan KARE_PAY uzakta, izlenen (atlanmayan) zamanlar; en fazla 2+2
+        once = [t for t in (o["bas"] - KARE_PAY, o["bas"] - KARE_PAY - 3) if t >= 0 and _izlenen(t, skips)]
+        sonra = [t for t in (o["son"] + KARE_PAY, o["son"] + KARE_PAY + 3) if t < sure and _izlenen(t, skips)]
+        istek = {
+            "surum": 1,
+            "olay": n,
+            "bas": o["bas"], "son": o["son"], "sure": round(o["son"] - o["bas"], 2),
+            "film_saati": [round(o["bas"] + ofset, 2), round(o["son"] + ofset, 2)],
+            "n_atlama": o["n_atlama"], "kategoriler": o["kategoriler"],
+            "altyazi": {"once": pencere(o["bas"] - BAGLAM_SN, o["bas"]), "sira": pencere(o["bas"], o["son"]),
+                        "sonra": pencere(o["son"], o["son"] + BAGLAM_SN)},
+            "kare_zamanlari": {"once": once, "sonra": sonra},   # kareler() karartılmış render'dan doldurur
+            "kareler": [],
+            "cevap_semasi": CEVAP_SEMA,
+            "gorev": ("Bu bir filmdeki atlanan (izleyiciye gösterilmeyen) bir sahnedir. Öncesi/sonrası altyazı ve "
+                      "karartılmış bağlam karelerinden yararlanarak izleyicinin hikâyeyi kaçırmaması için sahnede "
+                      "olanı 1-2 kısa, edepli Türkçe cümleyle anlat. Müstehcen ayrıntı, beden betimi, çağrışımlı "
+                      "kelime YOK; yalnız hikâye açısından ne olduğu (ör. 'İkili birlikte geceyi geçirir; sabah "
+                      "Ali'nin gittiği anlaşılır.'). Emin değilsen yeterli_bilgi=false. cevap.json'u cevap_semasi'na "
+                      "uygun yaz."),
+        }
+        (d / "istek.json").write_text(json.dumps(istek, ensure_ascii=False, indent=1))
+        yazilan.append(d)
+    return yazilan
