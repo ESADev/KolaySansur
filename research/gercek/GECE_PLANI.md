@@ -692,3 +692,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   analiz süresi 430→369 sn (artmadı). Render: baş taşması ve sağ şerit yok, tüm klip temiz, sızıntı taraması temiz.
   Set #15 bu deneme render'ı (korpus analizi ESKİ: set_tekrar 15 eski hâle döndürür). AÇIK İŞ: korpus yeniden analizi
   (~89 klip × ~7 dk) + A/B taban — dup değişikliği tespit/izleri değiştirir. Breaking Bad yeni kuralla analiz edilecek.
+- (01:23) Breaking Bad hazırlığı: tools/bolum_izle.py (bul/indir/tara/analiz/vlm/iz/render, altyazısız faststart).
+  EZTV imdb araması (tt0903747) YANLIŞ diziyi döndürüyor ("Breaking Brad"); apibay "S01E01" boş. Kaynak: sezon paketi
+  "Breaking Bad Season 1 Complete 720p.BRrip.Sujaidr" (270 kaynak, 2.9 GB), hash 72A391645B5EA76DD6F5ADE169FFDA943AA81649;
+  içinde "s01e01 ... .mkv" 465 MB + ".srt" (İngilizce, yalnız analiz). 03:02 komutu:
+  python tools/bolum_izle.py "Breaking Bad" 1 1 tt0903747 72A391645B5EA76DD6F5ADE169FFDA943AA81649

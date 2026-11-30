@@ -1,0 +1,91 @@
+"""Kullanıcının izleyeceği tek bölüm/film: bul → indir (yalnız bölüm dosyası) → tara → analiz → VLM → iz → ASR (yalnız analiz
+için) → kadın seviyesi tam render (altyazısız, faststart). Kullanıcı 30 Kas 23:50: "breaking bad ilk sezon ilk bölümü indir,
+renderla... altyazısız olsun... analiz için altyazı indir de". Torrent yalnız VPN bağlıyken (windscribe-cli status).
+  python tools/bolum_izle.py "Breaking Bad" 1 1 tt0903747
+Çıktı: ~/Videos/izle/<slug>/ (kaynak + çalışma), ~/Videos/izle/<Ad>.S01E01.kolaysansur.mp4"""
+import json, re, subprocess, sys, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
+PY = sys.executable
+IZLE = Path.home() / "Videos" / "izle"
+MAG = None
+
+
+def log(m):
+    print(time.strftime("%H:%M:%S"), m, flush=True)
+
+
+def vpn_bagli() -> bool:
+    r = subprocess.run(["windscribe-cli", "status"], capture_output=True, text=True)
+    return "Connect state: Connected" in (r.stdout + r.stderr)
+
+
+def adim(ad, cmd, logf):
+    log(ad)
+    r = subprocess.run(cmd, cwd=ROOT, stdout=open(logf, "w"), stderr=subprocess.STDOUT)
+    if r.returncode:
+        raise SystemExit(f"{ad} başarısız ({r.returncode}), log: {logf}")
+
+
+def main(dizi, sezon, bolum, imdb):
+    slug = re.sub(r"\W+", "_", dizi.lower()).strip("_") + f"_s{sezon:02d}e{bolum:02d}"
+    D = IZLE / slug; W = D / "is"; W.mkdir(parents=True, exist_ok=True)
+    src = next((p for p in D.rglob("*") if p.suffix.lower() in (".mkv", ".mp4") and "is" not in p.parts
+                and p.stat().st_size > 100e6), None)
+    if src is None:
+        if not vpn_bagli():
+            raise SystemExit("VPN bağlı değil — torrent indirilmez")
+        import gercek_korpus as GK
+        if MAG:     # elle seçilmiş (ör. sezon paketi; EZTV imdb araması yanlış diziyi döndürebiliyor: "Breaking Brad")
+            mag, rx, ad = GK._mag(MAG, f"{dizi} S{sezon:02d}"), rf"(?i)s{sezon:02d}e{bolum:02d}\b.*\.(mkv|mp4|srt)$", MAG
+        else:
+            r = GK.bul({"tur": "dizi", "imdb": imdb, "dizi": dizi, "sezon": sezon, "bolum": bolum, "slug": slug})
+            if not r:
+                raise SystemExit("torrent bulunamadı")
+            mag, rx, ad = r
+        log(f"indir: {ad}")
+        cmd = ["rqbit", "download", "-e", "-o", str(D / "kaynak"), mag]
+        if rx:
+            cmd[3:3] = ["-r", rx]
+        subprocess.run(["timeout", "3h"] + cmd, stdout=open(D / "dl.log", "w"), stderr=subprocess.STDOUT)
+        src = max((p for p in (D / "kaynak").rglob("*") if p.suffix.lower() in (".mkv", ".mp4")),
+                  key=lambda p: p.stat().st_size, default=None)
+        if src is None:
+            raise SystemExit("indirme başarısız")
+    log(f"kaynak: {src.name} {src.stat().st_size / 1e9:.2f} GB")
+    v = W / "klip.mkv"
+    if not v.exists():
+        v.symlink_to(src)
+    srt = next(iter(sorted(src.parent.glob(src.stem + "*.srt"))), None)
+    if srt and not (W / "klip.srt").exists():
+        (W / "klip.srt").write_bytes(srt.read_bytes())     # yalnız analiz için (anlatım/sözlü içerik); videoya girmez
+    if not (W / "tara.npz").exists():
+        adim("tara", [PY, "tools/gercek_tara.py", str(W), "--src", str(v)], W / "tara.log")
+    if not (W / "analysis.json").exists():
+        adim("analiz", [PY, "-m", "kolaysansur", "analyze", str(v), "-w", str(W), "--mod", "gercek"], W / "analiz.log")
+    if not (W / "vlm.json").exists():
+        adim("vlm", [PY, "-m", "kolaysansur.gercek.vlm", str(W), "--cpu"], W / "vlm.out")
+    if not (W / "vlm_iz.json").exists():
+        log("vlm iz")
+        from kolaysansur.gercek import vlm
+        vlm.iz_puanla(W, gpu=False)
+    if not (W / "asr.json").exists() and not (W / "klip.srt").exists():
+        log("asr (yalnız analiz için, videoya girmez)")
+        from kolaysansur import anlatim
+        anlatim.konusma(W, str(v))
+    out = IZLE / f"{dizi.replace(' ', '.')}.S{sezon:02d}E{bolum:02d}.kolaysansur.mp4"
+    tmp = W / "render.mp4"
+    adim("render", [PY, "-m", "kolaysansur", "render", str(W), "-l", "kadin", "-o", str(tmp)], W / "render.log")
+    # Altyazısız (kullanıcı isteği): gömülü altyazı akışları atılır; faststart
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-map", "0:v", "-map", "0:a?", "-sn", "-c", "copy",
+                    "-movflags", "+faststart", str(out)], check=True)
+    log(f"HAZIR: {out}")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if len(a) > 4:
+        MAG = a[4]
+    main(a[0], int(a[1]), int(a[2]), a[3])
