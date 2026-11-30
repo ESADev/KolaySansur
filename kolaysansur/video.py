@@ -118,6 +118,9 @@ _ya = __import__("os").environ.get("KS_YATAK_ART", "0.05")   # A/B 30 Kas 37 fil
 YATAK_ART: float | None = float(_ya) if _ya else None   # göreli yatak eşiği (A/B); None: kapalı
 YATAK_ART_SN = float(__import__("os").environ.get("KS_YATAK_ART_SN", "60"))
 YATAK_ART_GUCLU = 0.5
+_oa = __import__("os").environ.get("KS_OPUS_ART", "")
+OPUS_ART: float | None = float(_oa) if _oa else None   # A/B
+OPUS_ART_GUCLU = 0.9
 ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
 ZAYIF_YOGUN_SN = 60.0
 KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
@@ -965,6 +968,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         vj_ = json.loads((Path(work) / "vlm.json").read_text())
         guclu_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit()
                   and max(r_.get("yatak", 0), r_.get("opus", 0)) >= YATAK_ART_GUCLU]
+        opus_g_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit() and r_.get("opus", 0) >= OPUS_ART_GUCLU]
         for k_, r_ in vj_.items():
             if not k_.isdigit():
                 continue
@@ -978,6 +982,12 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 neden.append(f"vlm_ic:{r_['ic']:.2f}")
             if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK:
                 neden.append(f"vlm_yatak:{r_['yatak']:.2f}")
+            if not neden and OPUS_ART is not None and r_.get("opus", 0) >= OPUS_ART:
+                # Göreli öpüşme eşiği: güçlü öpüşmenin ±YATAK_ART_SN içinde (Flash Gordon 45:30 roket öpüşmesi: 0.93/0.98
+                # arasında 0.35/0.42 sarılma-öpüşme çekimleri)
+                t_ = r_.get("t", 0)
+                if any(0 < abs(t_ - g_) <= YATAK_ART_SN for g_ in opus_g_):
+                    neden.append(f"vlm_opus_ard:{r_['opus']:.2f}")
             if not neden and YATAK_ART is not None and r_.get("yatak", 0) >= YATAK_ART:
                 # Göreli yatak eşiği: güçlü yatak/öpüşme çekiminden sonraki YATAK_ART_SN içinde yatak ≥ YATAK_ART
                 # (Crash 38:30 sevişme sonrası yatakta sohbet: 0.02-0.06, temiz çekimler 0.0001-0.003).

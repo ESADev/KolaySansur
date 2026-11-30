@@ -387,3 +387,4 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   dekolteli parti — çıplaklık yok, SÖZLÜ/İMA sınıfı; görüntüyle bulunamaz (altyazı/ses gerekir). Kaçan sınıfları özeti:
   (a) liste kabalığı/sahne girişi, (b) iç çamaşırı kararı, (c) sözlü ima, (d) karanlık/erkek çıplaklığı, (e) gerçek
   dedektör/köprü boşluğu — (e) bu gece 4 kuralla kapatıldı (yatak 0.2, yatak_ard, devam çapa-yeter+sürdür, güçlü köprü).
+- (07:22) Flash Gordon 2693 (öpüşme sahnesi): arada 0.35/0.42 öpüşme puanlı sarılma çekimleri eşik altında. OPUS_ART (güçlü öpüşme ≥0.9 ±60 sn içinde düşük eşik) yazıldı; A/B 0.3/0.2 sürüyor. 3026 'inappropriate': Ming'in harem/düğün hazırlığı, çıplaklık yok (ima sınıfı).
