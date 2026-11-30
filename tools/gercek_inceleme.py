@@ -152,10 +152,13 @@ class H(SimpleHTTPRequestHandler):
                 if str(a["no"]) in den:
                     a["denetim"] = den[str(a["no"])]["denetim"]
                     a["claude_not"] = den[str(a["no"])].get("not", "")
+                    # Tarama alarmı Claude kare denetiminde yanlış çıktıysa (ör. #10 75 sn ağaçtan düşen adam) geçer
+                    a["sizinti_yanlis"] = den[str(a["no"])].get("sizinti_yanlis") == a.get("sizinti_sn")
             # Güvenlik: yalnız render'ı olan, sızıntısız ve Claude denetiminden "temiz" geçen klipler
             self._json([{"no": a["no"], "hucre": a["hucre"], "sn": a["sn"], "film": a["film"].removeprefix("film_").replace("_", " "),
                          "not": a.get("claude_not", "")} for a in s
-                        if a.get("render") and a.get("sizinti") is False and a.get("denetim") == "temiz"])
+                        if a.get("render") and (a.get("sizinti") is False or a.get("sizinti_yanlis"))
+                        and a.get("denetim") == "temiz"])
         elif self.path == "/yorum":
             self._json(json.loads(YORUM.read_text()) if YORUM.exists() else {})
         elif self.path.startswith("/karar/"):
