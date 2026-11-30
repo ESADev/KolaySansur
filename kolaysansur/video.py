@@ -2726,6 +2726,11 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 ks = [k + 1 for k, c in enumerate(frames_[src_i].get("chars", [])) if str(c["track"]) == t]
                 if not ks:
                     continue
+                # Kalça odağındaki izde kafa kutusu açması yok (yüz, yüz maskesiyle açılır): kafa kadraj dışındayken
+                # dedektör gömlek üstünü kafa sanıyor, kutunun altına kadar beden kare kare açılıyordu (#16 29-31 sn,
+                # düz yatay kenar)
+                if serit is not None and str(t) in serit.odak and int(serit.shot[src_i]) in serit.odak[str(t)]:
+                    continue
                 if labels is None:
                     labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
