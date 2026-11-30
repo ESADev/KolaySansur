@@ -23,7 +23,10 @@ FACE_MIN_N, FACE_MEAN_SURE = 1, 0.3
 # Çocuk: genderage yaşı çocukta işe yaramıyor (GoT Bran/Arya 24-34). gender.py cocuk_skor, YALNIZ yüzü görünen
 # örneklerin ortancası ≥ COCUK_ESIK (≥ COCUK_MIN_N örnek) → 'child' (decide: tesettürden muaf). Arkadan saç/sırt
 # kırpımında yetişkin kadın da +0.012..+0.019 alıyor (Mentalist 2, 201, 470) → yüzsüz örnek sayılmaz.
-COCUK_ESIK, COCUK_MIN_N = 0.016, 2
+# 2026-11-30: 0.016 → 0.03 (iz ve kimlik). Yetişkin/ergen kadınlar 0.017-0.029'da çocuk sayılıp açık kalıyordu (Amadeus #13
+# 12 sn peruklu kadınlar 0.021/0.027, City of God genç kızlar 0.022, Coraline Öteki Anne); küçük çocuk 0.035-0.05 muaf kalır.
+# Bedeli: 0.017-0.029 bandındaki birkaç çocuk (Allied kız 0.021) kararır — kaçan > fazla.
+COCUK_ESIK, COCUK_MIN_N = 0.03, 2
 COCUK_BEDEN_ESIK, COCUK_BEDEN_MIN = 0.035, 5   # yüzsüz izde beden çocuk skoru
 # Kimlik düzeyinde çocuk (_identity_child): iz tek başına gürültülü (GoT Arya izleri 0.003..0.035, Sansa 0.001..0.015
 # → Arya sahne sahne açık/kapalı, Sansa bir sahnede muaf). ArcFace iz ortalamaları ortalama bağlantıyla kümelenir
@@ -31,7 +34,7 @@ COCUK_BEDEN_ESIK, COCUK_BEDEN_MIN = 0.035, 5   # yüzsüz izde beden çocuk skor
 # taşıyorsa çocuk kararı kümenin ortancasıyla verilir: Sansa −0.008, Arya 0.011, Bran 0.035.
 # Ergenlik eşiği kullanıcı kararı (Arya kapansın mı): KIMLIK_COCUK_ESIK.
 KIMLIK_ESIK, KIMLIK_MIN_N = 0.5, 20
-KIMLIK_COCUK_ESIK = 0.02   # 2026-11-29: 0.005 → 0.02. Ergen (Lorraine 17: 0.0085, Arya ~11: 0.011) kapanır; küçük çocuk 0.035-0.05 muaf
+KIMLIK_COCUK_ESIK = 0.03   # 2026-11-30: 0.02 → 0.03 (bkz. COCUK_ESIK). 2026-11-29: 0.005 → 0.02. Ergen (Lorraine 17: 0.0085, Arya ~11: 0.011) kapanır; küçük çocuk 0.035-0.05 muaf
 MALE_TAG, MALE_GAP = 0.6, 0.2
 # Yüz "erkek" ama beden belirgin kadın: GoT'ta yüz modeli loş ışıkta kadın yüzünü sık erkek sanıyor ve kırpıma komşunun
 # yüzü girebiliyor (25:09 Catelyn ↔ Ned). Yüzü erkek, beden ortancası ≥ 0.02 olan 129 iz: elle bakılan 36'nın neredeyse
