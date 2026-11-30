@@ -334,3 +334,13 @@ yaparak iyileştir. başka ajanlara da yorumlattır hem yöntemini hem yöntem g
   yüzü kararıyordu (ten %0). Set kliplerinde < 50 px, ≥ 0.6, işaretli kafa içindeki 45 yüzün 45'i gerçek yüz. CPU'da
   doğrulandı (elips yüzde, saçta değil). #21 render'ı GPU boşalınca (ks-gpu korpus analizinde).
 - (05:24) 9 klip yeniden render (faststart). #21 13 sn yüz açık doğrulandı. #08 31-35 sn kalabalıkta +%3.5 kararma (sabah kullanıcıya soruldu), diğerleri kenar farkı.
+- (05:27) ATLAMA: büyük kaçanların kategorisi (≥20 sn kaçan 29 olay, 1879 sn). Gözle bakılanlar:
+  * Blade Runner 2049 5112 (319 sn): liste tüm Mariette ziyaretini tek olay sayıyor; atlanmayan kısım giyinik sohbet +
+    sabah iç çamaşırıyla giyinme (ic kararı). Gerçek boşluk değil.
+  * Cool Hand Luke 1371 (135 sn): araba yıkama teşhir sahnesi; kadın çekimleri zayıf tohumla (rating/freepik/komşu)
+    yakalanıyor, aradaki çıplak üstlü erkek tepki çekimleri köprülenmiyor (zayıf tohum sekansa girmez — kabul edilmiş
+    A/B). Kadın modunda kadın karartılıyor. Aday: aynı kadın izinin ≥3 zayıf atlaması 60 sn içinde → teşhir sekansı.
+  * Crash 2291 (71 sn): sevişme sonrası yatakta sohbet (erkek çıplak üstlü, kadın atlet/çarşaf). VLM yatak 0.02-0.06
+    (temiz 0.0001-0.003) → göreli yatak eşiği A/B sürüyor (KS_YATAK_ART).
+  * Chess Story 5124 (54 sn): çıplak erkek tutuklu → avret bandı işi, atlama değil.
+  * City of God 6510 (51 sn): kanepede giyinik sarılma + boş karanlık koridor; ofset fark 0.21 (güvenilmez).

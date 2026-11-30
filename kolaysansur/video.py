@@ -106,6 +106,12 @@ YAKIN_SUPPORT = 0.3   # yakınlaşma desteği sayılan en düşük skor
 YAKIN_EVENT = 5.0     # sn: destek aranan olay penceresi
 # sn: yakınlaşma↔çıplaklık arası köprü. Korpus 2026-11-30: 0 → 90 kaçan 2908→2561 sn (+9 olay), fazla 2776→3390;
 # eklenen 1014 sn'nin 1003'ü liste olayına ≤ 30 sn (öpüşme girişi, duvardaki çıplak fotoğraf, sahne girişi)
+_ya = __import__("os").environ.get("KS_YATAK_ART", "")
+YATAK_ART: float | None = float(_ya) if _ya else None   # göreli yatak eşiği (A/B); None: kapalı
+YATAK_ART_SN = float(__import__("os").environ.get("KS_YATAK_ART_SN", "60"))
+YATAK_ART_GUCLU = 0.5
+ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
+ZAYIF_YOGUN_SN = 60.0
 KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
 YAKIN_GAP = 10.0    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
@@ -948,7 +954,10 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None
                                                                     or VLM_YATAK is not None):
         kapli = {sc["shot"] for sc in scenes if sc["action"] == "skip"}
-        for k_, r_ in json.loads((Path(work) / "vlm.json").read_text()).items():
+        vj_ = json.loads((Path(work) / "vlm.json").read_text())
+        guclu_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit()
+                  and max(r_.get("yatak", 0), r_.get("opus", 0)) >= YATAK_ART_GUCLU]
+        for k_, r_ in vj_.items():
             if not k_.isdigit():
                 continue
             n_ = int(k_)
@@ -961,6 +970,12 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 neden.append(f"vlm_ic:{r_['ic']:.2f}")
             if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK:
                 neden.append(f"vlm_yatak:{r_['yatak']:.2f}")
+            if not neden and YATAK_ART is not None and r_.get("yatak", 0) >= YATAK_ART:
+                # Göreli yatak eşiği: güçlü yatak/öpüşme çekiminden sonraki YATAK_ART_SN içinde yatak ≥ YATAK_ART
+                # (Crash 38:30 sevişme sonrası yatakta sohbet: 0.02-0.06, temiz çekimler 0.0001-0.003).
+                t_ = r_.get("t", 0)
+                if any(0 < t_ - g_ <= YATAK_ART_SN for g_ in guclu_):
+                    neden.append(f"vlm_yatak_ard:{r_['yatak']:.2f}")
             if not neden:
                 continue
             a_, b_ = analysis["shots"][n_]
@@ -1109,8 +1124,12 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     # Sekans birleştirme: banyo/çıplaklık atlamaları arasında SEQ_GAP'ten kısa boşluk kalırsa o da
     # atlanır. Kesme dedektörü sekansı onlarca kısa çekime böler; arada tek tük temiz görünen çekim
     # (MHA S3E02 16:10–16:37 Mineta duvarda) sekansı delik deşik bırakmasın.
-    seq = sorted((s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])
-                  and not _zayif_tohum(s)), key=lambda s: s["start"])
+    _sk = [s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])]
+    _zt = [s["start"] for s in _sk if _zayif_tohum(s)]
+    # Zayıf tohum yoğunsa (ZAYIF_YOGUN_SN içinde ≥ ZAYIF_YOGUN atlama) sekansa girer: teşhir sahnesi (Cool Hand Luke
+    # araba yıkama: kadın çekimleri rating/freepik ile, araya erkek tepki çekimleri). A/B.
+    _yog = lambda s: ZAYIF_YOGUN > 0 and sum(abs(t - s["start"]) <= ZAYIF_YOGUN_SN / 2 for t in _zt) >= ZAYIF_YOGUN
+    seq = sorted((s for s in _sk if not _zayif_tohum(s) or _yog(s)), key=lambda s: s["start"])
     for prev, nxt in zip(seq, seq[1:]):
         if 0 < nxt["start"] - prev["end"] <= SEQ_GAP:
             scenes.append({
