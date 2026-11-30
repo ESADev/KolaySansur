@@ -130,6 +130,81 @@ Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())])
  S.forEach(k=>document.getElementById('klipler').appendChild(kart(k)));sayac()});
 </script></body></html>"""
 
+# /yeni: kullanıcının 30 Kas 10:16'daki notlarından SONRA değişen şeyler (yalnız onlar). Cevaplar yorumlar.json "yeni" altına.
+YENI = [
+    {"id": "k25", "baslik": "#25 · profil yüzde titreme", "klip": 25,
+     "ne": "Yan dönen yüzde oval kare kare kaybolup geliyordu (22. sn civarı). Kök neden: yüz bölütleme modeli profil yüze bazı "
+           "karelerde hiç piksel vermiyordu. Artık profilde anahtar noktalardan oval çiziliyor."},
+    {"id": "k16", "baslik": "#16 · kalça odağında üst bant titremesi", "klip": 16,
+     "ne": "Kafa kadraj dışındayken sistem gömleğin üstünü kafa sanıp bedeni açıyordu (düz yatay kenar, gidip gelme). Kapatıldı."},
+    {"id": "k7", "baslik": "#7 · 31. sn kadının kıyafeti açılıyordu", "klip": 7,
+     "ne": "Yandaki pilotun yüz açıklığı kadının üstünü de açıyordu. Artık yüz açıklığı yalnız yüzün sahibine ait pikselleri açıyor."},
+    {"id": "k10", "baslik": "#10 · 51-52. sn garson kadın", "klip": 10,
+     "ne": "Beyaz üniformalı, şapkalı garson kadını yüz modeli 'erkek' sanıyordu. Artık yapay zekâya kırpımla 'kadın mı' "
+           "soruluyor; garson kararıyor, yalnız yüzü açık."},
+    {"id": "k15", "baslik": "#15 · iç çamaşırlı kısım", "klip": 15,
+     "ne": "Senin kuralın: bikini/sütyen/külot gibi açık iç çamaşırı → atla. Klipteki iç çamaşırlı kısım artık atlanıyor "
+           "(klip 38 sn → 8 sn). Kalan 8 sn yalnız adam."},
+    {"id": "k21", "baslik": "#21 · balon gibi şişen karartma", "klip": 21,
+     "ne": "Dekolteli kadında karartma çizim moduna göre ayarlı bir yumuşatmayla 5 kat şişiyordu. Gerçek film ayarı küçültüldü."},
+    {"id": "k13", "baslik": "#13 · 12. sn çiçekli kadın (HÂLÂ AÇIK)", "klip": 13,
+     "ne": "Kalabalıkta arkadaki çiçekli kadını bölütleme modeli hiç bulmuyor. Üç yol denendi, ikisi yanlış yerleri kararttı. "
+           "Bilerek açık: çözüm kalabalık için ikinci bir bölütleme geçişi (sonraya). Arkadaki peruklu yetişkin kadınlar artık "
+           "çocuk sayılmıyor, kararıyor."},
+    {"id": "v_alien", "baslik": "Alien finali (iç çamaşırı kartı)", "video": "ic_alien",
+     "ne": "Ripley 'erkek' sanıldığı için omuz/kolu açık kalıyordu. Kadın kararı eşiği 0.75 → 0.70 (37 filmde kaçan −53, "
+           "gereksiz atlama +6). Artık tamamen karartılıyor."},
+    {"id": "v_bhc", "baslik": "Beverly Hills Cop kulübü (senin kararın: tüm sahne atlansın)", "video": "kulup_bhc",
+     "ne": "Uygulandı: yapay zekâ 'striptiz kulübü mü' sorusuyla kulübü tanıyor, sahne renk sürekliliğiyle baştan sona atlanıyor. "
+           "Video atlanmış çıktı: arabadan doğrudan karakola geçiyor."},
+    {"id": "v_chl", "baslik": "Cool Hand Luke koğuş (senin notun: atlansın)", "video": "erkek_chl",
+     "ne": "Bu video sahneyi ATLAMASIZ gösteriyor (karartma nasıl, görmen için): külotlu erkeklerde yalnız göbek-diz bandı kararıyor. "
+           "Normal izlemede bu sahne atlanıyor."},
+    {"id": "v_sparta", "baslik": "Spartaküs uyluk (senin notun: 18. sn bulanık abimizin uylukları)", "video": "avret_sparta2",
+     "ne": "Güncel kodla yeniden işlendi. HÂLÂ AÇIK: 15. ve 18. sn'de kadrajı dolduran bulanık bacak yakın planı. Poz modeli bulanık "
+           "bacakta kalça/dizi bulamıyor, giysi modeli kürk peştamalı 'bacak değil' sayıyor. Denediğim çözüm 30 klipte motosikletli "
+           "adamın kotunu, goril maskesini, elleri karartıyordu → uygulamadım. Yalnız erkek sahnesi."},
+    {"id": "s_yatak", "baslik": "SORU: giyinik çift yatakta (senin kararın: atlanmasın)",
+     "ne": "Çelişki: 'yatak' kuralı (çift yatakta/ilişki) 37 filmde 56 sn kaçanı kapatmıştı; ama Game of Thrones 47:53'te giyinik "
+           "çiftin yan yana yattığı sahneyi de atlıyor. Ayırmak için 'öpüşüyor/sevişiyor mu' sorusu denedim: gerçek sevişme "
+           "çekimlerinin 28/120'sini kaçırdı → reddettim. Hangisi?",
+     "secenek": ["yatak kuralı kalsın (giyinik çift de atlansın)", "kapat (56 sn kaçan geri gelir)"]},
+    # Eski, hâlâ cevapsız karar kartları (ana sayfadakiyle aynı kayıt: yorumlar.json "karar")
+    {"id": "ic_camasiri", "kart": "ic_camasiri", "baslik": "ESKİ SORU: iç çamaşırıyla kadın (cevapsız)",
+     "ek": " YENİ ÖRNEK (30 Kas akşam): Butch Cassidy'de kadın silah zoruyla kombinezona kadar soyunuyor (omuz/kol açık); "
+           "kombinezon 'örtülü iç çamaşırı' sayıldığı için atlanmıyor, yalnız karartılıyor. Bu kartın cevabı onu da belirler."},
+    {"id": "kalca_odak", "kart": "kalca_odak", "baslik": "ESKİ SORU: kalça yakın planı (cevapsız)"},
+    {"id": "ic_ard", "kart": "ic_ard", "baslik": "ESKİ SORU: sevişme sahnesinin öncesi/sonrası (cevapsız)"},
+    {"id": "s_ses", "baslik": "SORU: erotik konuşma (sözlü içerik)",
+     "ne": "Senin kuralını not aldım: yapay zekâ altyazıları okusun, şüpheli yerlerde görüntüye de baksın; hikâyeye katkısı olmayan "
+           "saf erotik konuşma atlanır, katkısı olup çok hayal ettiren konuşma da atlanır (yerine kısa anlatım). Anlatım projesiyle "
+           "birlikte kuruluyor. Eklemek istediğin bir şey varsa yaz.", "secenek": ["böyle doğru"]},
+]
+YENI_SAYFA = """<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yeni değişiklikler</title><style>body{font-family:system-ui;background:#111;color:#eee;margin:0}main{max-width:820px;margin:auto;padding:12px}
+.kart{background:#1c1c1c;border-radius:10px;padding:12px;margin:12px 0}video{width:100%;border-radius:6px;margin-top:8px;background:#000}
+button{background:#333;color:#eee;border:1px solid #555;border-radius:16px;padding:6px 12px;margin:6px 6px 0 0;font-size:1em}
+button.on{background:#2a6;border-color:#2a6}textarea{width:100%;box-sizing:border-box;margin-top:8px;background:#222;color:#eee;
+border:1px solid #444;border-radius:6px;min-height:50px;font-size:1em}.ne{opacity:.85;margin-top:6px}.durum{font-size:.8em;opacity:.6;height:1em}</style></head>
+<body><main><h1>Senin notlarından sonra değişenler</h1><div class="ne">Yalnız 30 Kas sabahki notlarından sonra değişen şeyler.
+Her birine "düzelmiş / hâlâ sorun var" de, gerekirse not yaz; anında kaydedilir. Klipler ve videolar kare kare benim denetimimden geçti.</div>
+<div id="l"></div></main><script>
+const L=__YENI__;let Y={klip:{},karar:{},yeni:{}};
+function kaydet(d){fetch('/kaydet',{method:'POST',body:JSON.stringify(Y)}).then(r=>{d.textContent=r.ok?'kaydedildi':'kaydedilemedi!'}).catch(()=>{d.textContent='kaydedilemedi!'})}
+function kart(k,ok){const H=k.hedef==='karar'?Y.karar:Y.yeni;const y=H[k.id]||{};const d=document.createElement('div');d.className='kart';
+ const src=k.klip?`/klip/${String(k.klip).padStart(2,'0')}.mp4`:(k.video?`/kararv/${k.video}.mp4`:'');
+ d.innerHTML=`<b>${k.baslik}</b><div class="ne">${k.ne}</div>${src&&ok?`<video controls preload="metadata" playsinline src="${src}"></video>`:''}${(k.gorsel||[]).map(g=>`<img src="/karar/${g}" style="width:100%;border-radius:6px;margin-top:8px">`).join('')}${(k.videolar||[]).map(v=>`<div class="ne">${v[1]}</div><video src="/kararv/${v[0]}.mp4" controls preload="metadata" playsinline></video>`).join('')}
+ <div class="s"></div><textarea placeholder="not"></textarea><div class="durum"></div>`;
+ const e=d.querySelector('.s'),t=d.querySelector('textarea'),s=d.querySelector('.durum');t.value=y.not||'';
+ (k.secenek||['düzelmiş','hâlâ sorun var']).forEach(x=>{const b=document.createElement('button');b.textContent=x;if(y.secim===x)b.classList.add('on');
+  b.onclick=()=>{e.querySelectorAll('button').forEach(q=>q.classList.remove('on'));b.classList.add('on');
+  H[k.id]=Object.assign(H[k.id]||{},{secim:x,zaman:new Date().toISOString()});kaydet(s)};e.appendChild(b)});
+ let z;t.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{H[k.id]=Object.assign(H[k.id]||{},{not:t.value});kaydet(s)},600)};return d}
+Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())]).then(([S,y])=>{Y=Object.assign(Y,y);Y.yeni=Y.yeni||{};Y.karar=Y.karar||{};
+ const guv=new Set(S.map(a=>Number(a.no)));
+ L.forEach(k=>document.getElementById('l').appendChild(kart(k,!k.klip||guv.has(k.klip))))});
+</script></body></html>"""
+
 
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
@@ -148,6 +223,23 @@ class H(SimpleHTTPRequestHandler):
             b = (SAYFA.replace("__ETIKETLER__", json.dumps(ETIKETLER, ensure_ascii=False))
                  .replace("__KARARLAR__", json.dumps([{**k, "video": [v for v in k.get("video", []) if v[0] in _onayli()]} for k in KARARLAR], ensure_ascii=False))
                  .replace("__GECE__", GECE)).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+        elif self.path in ("/yeni", "/yeni/"):
+            # Güvenlik: karar videosu yalnız onaylıysa listelenir; set klibi sayfada /set güvenlik süzgecinden geçer
+            kr_ = {k["id"]: k for k in KARARLAR}
+            L_ = []
+            for k in YENI:
+                if "kart" in k:          # eski karar kartı: soru/görsel/video/seçenek karttan
+                    c_ = kr_[k["kart"]]
+                    k = {**k, "ne": c_["soru"] + k.get("ek", ""), "gorsel": c_.get("gorsel", []), "secenek": c_["secenek"],
+                         "videolar": [v for v in c_.get("video", []) if v[0] in _onayli()], "hedef": "karar"}
+                if not k.get("video") or k["video"] in _onayli():
+                    L_.append(k)
+            b = YENI_SAYFA.replace("__YENI__", json.dumps(L_, ensure_ascii=False)).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(b)))

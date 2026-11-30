@@ -612,3 +612,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   VLM opus/yatak hepsi <0.02. Blast karelerine bakıldı: sokakta/kamyonette/lokantada giyinik diyalog → olay SÖZLÜ
   (cinsel konuşma). Görsel karartma/atlama kapsamı dışında; altyazı/ses tabanlı "sözlü içerik" modülü gerekir (ayrı iş;
   anlatım projesindeki altyazı okuma ile birleştirilebilir). Metrik bu ~150 sn'yi kaçan sayıyor.
+- (21:57) KULLANICI KARARI (sözlü içerik): yapay zekâ altyazıları incelesin, şüpheli yerlerde görüntüye de baksın; hikâyeye
+  katkısı olmayan saf erotik konuşma atlanır; katkısı olsa da "çok hayal ettiren" konuşma da atlanır (atlanan yer kısa
+  anlatılır). → anlatım projesine modül olarak girer. Erotik ses modeli YOK (yalnız CLAP ses gömmesi ses.npz, sahne
+  benzerliği için, kapalı); CLAP sıfır-atış "inleme" denenebilir. /yeni sayfası kuruldu: 10:16 sonrası değişenler +
+  cevapsız eski kartlar (ic_camasiri + Butch kombinezon, kalca_odak, ic_ard); cevaplar yorumlar.json "yeni"/"karar".
