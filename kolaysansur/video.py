@@ -2665,7 +2665,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
             if SOFT_EDGES:
                 # Siluet bozma yüz açılmadan önce: kafa kesimi en son, yoksa boyun hattı yumuşayıp belli olur
-                region = soften(region, SOFT_FOCUS if any(str(c["track"]) in focus_tracks
+                region = soften(region, getattr(_mod.of(analysis), "SOFT_FOCUS", SOFT_FOCUS) if any(str(c["track"]) in focus_tracks
                                                           for c in frames_[frames_[idx].get("dup", idx)].get("chars", []))
                                 else getattr(_mod.of(analysis), "SOFT_BASE", SOFT_BASE))
             # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
