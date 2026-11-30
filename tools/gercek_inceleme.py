@@ -132,8 +132,12 @@ Promise.all([fetch('/set').then(r=>r.json()),fetch('/yorum').then(r=>r.json())])
 </script></body></html>"""
 
 # /yeni: kullanıcının 30 Kas 10:16'daki notlarından SONRA değişen şeyler (yalnız onlar). Cevaplar yorumlar.json "yeni" altına.
-TUR = 2   # /yeni'de gösterilen tur; yeni geri bildirim turunda artır, kartlara "tur": TUR ver
+TUR = 3   # /yeni'de gösterilen tur; yeni geri bildirim turunda artır, kartlara "tur": TUR ver
 YENI = [
+    {"tur": 3, "id": "k25c", "baslik": "#25 · 3. tur: baş çevresi payı", "klip": 25,
+     "ne": "Senin önerin: başın etrafını biraz fazladan kararttım (baş kutusu genişliğinin %6'sı kadar dışa). Taşan ince saç "
+           "telleri kapanmalı, yüz açıklığı aynı boyda kalmalı. Özellikle son kareye ve 20-29. sn omuz üstü çekime bak.",
+     "secenek": ["iyi, böyle kalsın", "az geldi, biraz daha", "fazla, kafa balon gibi"]},
     {"tur": 2, "id": "k25b", "baslik": "#25 · 2. tur: profilde saç", "klip": 25,
      "ne": "Senin notun: 'çok uzun süre saçları göründü'. Omuz üstü çekimde (20-29. sn) profil yüze saç çıkarma uygulanmıyordu; "
            "sarı perçem yüz sayılıp açık kalıyordu. Artık profilde de saç çıkarılıyor, yalnız yanak/burun/ağız açık."},
