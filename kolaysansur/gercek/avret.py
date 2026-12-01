@@ -85,6 +85,7 @@ IC_ETIKET = ("underwear", "male_underwear", "briefs", "boxers", "panties", "unde
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
 ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayılan kapalı
 TAM_IC, TAM_KADIN = 0.5, 0.5
+VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
 TEN_ETIKET = ("topless_male", "shirtless", "male_underwear", "briefs", "loincloth")   # underwear/nude/navel herkeste 0.1-0.2 gürültü
@@ -490,9 +491,16 @@ class Serit:
         # kadında da zararsız (zaten karartılıyor), Qwen bu çekimde Walt'a "kadın" diyordu.
         self.vlm_ac: set = set()
         if VLM_BANT and vlm:
-            for t in ten_iz:
-                if vlm.get(str(analysis["tracks"][t]["shot"]), {}).get("ic", 0) >= TAM_IC:
+            # Eşik ten_iz'den düşük (0.08): aynı kişi çekimde ikinci ize bölününce JoyTag skoru düşüyor (BB 50:03 koridor)
+            for t, tr in analysis["tracks"].items():
+                if not tr.get("samples") or vlm.get(str(tr["shot"]), {}).get("ic", 0) < TAM_IC:
+                    continue
+                if float(np.median([max(x["tags"].get(k, 0) for k in TEN_ETIKET) for x in tr["samples"]])) >= VLM_TEN_ESIK:
                     self.vlm_ac.add(t)
+            # Çekim düzeyi: kişi kısa izlere bölünüyor (BB 50:03 Walt 9 parça, çoğu 1-3 örnek, etiket skoru düşük) →
+            # çekimde bir iz geçtiyse çekimin tüm izleri (fazla: aynı çekimdeki giyinik kişide bel bandı, zararsız)
+            cek_ = {analysis["tracks"][t]["shot"] for t in self.vlm_ac}
+            self.vlm_ac |= {t for t, tr in analysis["tracks"].items() if tr["shot"] in cek_}
         self.iz: dict[str, list] = {}       # iz → [(kare, kp, oran, çekim, kutu)]
         for f, kisiler in sorted(((int(k), v) for k, v in veri["kareler"].items())):
             for t, (kp, oran, kutu) in kisiler.items():
