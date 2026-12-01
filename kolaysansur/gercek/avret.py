@@ -90,6 +90,7 @@ ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
+SERIT_TUT = int(os.environ.get("KS_AVRET_SERIT_TUT", "6"))   # boş şerit karesinde son şeridi tutma (kare)
 KOMSU_ADIM = int(os.environ.get("KS_AVRET_KOMSU_ADIM", "4"))
 ALT_IZ_ESIK = float(os.environ.get("KS_AVRET_ALT_IZ", "0.4"))
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
@@ -490,6 +491,7 @@ class Serit:
         # Son çare YEDEĞİ: bant çizilemeyen karede (poz yok / şerit boş) baş hariç tüm gövde. Her karede tüm gövde değil:
         # Spartacus 186'da peştamal bandı çalışırken tüm gladyatörleri siluet yapıyordu (1 Ara 18:45).
         self.tam_yedek: set = set()
+        self.genis: set = set()   # yalnız şerit genişletme (tam siluet geri dönüşü yok)
         self._olcek = analysis["mask_size"][0] / max(analysis.get("width", analysis["mask_size"][0]), 1)
         if ERKEK_TAM and vlm:
             for t in ten_iz:
@@ -585,6 +587,7 @@ class Serit:
                     # tam siluet koca siyah leke) → yalnız çıplak gövdeli iz, yalnız bel-diz şeridi
                     if _ciplak(t, tr):
                         ten_iz.add(t)
+                        self.genis.add(t)   # şerit genişletilir (oturan sürücü: dar şerit uylukta bitiyordu, BB 0:31)
                         for x in self.iz.get(t, []):
                             iz_acik[(t, x[3])] = True
                     continue
@@ -655,6 +658,7 @@ class Serit:
         # karedeki tüm maskesi. JoyTag ass_focus 3 örnek kayan ortancası ≥ ODAK_ESIK; GoT/Boys'ta işaretsiz izde
         # tek örnekli tetikler (asker sırtı, kalabalık) ortancada düşüyor.
         self.odak: dict[str, set] = {}       # iz → kalça odağı çekimleri
+        self._serit_son: dict[str, tuple] = {}  # iz → (kare, çekim, son boş olmayan şerit)
         self._odak_son: dict[str, tuple] = {}  # iz → (kare, sağlam maske, çekim)
         self._odak_gec: dict[str, list] = {}   # iz → [(kare, çekim, ham maske)] son ODAK_TUT kare
         for t, tr in analysis["tracks"].items():
@@ -824,12 +828,23 @@ class Serit:
                 sm = m
             if not sm.any() and t in self.tam_yedek:
                 sm = self._bassiz(m.copy(), chars)
-            elif sm.any() and t in self.tam_yedek:
+            elif sm.any() and (t in self.tam_yedek or t in self.genis):
                 # Son çare izinde bant poz/segment hatasına karşı genişletilir (BB 3053.0: külot bandın solundan taşıyor)
                 ys_, xs_ = np.where(m)
                 kw = max(3, int(0.25 * (xs_.max() - xs_.min()))) | 1; kh = max(3, int(0.08 * (ys_.max() - ys_.min()))) | 1
                 sm = cv2.dilate(sm.astype(np.uint8), np.ones((kh, kw), np.uint8)).astype(bool) & \
                     cv2.dilate(m.astype(np.uint8), np.ones((kh, kw), np.uint8)).astype(bool)
+                # Bel altı tamamı: oturan kişide uyluk kameraya uzanıyor, poz şeridi uylukta bitiyordu (BB 0:31 sürücü)
+                ust_ = int(np.where(sm.any(axis=1))[0].min())
+                sm[ust_:] |= m[ust_:]
+            if sm.any():
+                self._serit_son[t] = (src, int(self.shot[src]), sm)
+            else:
+                # Şerit bu karede boş (segmentasyon alt gövdeyi tek karelik kaçırdı: BB 754 kokpit sürücü, maske 21k → 12k
+                # px): aynı çekimde son SERIT_TUT karedeki şerit tutulur
+                son_ = self._serit_son.get(t)
+                if son_ is not None and son_[1] == int(self.shot[src]) and 0 < src - son_[0] <= SERIT_TUT:
+                    sm = son_[2]
             if sm.any():
                 out = sm if out is None else out | sm
         # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_KAYIP karedeki maskesi kullanılır

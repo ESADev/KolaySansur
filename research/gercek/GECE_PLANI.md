@@ -897,3 +897,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   (KS_AVRET_BOLME). video.render_analizi(): denetim araçları (ic_sahne_tarama, bant_regresyon) render'ın analiziyle.
   Pozitif kontrol: BOLME=0 → 751 0.00, 627 0.91 GERİ AÇILDI ✓.
   DERS: denetim aracı, ürünün kullandığı girdiyle (aynı ön işlem) çalışmalı; "kaynak + aynı maske" varsayımı doğrulanmamıştı.
+- (23:40) Kilit render v2/v3 bulguları:
+  * Kokpit (çekim 7) uzak komşu adımında dar şerit uylukta bitiyordu → `genis` kümesi (uzak adımda çıplak iz) + bel altı
+    tamamı (şeridin üst sınırından aşağı iz maskesi). Regresyon 10/10 OK.
+  * 754: segmentasyon alt gövdeyi tek kare kaçırdı (21k→12k px), şerit boş → SERIT_TUT=6: aynı çekimde son şerit tutulur.
+  * Denetim artık render çıktısı − kaynak farkı ile Serit ön görüsünün karşılaştırması (bant pikselinin ≥%70'i değişmiş mi).
