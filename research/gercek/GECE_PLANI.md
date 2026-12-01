@@ -817,3 +817,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (14:01) ETEK v2 Spartacus 186: açık iz 94→198 (kapısız 216). Yan yana denetim: 122/142 sn peştamal bel/uyluk yeni kapandı; 128 sn kadrajı dolduran bulanık uyluk hâlâ açık (bilinen en zor vaka). BB önbelleği hesaplanıyor.
 - (14:22) SON ÇARE HAZIR (kapalı): KS_ERKEK_TAM=1 → ten_iz ∩ çekim vlm ic≥0.5 & ic_kadin<0.5 izinde baş (kafa kutusu +%15, saç dahil) hariç tüm iz maskesi.
   BB'de 19 iz/18 çekim (hepsi Walt külot/önlük), görsel doğru. Kaçırdığı: çekim 4 (0:26 araba, ic_kadin 0.75 yanlış) oturan Walt uyluğu. 18:00 kararı için bekliyor.
+- (14:27) ETEK v2 BB: açık iz 57→75 (+18, düşen 0), hedef 3108 içeride; yeni 18 çekim denetlendi: Walt külot/önlük çekimleri (551/552/627/648/671/675/679) bantlı, fazla küçük (sınıf/oto yıkama birkaç leke, 622 Jesse omzu). BB v4 render başladı (out/bb_v4.sh).
