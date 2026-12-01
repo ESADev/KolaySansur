@@ -746,3 +746,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   NOT: KS_SOZLU varsayılanı 1 olduğu için BB render'ı (henüz başlamadı) sözlü atlamayı içerecek (906-964); KS_ANLATIM
   ayarlı olmadığından kartsız. Kart için sonra KS_ANLATIM=1 ile yeniden render seçeneği.
 - (05:42) RAM 3 GB'a düştü → asr-korpus DURDURULDU (19/109 bitti; yeniden: tools/asr_toplu.py, önbellekli). BB sonrası izeksik ile birlikte yeniden başlat.
+- (06:41) BB: analiz 06:00 bitti, VLM (puanla→iz→kulüp→samimi) analiz sürecinde CPU'da (GPU oturumları süreçte tutulu olduğu için kasıtlı) ~1 sa+ sürüyor, GPU boş bekliyor. İYİLEŞTİRME (bolum_izle): analizi VLM'siz koştur (ayar ekle), sonra ayrı süreçte vlm --gpu. Ölçülmeden yapılmadı.
+- (07:03) BB atlama denetimi: 44 atlama/706 sn; ic_seksi 13 sahne Walt'ın külotu (erkek, kareler denetlendi) → KS_IC_SEKSI_KADIN kapısı (çekimde işaretli kadın izi yoksa ic_seksi + komşuları düşer). BB'de 706→625 sn. A/B ick1→ick0 koşuyor (taban sonra, kayıtları geri yazar).
+- (07:22) BB erkek çıplaklık fazlası: 1:15-1:41 (Walt gömleksiz/külot, kare_nude 0.70 + sekans/devam), 3:26-3:50 (iz 130 Walt yanlış kadın + sahipsiz 'panties' 1girl), 17:32-17:44 (MR'da gömleksiz Walt). JOY_MALE_SHOT ortam değişkenine bağlandı (KS_JOY_MALE_SHOT, varsayılan 0): BB'de 17:32-17:44 düşüyor, 625→617 sn. A/B jm1 ick sonrasına sırada.

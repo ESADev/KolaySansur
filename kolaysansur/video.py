@@ -91,6 +91,7 @@ SOZLU = __import__("os").environ.get("KS_SOZLU", "1") == "1"   # sözlü içerik
 SOZLU_HAFIF = __import__("os").environ.get("KS_SOZLU_HAFIF", "0") == "1"
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
 IC_SEKSI = __import__("os").environ.get("KS_IC_SEKSI", "1") == "1"   # "iç çamaşırlı seksi sahneleri atla" ayarı
+IC_SEKSI_KADIN = __import__("os").environ.get("KS_IC_SEKSI_KADIN", "0") == "1"   # ic_seksi yalnız kadın izli çekimde (A/B)
 IC_SEKSI_VLM = float(__import__("os").environ.get("KS_IC_SEKSI_VLM", "0.5"))   # çekimde VLM iç çamaşırı/mayo puanı
 IC_SEKSI_TOHUM = __import__("os").environ.get("KS_IC_SEKSI_TOHUM", "0") == "1"
 IC_SEKSI_TAG = float(__import__("os").environ.get("KS_IC_SEKSI_TAG", "0.45"))   # ...ve açık iç çamaşırı etiketi (JoyTag)
@@ -176,7 +177,7 @@ JOY_SEX_TAGS = {"nipples", "nude", "completely_nude", "topless", "breasts_out", 
 # 'nude' etiketi, NudeNet çekimde genital/kalça (kadın göğsü hariç) görmüyorsa (< JOY_MALE_NN) sayılmaz; (2) kare
 # bütünü 'nude' (kare_nude), karede kadın izi yoksa ve NudeNet çekimde hiçbir açıklık görmüyorsa sayılmaz.
 # "Çekimde herkes erkek" sürümü Spartacus'ta işlemedi: gladyatör kalabalığında kadın gladyatörler var.
-JOY_MALE_SHOT = False
+JOY_MALE_SHOT = __import__("os").environ.get("KS_JOY_MALE_SHOT", "0") == "1"   # 27 Kas: Spartacus ölçüsünü değiştirmedi; 1 Ara BB Walt külot/gömleksiz için yeniden A/B
 JOY_MALE_NN = 0.3
 NUD_SMALL_H: float | None = None
 NUD_SMALL_MIN = 0.6
@@ -1400,6 +1401,16 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                     "reasons": [f"buyuk_odak:{tid}:{np.median(areas):.2f}"] + foc[:2],
                 })
         scenes.sort(key=lambda s: s["start"])
+    # İç çamaşırı atlaması yalnız kadın için (kullanıcı kuralı: erkekte göbek-diz bandı karartılır, atlanmaz). ic_seksi
+    # tohumu karar anında cinsiyet bilmiyor; çekimde işaretli (kadın) iz yoksa düşer, ona bağlı komşu atlamalar da.
+    # Breaking Bad 1x01: Walt'ın beyaz külotu JoyTag'de 'panties' 0.51-0.69 → açılış ve çöl sahneleri (~80 sn) atlanıyordu.
+    if IC_SEKSI_KADIN:
+        kadin_cekim_ = {analysis["tracks"][t]["shot"] for t in flagged if t in analysis["tracks"]}
+        dus_ = {s_["shot"] for s_ in scenes if s_["categories"] == ["ic_camasiri"] and s_.get("shot") is not None
+                and s_["shot"] not in kadin_cekim_ and all(r.startswith("ic_seksi:") for r in s_["reasons"])}
+        scenes = [s_ for s_ in scenes if not (s_.get("shot") in dus_ and s_["categories"] == ["ic_camasiri"])
+                  and not (s_["categories"] == ["komsu"] and any(r.split(":")[0] in {f"komsu_{d}" for d in dus_}
+                                                                 for r in s_["reasons"]))]
     out_ = {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
     if disref_bilgi:
         out_["disref"] = disref_bilgi
