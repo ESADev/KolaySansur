@@ -483,6 +483,9 @@ class Serit:
         # İz ten_iz'de (çıplak gövdeli erkek etiketi) ve çekimin VLM sorusu "yalnız iç çamaşırı" (ic) evet, "kadın"
         # (ic_kadin) hayır. Baş (saç dahil) açık kalır: kullanıcı "erkekte saçı kapatmaya gerek yok".
         self.tam: set = set()
+        # Son çare YEDEĞİ: bant çizilemeyen karede (poz yok / şerit boş) baş hariç tüm gövde. Her karede tüm gövde değil:
+        # Spartacus 186'da peştamal bandı çalışırken tüm gladyatörleri siluet yapıyordu (1 Ara 18:45).
+        self.tam_yedek: set = set()
         self._olcek = analysis["mask_size"][0] / max(analysis.get("width", analysis["mask_size"][0]), 1)
         if ERKEK_TAM and vlm:
             for t in ten_iz:
@@ -544,7 +547,7 @@ class Serit:
                     # Son çare (kullanıcı 1 Ara: "18.00'a kadar güvenilir seviyede düzeltemediysek"): iç çamaşırı kanıtlı
                     # çekimde poz çoğu karede yok, şerit boş kalıyor (BB 41:27 iz 2767) → baş hariç tüm gövde
                     if CEKIM_TAM:
-                        self.tam.add(t)
+                        self.tam_yedek.add(t)
                     self.vlm_ac.add(t)
                     for x in self.iz.get(t, []):
                         iz_acik[(t, x[3])] = True
@@ -716,7 +719,7 @@ class Serit:
                 out = m if out is None else out | m
                 continue
             if t not in self.iz:
-                if t in self.vlm_ac:
+                if t in self.vlm_ac or t in self.tam_yedek:
                     # Pozsuz kısa parça (1-2 örnek; kişi bölünmüş) VLM iç çamaşırı çekiminde: parçanın tüm maskesi
                     if labels is None:
                         labels = self.masks(src)
@@ -734,6 +737,9 @@ class Serit:
             if kp is None and t in self.fr and not any(abs(self.fr[t] - src) <= ARA_MAX):
                 kp = self._kp(t, src, _kutu(m))
             if kp is None:
+                if t in self.tam_yedek:
+                    m2 = self._bassiz(m.copy(), chars)
+                    out = m2 if out is None else out | m2
                 continue
             if ALT_MASKE and t in self._ten and self._alt_govde(t, src):
                 # Çıplak gövdeli erkek + yakın örnekte kalça/iç çamaşırı: şerit taşınan pozla kayıyor, külotun üstü açık
@@ -753,6 +759,8 @@ class Serit:
                 # Poz hiç yok ama en yakın JoyTag örneği kalça/iç çamaşırı görüyor (arkadan külot yakın planı,
                 # BB 2496 sn): izin tüm maskesi (yakın planda kadrajın çoğu zaten avret bölgesi).
                 sm = m
+            if not sm.any() and t in self.tam_yedek:
+                sm = self._bassiz(m.copy(), chars)
             if sm.any():
                 out = sm if out is None else out | sm
         # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_KAYIP karedeki maskesi kullanılır

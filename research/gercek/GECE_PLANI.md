@@ -850,3 +850,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   tek tek bakıldı: hepsi giyinik kalabalık / yatakta göğüs / yüz → kaçak yok. v5 durduruldu (kaçaklı), v6 başladı.
 - (18:25) YÖNTEM: hafıza denetim-pozitif-kontrol — bugün iki araç (bant_fark, erkek_bant_denetim) "0" dedi ve ikisi de
   kördü. Kural: önce bilinen kaçağı geri getiren ayarla koş, bulduğunu gör, sonra varsayılan.
+- (18:55) CEKIM_TAM → "yedek": Spartacus 186'da her karede tam gövde 263 iz / 15 çekim, görünür 58-61 gladyatörlerin hepsi
+  siluet (peştamal bandı zaten çalışıyordu) → aşırı. Artık tam_yedek: önce normal bant; poz yok / şerit boş ise baş hariç
+  tam gövde. Sp: bant + yer yer siluet; BB 2487.7-2488.3 (iz 2767) yine tam kapalı. v6 eski (ağır) kuralla sürüyor:
+  kaçak değil fazla, durdurulmadı (uzun-render-dondur). Set kliplerinde etki: önbellek tazelenince bant_fark.
