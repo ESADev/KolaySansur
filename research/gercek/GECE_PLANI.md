@@ -868,3 +868,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Düzeltme: komşu çekimde giyinik görünen iz de bel-diz şeridi (iz_acik); tam_yedek izlerinde şerit yatay %25 genişletilir.
   Tam kaynak taraması (96 çekim, 1351 kare, 22 sayfa) tek tek bakıldı: kalan tek kalıntı 51:05.1-51:05.2 (2 kare, alev
   arkasında bulanık külot, maske yanlış parçada). v8 20:50 başladı.
+- (20:25) YÖNTEM: bolum_izle.py render'dan ÖNCE ic_sahne_tarama --kaynak koşar (tablolar render sürerken denetlenir),
+  render SONRASI erkek_bant_denetim + ic_sahne_tarama (çıktı, hizalı). Teslim zinciri: kaynak taraması → render →
+  çıktı taraması + acilan_denetim → "hazır".

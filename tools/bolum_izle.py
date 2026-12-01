@@ -87,6 +87,12 @@ def main(dizi, sezon, bolum, imdb):
         log(f"sözlü süzgeç atlandı: {e}")
     out = IZLE / f"{dizi.replace(' ', '.')}.S{sezon:02d}E{bolum:02d}.kolaysansur.mp4"
     tmp = W / "render.mp4"
+    # Render ÖNCESİ kaynak taraması (1 Ara 2026 dersi: v1→v7 yedi render, her kaçak kaynak+maske ile önceden görülebilirdi).
+    # Karar dosyası henüz yoksa (ilk render) decide'ı render yapacak; tarama varsa önceki kararla koşar.
+    if (W / "decision_kadin.json").exists():
+        adim("kaynak taraması (render öncesi)", [PY, "tools/ic_sahne_tarama.py", str(W), str(W / "decision_kadin.json"),
+                                                 "--kaynak", str(W / "denetim_kaynak"), "3"], W / "denetim_kaynak.log")
+        log(f"kaynak tablosu: {W / 'denetim_kaynak'}_NN.jpg — render sürerken denetle; kaçak varsa render'ı durdur")
     adim("render", [PY, "-m", "kolaysansur", "render", str(W), "-l", "kadin", "-o", str(tmp)], W / "render.log")
     # Altyazısız (kullanıcı isteği): gömülü altyazı akışları atılır; faststart
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-map", "0:v", "-map", "0:a?", "-sn", "-c", "copy",
