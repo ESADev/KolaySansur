@@ -172,3 +172,4 @@
 2026-12-01 21:01	2026-12-01 21:01	yöntem	zaman defteri süre düzeltmesi
 2026-12-01 21:21	2026-12-01 21:28	ilerleme	v8 çıktı denetimi, çekim 7 kaçağı, zincirleme komşu, v9
 2026-12-01 21:41	2026-12-01 21:38	yöntem	bağımsız kapsamlı tarama, 749 kaçağı, ALT_IZ, kilit render
+2026-12-01 22:01	2026-12-01 21:58	yöntem	render≠tarama kök nedeni: kimlik bölmesi, render_analizi

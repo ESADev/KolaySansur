@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2, numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kolaysansur.gercek import avret as A          # noqa: E402
-from kolaysansur.video import _Masks               # noqa: E402
+from kolaysansur.video import _Masks, render_analizi               # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from acilan_denetim import atlamalar                # noqa: E402
 
@@ -24,7 +24,7 @@ from acilan_denetim import atlamalar                # noqa: E402
 def main():
     w = Path(sys.argv[1]); karar, cikti, onek = sys.argv[2:5]
     hz = float(sys.argv[5]) if len(sys.argv) > 5 else 4.0
-    an = json.loads((w / "analysis.json").read_text()); f = an["fps"]
+    an, _ = render_analizi(w); f = an["fps"]   # render'ın gördüğü analiz (kimlik bölmesi dahil, 1 Ara 23:00)
     vl = json.loads((w / "vlm.json").read_text()) if (w / "vlm.json").exists() else None
     s = A.Serit(an, A.oku(w), _Masks(w), vl)
     Y = atlamalar(karar)

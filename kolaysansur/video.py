@@ -646,7 +646,9 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
                         c["track"] = new
                     else:
                         last_old = f
-        tracks[str(new)] = {**tr, "first": split, "samples": ss[cut:]}
+        # "ust": ebeveyn iz. Önbellekler (avret poz/giysi) ebeveyn kimliğiyle tutuluyor; yeni kimlik orada yok, bant
+        # düşüyordu (BB 54:46-54:57 çekim 751: Walt'ın izi 3468 → 3517, render'da külot bantsız, 1 Ara 23:00)
+        tracks[str(new)] = {**tr, "first": split, "samples": ss[cut:], "ust": tid}
         tr["samples"], tr["last"] = ss[:cut], last_old
 
 
@@ -3097,3 +3099,15 @@ def ensure_ffmpeg() -> None:
     for tool in ("ffmpeg", "ffprobe"):
         if shutil.which(tool) is None:
             raise RuntimeError(f"{tool} bulunamadı")
+
+
+def render_analizi(work: str | Path, level_name: str = "kadin") -> tuple[dict, dict]:
+    """Render'ın Serit'e verdiği analizin aynısı (decide yerinde değiştirir: kafa eleme, kimlik bölme; sonra kopya
+    yönlendirme). Denetim araçları ham analysis.json ile çalışınca render'dan sapıyordu (1 Ara 23:00: BB çekim 751,
+    kaynak taramasında bantlı, render'da bantsız: kimlik bölmesi izi 3468 → 3517 yapmıştı)."""
+    work = Path(work)
+    analysis = json.loads((work / "analysis.json").read_text())
+    ccip_path = work / "ccip.npy"
+    decision = decide(analysis, level_name, np.load(ccip_path) if ccip_path.exists() else None, work)
+    _redirect_dups(analysis, work)
+    return analysis, decision

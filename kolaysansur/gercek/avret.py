@@ -513,8 +513,18 @@ class Serit:
             cek_ = {analysis["tracks"][t]["shot"] for t in self.vlm_ac}
             self.vlm_ac |= {t for t, tr in analysis["tracks"].items() if tr["shot"] in cek_}
         self.iz: dict[str, list] = {}       # iz → [(kare, kp, oran, çekim, kutu)]
+        # Kimlik bölmesi (video._split_identity_switch, decide içinde, render'da Serit'ten ÖNCE): önbellek ebeveyn
+        # kimliğiyle; bölünme noktasından sonraki kayıtlar yeni ize yönlenir (BB çekim 751: 3468 → 3517, bant düşüyordu)
+        bolme_: dict[str, list] = {}
+        for t_, tr_ in analysis["tracks"].items():
+            if tr_.get("ust") is not None and os.environ.get("KS_AVRET_BOLME", "1") == "1":
+                bolme_.setdefault(str(tr_["ust"]), []).append((tr_["first"], tr_["last"], t_))
         for f, kisiler in sorted(((int(k), v) for k, v in veri["kareler"].items())):
             for t, (kp, oran, kutu) in kisiler.items():
+                for a_, b_, yeni_ in bolme_.get(t, ()):
+                    if a_ <= f <= b_ and yeni_ not in kisiler:
+                        t = yeni_
+                        break
                 if isinstance(oran, list):
                     oran = oran[0] + (oran[1] if t in ten_iz else 0.0)
                 acik = None if oran is None else oran >= TEN_ESIK
