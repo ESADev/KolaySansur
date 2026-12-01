@@ -745,3 +745,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   süzgeç tüm korpusta (klip başına ~1 çağrı, sonnet) → yeni taban + A/B. BB analizi bu sırada 7.9 kare/sn (etkilenmedi).
   NOT: KS_SOZLU varsayılanı 1 olduğu için BB render'ı (henüz başlamadı) sözlü atlamayı içerecek (906-964); KS_ANLATIM
   ayarlı olmadığından kartsız. Kart için sonra KS_ANLATIM=1 ile yeniden render seçeneği.
+- (05:42) RAM 3 GB'a düştü → asr-korpus DURDURULDU (19/109 bitti; yeniden: tools/asr_toplu.py, önbellekli). BB sonrası izeksik ile birlikte yeniden başlat.
