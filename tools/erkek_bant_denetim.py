@@ -4,6 +4,8 @@ Neden (1 Ara 2026, BB S01E01): bant kaçakları (külot "etek" sanıldı, ters �
 Aday: kadın diye işaretlenmemiş, avret.Serit'e göre hiç açık değil, JoyTag topless_male/male_underwear/briefs ortancası
 ≥ ESIK ve çekimin VLM ic (yalnız iç çamaşırı) ≥ VLM_ESIK. Tablo KAYNAK kareden (karartmasız): yalnız denetleyici bakar.
 
+UYARI: 2. sınıf yalnız ADAY üretir, gürültülüdür (bel hizası kadraja göre değişir; bantlı külotlu yakın planı
+"örtüm 0" sayabilir, BB 46:20 iz 3108). Karar kare tablosuyla verilir; teslim öncesi ic_sahne_tarama.py zorunlu.
 2. sınıf: alt gövde kanıtlı çekimlerde açık iz ama alt yarısı < KS_DENETIM_ORTUM (0.5) karartılı (bant kayık/bölünmüş).
 
 Kullanım: python tools/erkek_bant_denetim.py WORK [TABLO.jpg] [ESIK=0.08] [VLM_ESIK=0.2]
@@ -74,8 +76,13 @@ def main():
                 continue
             h = ys[-1] - ys[0]
             # Bel-diz bölgesi: boyun %40-%70'i (ayakta tam boy için göbek≈%40, diz≈%72). Bacak/ayak sayılmaz.
-            m[: ys[0] + int(0.40 * h)] = False
-            m[ys[0] + int(0.70 * h):] = False
+            if ys[-1] >= m.shape[0] - 3:
+                # Kadraj gövdeyi kesiyor (bel/kalça alt kenarda): bel-diz bölgesi maskenin alt %30'u. Yoksa %40-70 göğse
+                # düşüyor, bantlı külotlu Walt "örtüm 0" sayılıyordu (BB 46:20 iz 3108)
+                m[: ys[-1] - int(0.30 * h)] = False
+            else:
+                m[: ys[0] + int(0.40 * h)] = False
+                m[ys[0] + int(0.70 * h):] = False
             for j in range(max(0, i - 8), i):
                 s.at(j)
             o = s.at(i)

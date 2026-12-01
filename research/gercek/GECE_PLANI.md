@@ -861,3 +861,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   etiket zayıf: ten 0.06). KS_AVRET_KOMSU: kanıtlı çekimin ±1 komşusunda ten_iz ya da nude ortancası ≥ 0.2 izler de
   tam_yedek → 701/703 bel bandı; +25 çekim, çoğu giyinik ara çekim, karartma küçük. v7 başladı (tam_yedek + komşu).
   Not: erkek_bant_denetim 627/3108 için örtüm 0 diyor ama maske tam kapalı → aracın ölçüm hatası, incelenecek.
+- (19:42) erkek_bant_denetim kayık sınıfı gürültülü: 627/3108 örtüm 0 ama kareler bantlı (bel bandı, göğüs açık). Kesik gövde düzeltmesi eklendi, yetmedi → araç aday üretici olarak belgelendi; teslim kararı ic_sahne_tarama tablosuyla.
