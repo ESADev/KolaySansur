@@ -179,6 +179,7 @@ JOY_SEX_TAGS = {"nipples", "nude", "completely_nude", "topless", "breasts_out", 
 # 'nude' etiketi, NudeNet çekimde genital/kalça (kadın göğsü hariç) görmüyorsa (< JOY_MALE_NN) sayılmaz; (2) kare
 # bütünü 'nude' (kare_nude), karede kadın izi yoksa ve NudeNet çekimde hiçbir açıklık görmüyorsa sayılmaz.
 # "Çekimde herkes erkek" sürümü Spartacus'ta işlemedi: gladyatör kalabalığında kadın gladyatörler var.
+JOY_MALE_KORU = __import__("os").environ.get("KS_JOY_MALE_KORU", "1") == "1"   # kadınlı çekimdeki düşen atlamayı geri ekle
 JOY_MALE_SHOT = __import__("os").environ.get("KS_JOY_MALE_SHOT", "0") == "1"   # 27 Kas: Spartacus ölçüsünü değiştirmedi; 1 Ara BB Walt külot/gömleksiz için yeniden A/B
 JOY_MALE_NN = 0.3
 NUD_SMALL_H: float | None = None
@@ -725,6 +726,32 @@ def _tara_seeds(analysis: dict, path: Path, shot_genders: dict,
 
 
 def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work: str | Path | None = None) -> dict:
+    """Erkek çekim kapısı (JOY_MALE_SHOT) korumalı: kapının düşürdüğü bir atlama, kapsadığı çekimlerden birinde kapısız
+    kararın işaretli (kadın) izi varsa geri eklenir. CHL 321-395 sn: gömleksiz mahkûm tohumunun komşu zinciri araya
+    kurgulanmış Lucille çekimlerini de kapatıyordu; kapı zinciri kırınca kadın açıkta kalıyordu (A/B kaçan +9)."""
+    global JOY_MALE_SHOT
+    if not (JOY_MALE_SHOT and JOY_MALE_KORU):
+        return _decide(analysis, level_name, ccip, work)
+    acik = _decide(analysis, level_name, ccip, work)
+    JOY_MALE_SHOT = False
+    try:
+        kapali = _decide(analysis, level_name, ccip, work)
+    finally:
+        JOY_MALE_SHOT = True
+    starts_ = [a_ for a_, _ in analysis["shots"]]
+    kadin_ = {analysis["tracks"][t]["shot"] for t in kapali["flagged_tracks"] if t in analysis["tracks"]}
+    var_ = {(s_["start_frame"], s_["end_frame"]) for s_ in acik["scenes"] if s_["action"] == "skip"}
+    for s_ in kapali["scenes"]:
+        if s_["action"] != "skip" or (s_["start_frame"], s_["end_frame"]) in var_:
+            continue
+        cek_ = range(bisect_right(starts_, s_["start_frame"]) - 1, bisect_right(starts_, s_["end_frame"]))
+        if any(c_ in kadin_ for c_ in cek_):
+            acik["scenes"].append({**s_, "reasons": s_["reasons"] + ["erkek_kapi_koru"]})
+    acik["scenes"].sort(key=lambda s_: s_["start"])
+    return acik
+
+
+def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work: str | Path | None = None) -> dict:
     """ccip: analiz klasöründeki ccip.npy (örnek["ccip"] indeksleri); varsa aynı karakter hatırlanır.
     work: analiz klasörü; varsa maskeler bacak görünürlüğü için okunur."""
     masks_ = _Masks(Path(work)) if work is not None and (Path(work) / "masks").exists() else None
