@@ -913,7 +913,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   yakın planda 17 karenin 14'ünde kafa bulmuyor (heads boş), BANT_KAFA yalnız yüz bulunca açıyor → yüzsüz ense karesinde
   kafa kararıyor (fazla yönünde). Sıradaki: tam siluet geri dönüşünde kafa kutusu yoksa izin maskesinin üst bölgesini
   (yüz/saç rengi) açmayı A/B'le dene. v10 render %50.
-- (02:50) v10 tam render bitti + render_fark_denetim (11415 bantlı kare, 11 çekimde düşük örtü; KS_DENETIM_RESIM ile çekim
+- (02:40) v10 tam render bitti + render_fark_denetim (11415 bantlı kare, 11 çekimde düşük örtü; KS_DENETIM_RESIM ile çekim
   başına en kötü kare görüldü). Çoğu beklenen: yüz/saç (BANT_KAFA), giyinik kıyafet (komşu bandı), karanlık.
   GERÇEK KAÇAK çekim 41 (3:17-3:18, Walt gömlek altından külot): bulanık yakın planda kafa dedektörü bütün kareyi kafa
   sanıyor (9,0-1279,714) → render'ın "işaretsiz kişinin kendi kafası" açması bandı kenar hariç açıyordu. Düzeltme: o açma
