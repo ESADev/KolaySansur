@@ -91,6 +91,7 @@ CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
 KOMSU_ADIM = int(os.environ.get("KS_AVRET_KOMSU_ADIM", "4"))
+ALT_IZ_ESIK = float(os.environ.get("KS_AVRET_ALT_IZ", "0.4"))
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
@@ -611,6 +612,17 @@ class Serit:
                     continue
                 v_ = [max(x["tags"].get(k, 0) for k in IC_ETIKET) for x in tr["samples"]]
                 if float(np.median(v_)) >= IC_ESIK:
+                    for x in self.iz[t]:
+                        iz_acik[(t, x[3])] = True
+        if ALT_IZ_ESIK > 0:
+            # Gömlek + külot (üst giyinik, ten etiketi yok): ten şartlı kuralların hepsi kaçırıyordu (BB 54:12-54:32 çekim
+            # 749, gömlek önü açık, külot ve uyluklar; iz 3463 alt etiketi örneklerin çoğunda 0.3-0.56, hiçbiri tek başına
+            # yetmiyordu). İzin alt gövde etiketlerinin %75'lik dilimi eşiği geçerse yalnız bel-diz şeridi.
+            for t, tr in analysis["tracks"].items():
+                sm_ = tr.get("samples") or []
+                if t not in self.iz or len(sm_) < 3:
+                    continue
+                if float(np.percentile([max(x["tags"].get(k, 0) for k in ALT_ETIKET) for x in sm_], 75)) >= ALT_IZ_ESIK:
                     for x in self.iz[t]:
                         iz_acik[(t, x[3])] = True
         cekim: dict[int, list] = {}

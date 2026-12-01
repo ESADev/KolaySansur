@@ -16,3 +16,7 @@ dondur → render → acilan_denetim. Bkz. [[rule-change-verification]], [[erkek
 **Ek (1 Ara 20:50):** "Dondur" adımı artık `tools/ic_sahne_tarama.py WORK KARAR --kaynak ONEK` ile yapılır: kaynak kare +
 Serit maskesi, render gerekmez, ~10 dk. Kapsam ±1 komşu çekim (kaçakların ikisi komşudaydı: 701, 738). v1→v7 her kaçak
 bununla render'dan önce görülebilirdi.
+
+**Ek (1 Ara 22:45, kullanıcı):** "tüm bölümü render etmek yerine o önemli kısımları kırpıp onları sokup emin olsana önce".
+Akış: (1) kaynak taraması BAĞIMSIZ kapsamla (kuralın seçtiği çekimler + etiket kanıtlı çekimler; kural kendi kör noktasını
+seçemez: 0:30 çekim 7 ve 54:12 çekim 749 böyle kaçtı), (2) kilit çekimler `render --only a-b,c-d`, (3) sonra tam render.

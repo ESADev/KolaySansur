@@ -881,3 +881,11 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   sahnede koca siyah leke yapıyordu: 523/525/632/705). Etki: +13 çekim, eklenen tüm çekimler kaynak+maske ile bakıldı;
   293/295'te küçük fazla. bant_regresyon 7/7 OK. v9 başladı. Kaynak taraması v8 öncesi 96 çekimdi ve çekim 7 kapsamda
   değildi (tam_yedek ±1 dışı) → tarama kapsamı da aynı kümeden geldiği için kör noktayı paylaşıyordu.
+- (22:45) Kullanıcı: "tüm bölümü render etmek yerine önemli kısımları kırpıp önce emin ol". v9 durduruldu.
+  ic_sahne_tarama kapsamı kuraldan BAĞIMSIZ yapıldı (iz nude ortanca ≥0.3 | alt etiket ≥0.5 | VLM ic ≥0.5; kadın izleri
+  hariç ve kaynak modunda karartılır): 314 çekim, 1388 kare, 22 sayfa, hepsine bakıldı. YENİ KAÇAK: 54:12-54:32 çekim 749
+  (gömlek önü açık + külot + uyluk, eğiliyor), v1'den beri. Sebep: tüm yayma kuralları ten (çıplak gövde) şartlı; gömlek+külot
+  sınıfı dışarıda (738 yalnız komşulukla kapanmıştı). Kural ALT_IZ: iz alt etiket %75 dilimi ≥0.4 → yalnız şerit (+16 iz;
+  fazla: 392/405/422 giyinik Walt sırtı tam siluet, _alt_govde geri dönüşünden). bant_regresyon 9 kare.
+  Kilit çekimler `render --only` ile (açılış, 627, 694-703, 736-753) önce render, sonra tam bölüm.
+  Not: kaynak modunda kadın izi bazı karelerde işaretsiz (Skyler kahvaltı 6:24) → ham göründü; düzeltilecek.

@@ -10,7 +10,8 @@ Kullanım: python tools/ic_sahne_tarama.py WORK KARAR.json CIKTI.mp4|--kaynak TA
 (BB 701 kaçağı kanıtlı çekimin komşusuydu, kapsam dışında kalmıştı).
 Çıktı zamanı = kaynak − öncesindeki atlama toplamı (anlatım kartı varsa kayabilir; başlıkta kaynak zamanı yazar).
 """
-import json, sys
+import json
+import os, sys
 from pathlib import Path
 import cv2, numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -28,6 +29,20 @@ def main():
     s = A.Serit(an, A.oku(w), _Masks(w), vl)
     Y = atlamalar(karar)
     cek0 = {an["tracks"][t]["shot"] for t in s.tam_yedek | s.tam}
+    # Kuraldan BAĞIMSIZ kapsam da eklenir (1 Ara 21:50: BB 0:30 çekim 7 kaçağı, kural çekimi seçmediği için tarama da
+    # bakmadı; aynı kör nokta). Etiket kanıtı: iz nude ortancası ≥ 0.3 ya da alt gövde etiketi ≥ 0.5 ya da VLM ic ≥ 0.5.
+    kadin_ = {t for t, r in json.loads(Path(karar).read_text()).get("flagged_tracks", {}).items()} if karar.endswith(".json") else set()
+    if os.environ.get("KS_TARAMA_BAGIMSIZ", "1") == "1":
+        for t, tr in an["tracks"].items():
+            sm = tr.get("samples") or []
+            if t in kadin_:
+                continue      # kadın izi zaten tüm karartmada; kapsamı şişiriyordu (nude etiketi gürültülü)
+            if sm and (float(np.median([x["tags"].get("nude", 0) for x in sm])) >= 0.3 or
+                       max(max(x["tags"].get(k, 0) for k in A.ALT_ETIKET) for x in sm) >= 0.5):
+                cek0.add(tr["shot"])
+        for sh_, r_ in (vl or {}).items():
+            if isinstance(r_, dict) and r_.get("ic", 0) >= 0.5:
+                cek0.add(int(sh_))
     cek = sorted({c + d for c in cek0 for d in (-1, 0, 1) if 0 <= c + d < len(an["shots"])})
     kaynak = cikti == "--kaynak"
     anlar = []
@@ -52,6 +67,13 @@ def main():
             cap.set(cv2.CAP_PROP_POS_FRAMES, i); ok, im = cap.read()
             if not ok:
                 continue
+            # Kaynak modunda kadın izleri de karartılır (denetimde ham kadın karesi görülmesin; 1 Ara 22:00)
+            ch_ = an["frames"][i].get("chars", [])
+            if any(str(c["track"]) in kadin_ for c in ch_):
+                lab_ = s.masks(an["frames"][i].get("dup", i))
+                if lab_ is not None:
+                    km_ = np.isin(lab_, [k + 1 for k, c in enumerate(ch_) if str(c["track"]) in kadin_])
+                    m = km_ if m is None else (m | km_)
             if m is not None:
                 im = im.copy(); im[cv2.resize(m.astype(np.uint8), (im.shape[1], im.shape[0]), interpolation=cv2.INTER_NEAREST) > 0] = 0
             im = cv2.resize(im, (240, 135))

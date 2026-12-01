@@ -29,3 +29,4 @@
 - [Erkek bant son çare](erkek-bant-son-care.md) — 18:00'e kadar bant güvenilir değilse iç çamaşırlı erkekte baş hariç tüm beden
 - [Uzun render öncesi dondur](uzun-render-dondur.md) — denetim aracı aday 0 olmadan render başlatma; render sürerken bulunan kural sonraki sürüme
 - [Denetimde pozitif kontrol](denetim-pozitif-kontrol.md) — yeni aracın "0" sonucuna bilinen kaçağı bulduğu gösterilmeden güvenme
+- [IMDb Parents Guide](imdb-parents-guide.md) — sahne bazlı içerik maddeleri denetim listesi; Chrome'suz scraper, kullanıcı izinli

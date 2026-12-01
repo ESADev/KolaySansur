@@ -17,7 +17,7 @@ W = Path(os.environ.get("KS_BB_WORK", Path.home() / "Videos/izle/breaking_bad_s0
 # (saniye, açıklama) — kaynak zamanı
 KARELER = [(2484.06, "iz 2766/2760 bölünmüş Walt"), (2487.7, "iz 2767 pozsuz külot yakın planı"),
            (2495.08, "arkadan yakın plan, şerit kayıyordu"), (3053.01, "699 çalı arkası, bant genişletme"),
-           (3056.2, "701 ateşte koşan Walt"), (3175.3, "738 gömlek + külot"), (2789.2, "627 bel bandı"), (30.7, "çekim 7 kokpit sürücü, zincirleme komşu")]
+           (3056.2, "701 ateşte koşan Walt"), (3175.3, "738 gömlek + külot"), (2789.2, "627 bel bandı"), (30.7, "çekim 7 kokpit sürücü, zincirleme komşu"), (3262.3, "749 gömlek önü açık + külot")]
 ESIK = 0.95
 
 
@@ -42,6 +42,8 @@ def main():
         print("kaydedildi", p, len(M)); return
     z = np.load(p); sh = tuple(z["shape"]); kotu = 0
     for t, ad in KARELER:
+        if str(t) not in z.files:
+            print(f"YENİ        {t:8.2f} {ad:<40} altın yok (kaydet ile eklenir)"); continue
         g = np.unpackbits(z[str(t)])[: sh[0] * sh[1]].reshape(sh).astype(bool)
         pay = (M[t] & g).sum() / max(1, g.sum())
         ok = pay >= ESIK; kotu += not ok
