@@ -909,3 +909,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (23:20) Set klipleri kimlik bölmesi etkisi: 30 klibin 18'inde bölünen iz var ama BOLME=0/1 bant farkı hiçbirinde yok
   (bölünen izler avret bandı almayan izler) → set yeniden render gerekmiyor. v10 render %14 (~1 sa kaldı).
   RAM: kullanıcı Chromium'u açtı, boş ~2.3 GB → bb-v10'a MemoryHigh=3.5G (çalışma anı), yeni iş başlatılmadı.
+- (23:50) 50:27-50:30 ense kalıntısı teşhisi: Walt izi 3302 (çekim 692) vlm_ac + tam_yedek → tam siluet; kafa dedektörü
+  yakın planda 17 karenin 14'ünde kafa bulmuyor (heads boş), BANT_KAFA yalnız yüz bulunca açıyor → yüzsüz ense karesinde
+  kafa kararıyor (fazla yönünde). Sıradaki: tam siluet geri dönüşünde kafa kutusu yoksa izin maskesinin üst bölgesini
+  (yüz/saç rengi) açmayı A/B'le dene. v10 render %50.
