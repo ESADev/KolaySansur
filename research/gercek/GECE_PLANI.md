@@ -721,3 +721,12 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   21 döküm, Claude etiketleri referans: atla-sınıfı 4 aralığın 0'ı yakalandı (hayal ettiren konuşma açık kelime
   kullanmıyor), 8 vuruşun hepsi küfür/hakaret ("fuck you", "dick" hakaret anlamında). Harness'siz yol için dil modeli
   gerekir: Qwen3-VL 2B'nin metin kipi (GPU boşalınca aynı 21 dökümde ölç; ölçüt Claude'la uyum).
+- (03:23) izeksik (CPU Qwen iz geri doldurma) BB analizine CPU kaptırdığı için DURDURULDU (systemctl stop, kaldığı yerden devam eder) → BB bitince: systemctl --user start izeksik
+- (03:25) #10 "ALARM VAR, KARARTILACAK KADIN YOK → ATLA" kuralı incelendi: RED.
+  BTTF pencere çekiminde (klip 84-85.5 sn) JoyTag alarm VERMİYOR (no_humans/window, rating general 1.0; hassas etiket
+  ≤0.13), Freepik nötr; yalnız NudeNet 84.0'da FACE_FEMALE 0.87 (kişi bölütleme kimseyi bulmuyor). Kullanıcının kuralı
+  bu sahnede tetiklenemez. Genelleştirme denendi: "NudeNet kadın yüzü ≥0.7 ama karede işaretli kadın izi yok ve
+  atlanmıyor" → korpusta olay içi 30, olay dışı 576 yarım sn (≈15 sn yakalama / ≈290 sn fazla). Olay dışı 12 rastgele
+  örneğe bakıldı: 11'i erkek (uzun saç/yakın plan; NudeNet yanlış kadın yüzü), 1'i kız çocuk → kaçak kadın da değil.
+  Kanıt betiği scratchpad/kadinsiz.py (kalıcı değil). #10 pencere yalnız listeyle atlanıyor; tek yol küçük figür için
+  döşemeli ikinci geçiş (SAHI, research/gercek/kanit/sahi_deneme.py) — GPU işi, BB sonrası.
