@@ -96,6 +96,8 @@ def main(dizi, sezon, bolum, imdb):
     # denetleyici tabloya ve (önceki sürüm varsa) tools/acilan_denetim.py çıktısına bakar.
     adim("erkek bant denetimi", [PY, "tools/erkek_bant_denetim.py", str(W), str(W / "denetim_erkek.jpg")],
          W / "denetim_erkek.log")
+    adim("iç çamaşırı sahne taraması", [PY, "tools/ic_sahne_tarama.py", str(W), str(W / "decision_kadin.json"), str(out),
+                                          str(W / "denetim_ic")], W / "denetim_ic.log")
     log(f"RENDER BİTTİ, DENETİM BEKLİYOR: {out} — adaylar {W / 'denetim_erkek.log'}, tablo {W / 'denetim_erkek.jpg'}")
 
 

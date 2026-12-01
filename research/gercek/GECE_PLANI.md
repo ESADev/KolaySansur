@@ -854,3 +854,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   siluet (peştamal bandı zaten çalışıyordu) → aşırı. Artık tam_yedek: önce normal bant; poz yok / şerit boş ise baş hariç
   tam gövde. Sp: bant + yer yer siluet; BB 2487.7-2488.3 (iz 2767) yine tam kapalı. v6 eski (ağır) kuralla sürüyor:
   kaçak değil fazla, durdurulmadı (uzun-render-dondur). Set kliplerinde etki: önbellek tazelenince bant_fark.
+- (19:01) tools/ic_sahne_tarama.py: tam_yedek çekimlerini çıktıdan 4 kare/sn tabloya döker (elle iki kez yapılan tarama); bolum_izle sonuna eklendi. v6'da ilk kullanım.
