@@ -551,6 +551,12 @@ class Serit:
                 # Yalnız kendisi de çıplak gövdeli görünen izler (giyinik kalabalık hariç: sınıf/parti çekimleri, 1 Ara)
                 # ya da kendi örneğinde alt gövde etiketi olan iz (çıplak gövde etiketi yok ama iç çamaşırı yakın planı:
                 # BB 41:27 iz 2767, v5 denetimi) → ten kümesine de alınır, ALT_MASKE yolundan maske − kafa
+                if CEKIM_KOMSU and tr["shot"] in komsu_ and not _komsu_iz(t, tr):
+                    # Komşu çekimde giyinik görünen iz de en az bel-diz bandı alır: gömlek + külot, kadraj belden kesik
+                    # (BB 52:48 çekim 738, VLM ic 0.0002, ten etiketi yok; v1'den beri görünür) → yalnız şerit, tam değil
+                    for x in self.iz.get(t, []):
+                        iz_acik[(t, x[3])] = True
+                    continue
                 if (tr["shot"] in cek_ and (t in ten_iz or _alt_kanit(t, tr["shot"]))) or _komsu_iz(t, tr):
                     ten_iz.add(t)
                     # Son çare (kullanıcı 1 Ara: "18.00'a kadar güvenilir seviyede düzeltemediysek"): iç çamaşırı kanıtlı
@@ -770,6 +776,12 @@ class Serit:
                 sm = m
             if not sm.any() and t in self.tam_yedek:
                 sm = self._bassiz(m.copy(), chars)
+            elif sm.any() and t in self.tam_yedek:
+                # Son çare izinde bant poz/segment hatasına karşı genişletilir (BB 3053.0: külot bandın solundan taşıyor)
+                ys_, xs_ = np.where(m)
+                kw = max(3, int(0.25 * (xs_.max() - xs_.min()))) | 1; kh = max(3, int(0.08 * (ys_.max() - ys_.min()))) | 1
+                sm = cv2.dilate(sm.astype(np.uint8), np.ones((kh, kw), np.uint8)).astype(bool) & \
+                    cv2.dilate(m.astype(np.uint8), np.ones((kh, kw), np.uint8)).astype(bool)
             if sm.any():
                 out = sm if out is None else out | sm
         # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_KAYIP karedeki maskesi kullanılır

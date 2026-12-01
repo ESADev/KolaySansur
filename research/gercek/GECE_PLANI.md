@@ -862,3 +862,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   tam_yedek → 701/703 bel bandı; +25 çekim, çoğu giyinik ara çekim, karartma küçük. v7 başladı (tam_yedek + komşu).
   Not: erkek_bant_denetim 627/3108 için örtüm 0 diyor ama maske tam kapalı → aracın ölçüm hatası, incelenecek.
 - (19:42) erkek_bant_denetim kayık sınıfı gürültülü: 627/3108 örtüm 0 ama kareler bantlı (bel bandı, göğüs açık). Kesik gövde düzeltmesi eklendi, yetmedi → araç aday üretici olarak belgelendi; teslim kararı ic_sahne_tarama tablosuyla.
+- (20:50) YÖNTEM: ic_sahne_tarama --kaynak (render beklemeden kaynak kare + Serit maskesi) + kapsam ±1 komşu çekim.
+  Pozitif kontrol (KOMSU=0) 701'i açık gösterdi ✓. Yeni kaçaklar bulundu (v7'de de vardı, v7 durduruldu):
+  çekim 738 (52:48-53:05, gömlek + külot, VLM ic 0.0002, v1'den beri görünür) ve 699 (50:52.7-53.0, çalı arkasında).
+  Düzeltme: komşu çekimde giyinik görünen iz de bel-diz şeridi (iz_acik); tam_yedek izlerinde şerit yatay %25 genişletilir.
+  Tam kaynak taraması (96 çekim, 1351 kare, 22 sayfa) tek tek bakıldı: kalan tek kalıntı 51:05.1-51:05.2 (2 kare, alev
+  arkasında bulanık külot, maske yanlış parçada). v8 20:50 başladı.

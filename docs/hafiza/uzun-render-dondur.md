@@ -12,3 +12,7 @@ bulunan kural düzeltmesi bir sonraki sürüme kalır; yalnız kullanıcıya aç
 ~1 saat GPU ve 18:00 karar penceresi boşa gitti. Kuralların hepsi önbellek üzerinde dakikalar içinde sınanabiliyordu.
 **How to apply:** Sıra: önbellek hazırla (avret.hazirla) → denetim aracı + "yeni açık iz" kare tablosu → düzelt/tekrarla →
 dondur → render → acilan_denetim. Bkz. [[rule-change-verification]], [[erkek-bant-son-care]].
+
+**Ek (1 Ara 20:50):** "Dondur" adımı artık `tools/ic_sahne_tarama.py WORK KARAR --kaynak ONEK` ile yapılır: kaynak kare +
+Serit maskesi, render gerekmez, ~10 dk. Kapsam ±1 komşu çekim (kaçakların ikisi komşudaydı: 701, 738). v1→v7 her kaçak
+bununla render'dan önce görülebilirdi.
