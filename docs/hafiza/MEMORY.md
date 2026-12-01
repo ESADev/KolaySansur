@@ -26,3 +26,4 @@
 - [Qwen + harness iş bölümü](qwen-claude-yuk.md) — toplu kararlar yerelde; harness film başına az, toplu, önbellekli; bütçe tavanı
 - [Erkek iç çamaşırı ayırt etme](erkek-ic-camasiri-ayirt.md) — JoyTag/NudeNet/SigLIP iç çamaşırlı erkeğe "kadın" diyor; VLM ic_kadin sorusu; atlama gevşeyince avret bandı da denetlenmeli (ATR'de iç çamaşırı yok)
 - [/yeni yalnız güncel tur](yeni-sayfa-tur.md) — TUR sabiti; eski cevaplı kartlar gösterilmez
+- [Erkek bant son çare](erkek-bant-son-care.md) — 18:00'e kadar bant güvenilir değilse iç çamaşırlı erkekte baş hariç tüm beden
