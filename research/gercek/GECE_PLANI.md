@@ -795,3 +795,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   YAPILACAK: set kliplerinde avret değişimi (Spartacus vb.) yeniden render gerekip gerekmediği.
 - (12:11) Set kliplerinde avret değişimi: 30 klipten yalnız #10 (6/775 kare) ve #22 (8/306 kare) farklı; ikisi de giyinik erkekte küçük bel bandı oynaması (kareler denetlendi), yeniden render gereksiz.
 - (12:21) asr-korpus 11:18'de bozuk klipte (A Serious Man 4787, 837 bayt) durmuştu → asr_toplu.py hatada geçiyor, kalan 74 klip yeniden başladı. Bozuk 4 klip (ricardos 216, serious_man 4787, chaplin 3249, bright 3652) hiç analiz edilmemiş, A/B dışı.
+- (13:25) BB v3 denetimi (tools/acilan_denetim.py, v1→v3 açılan 58 sn): Walt külot sahneleri bantlı (1:41-45, 41:13-14).
+  KAÇAN: 2779-2794 sn (çekim 627) Walt arkadan, külot lastiği kadraj altında bantsız; 0:27 oturan Walt bacağı küçük/uzak.
+  Kök: ATR beyaz külotu "etek" (5) + üst giysi diyor, bacak 0 → oran 0. DENENDİ-RED: KS_AVRET_OLCUMSUZ (ölçümsüz izde
+  çıplaklık/kalça etiketi ≥0.3) → 61 iz, alev/silah/sandalye/kapıya bant, hedefi de kapatmadı. UYGULANDI: KS_AVRET_ETEK=1
+  (ACIK_SINIF = bacak + etek; kullanıcı kuralı peştamal/kısa etek de bant). Önbellek anahtarına girdi → Spartacus 186 ve
+  BB avret.json yeniden hesaplanıyor (unit etek; eski önbellek avret_bacak.json yedekli). v3 kullanıcıya bildirilmedi.
+  Spartacus karar videosu artık boş çıkıyor (güncel kararda 112-152 sn tamamen atlanıyor) → bant ölçümü maske üzerinden.

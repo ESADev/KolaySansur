@@ -71,13 +71,19 @@ KOL_KALIN, KOL_EL = 0.6, 0.6   # kol maskesi kalınlığı ve bilekten ileri el 
 # Giysi ayrıştırma (Giysi sınıfı)
 GIYSI_BOY = 448      # kırpımın uzun kenarı (model girişi)
 GIYSI_EMIN = 0.3     # şeritte modelin kişi dediği pay bundan azsa model emin değil
+# Etek (ATR 5) da açık sayılır: kullanıcı kuralı peştamal/kısa etek bandı ister; ayrıca model beyaz külotu "etek" diyor
+# (BB 2784 sn Walt arkadan: şeritte etek 11617 px, üst giysi 7035, bacak 0 → oran 0, bantsız). Uzun etekli tanınmamış
+# kadında fazla bant (zararsız). KS_AVRET_ETEK=0 eski davranış.
 IC_ESIK = float(os.environ.get("KS_AVRET_IC", "0.4"))   # iz iç çamaşırı ortancası (0: kapalı)
 KALCA_OLCEK = (0.6, 1.6)   # taşıma: kutu ölçeği bu aralıkta değilse taşıma yok
 KALCA_TASI = os.environ.get("KS_AVRET_KALCA", "1") == "1"   # kalçasız karede çekimdeki kalçalı pozu taşı
 ALT_ESIK = float(os.environ.get("KS_AVRET_ALT", "0.4"))   # pozsuz karede tüm maske: kalça/iç çamaşırı etiketi
 ALT_ETIKET = ("ass", "underwear", "male_underwear", "briefs", "panties", "underwear_only")
+OLCUMSUZ_ESIK = float(os.environ.get("KS_AVRET_OLCUMSUZ", "0"))   # RED 1 Ara: alev, silah, sandalyeye bant; hedefi de kapatmadı
+OLCUMSUZ_ETIKET = ("nude", "completely_nude", "ass", "topless_male", "underwear", "male_underwear", "briefs", "panties")
 IC_ETIKET = ("underwear", "male_underwear", "briefs", "boxers", "panties", "underwear_only")
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
+ACIK_SINIF = BACAK + ((5,) if os.environ.get("KS_AVRET_ETEK", "1") == "1" else ())
 GIYSI_ADIM = 8        # aynı izde giysi ayrıştırması en çok bu kadar karede bir (poz her ADIM'da)
 
 
@@ -308,7 +314,7 @@ def _yol(work: Path) -> Path:
 
 def _anahtar(work: Path) -> list:
     return [SURUM, (work / "analysis.json").stat().st_mtime, ADIM, GOBEK, DIZ_ALT, YARI_KALCA, YARI_DIZ, BEL_YARI,
-            GIYSI_BOY, GIYSI_ADIM, GIYSI_EMIN, KOL_KALIN, KOL_EL]
+            GIYSI_BOY, GIYSI_ADIM, GIYSI_EMIN, KOL_KALIN, KOL_EL] + ([list(ACIK_SINIF)] if ACIK_SINIF != BACAK else [])
 
 
 def oku(work: Path) -> dict:
@@ -429,7 +435,7 @@ def _kare(tam: np.ndarray, poz: Poz, giysi: Giysi, son_giysi: dict, work: Path, 
             # Spartacus yakın planında da fayda etmedi.
             kisi = cls > 0
             if kisi.mean() >= GIYSI_EMIN:
-                oran = round(float(np.isin(cls[kisi], BACAK).mean()), 3)
+                oran = round(float(np.isin(cls[kisi], ACIK_SINIF).mean()), 3)
             son_giysi[t] = i
         out[t] = [np.round(kp, 1).tolist(), oran, kutu]
     return out
@@ -477,6 +483,16 @@ class Serit:
         # İç çamaşırı: giysi modelinde (ATR) iç çamaşırı sınıfı yok; külot şeridi kaplayınca ten oranı eşiğin altında
         # kalıyor, kişi giyinik sayılıyordu (BB S01E01 2471 sn: Walt önden beyaz külotla, oran 0.04-0.07 → bantsız).
         # İzin JoyTag iç çamaşırı etiketlerinin ortancası IC_ESIK'i geçerse iz o çekimde açık (fazla zararsız).
+        # Ölçümsüz iz (şerit kadraj altında / giysi modeli emin değil: oran hep None): JoyTag çıplaklık/kalça/iç çamaşırı
+        # ortancası OLCUMSUZ_ESIK'i geçerse açık (BB 2784 sn: Walt arkadan, külot lastiği kadrajın alt kenarında, bantsız).
+        if OLCUMSUZ_ESIK > 0:
+            for t, tr in analysis["tracks"].items():
+                if t not in self.iz or not tr.get("samples") or any(x[2] is not None for x in self.iz[t]):
+                    continue
+                v_ = [max(x["tags"].get(k, 0) for k in OLCUMSUZ_ETIKET) for x in tr["samples"]]
+                if float(np.median(v_)) >= OLCUMSUZ_ESIK:
+                    for x in self.iz[t]:
+                        iz_acik.setdefault((t, x[3]), True)
         if IC_ESIK > 0:
             for t, tr in analysis["tracks"].items():
                 if t not in self.iz or not tr.get("samples"):
