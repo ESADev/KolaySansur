@@ -27,3 +27,10 @@ Karar (decide) ya da render kuralı değişince "klipte çalıştı" yetmez:
 2026-11-16: Ekrandaki aşırı/eksik karartmaların çoğunu kullanıcı izleyerek buldu (otobüs, orman, Haikyuu 16:55). Kural/render değişikliğinden sonra sayısal taramalar da çalıştır: (1) işaretsiz kafa kutusunun işaretli maskeden açtığı alan (scratchpad headleak.py mantığı), (2) yalnız `ayni_karakter` ile işaretli ve karede alanı >%15 olan izler, (3) çekim içinde işaretli grubun kare kare kapsama oranı salınımı. Test sahneleri `tools/odak_sahneler.json`'da; `python tools/odak.py -l orta --tmp out/odak_parca -o out/odak_orta_vN.mp4` tam bölüm analizinden yalnız o sahneleri render eder.
 
 2026-11-24: Kullanıcı odak videosunda atlanan yerlerin neresi olduğunu anlayamadı (sessiz kesim). odak.py artık atlamanın öncesi/sonrasından --ctx (3 sn) gösterir, kesim yerine "ATLANDI saat-aralığı (sn) sebep" kartı koyar; --reuse ile atlamasız sahneler eski tmp'den alınır. İnceleme videosunda her karar (atlama dahil) görünür olmalı, sessiz kalmamalı.
+
+**Ek (1 Ara 2026, BB S01E01):** Tam bölüm teslimi öncesi iki araç zorunlu (tools/bolum_izle.py sonunda otomatik):
+- `tools/acilan_denetim.py WORK ESKI.json YENI.json CIKTI.mp4 TABLO.jpg` — kural gevşeyince açılan HER saniyenin çıktı karesi.
+- `tools/erkek_bant_denetim.py WORK TABLO.jpg` — görünür bölümde bantsız iç çamaşırlı/çıplak gövdeli erkek adayları.
+30 sn'lik ızgara örneklemesi ~20 sn'lik erkek avret açığını (karavan çekimi) kaçırdı; v1 "hazır" denmişti.
+Yeni bir avret kuralı eklerken etkisini "yeni açık iz" kare tablosuyla da gör: ilk etek denemesi giyinik parti
+kalabalığının beline bant düşürüyordu, ancak tabloda göründü. Bkz. [[erkek-ic-camasiri-ayirt]], [[erkek-bant-son-care]].

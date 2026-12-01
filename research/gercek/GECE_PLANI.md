@@ -824,3 +824,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (15:42) tools/erkek_bant_denetim.py: görünür bölümde bantsız iç çamaşırlı/çıplak gövdeli erkek adayı listeler. BB: 2 aday (pozsuz kısa parçalar) →
   vlm_ac pozsuz parça = parçanın tüm maskesi, karedeki TÜM kafa kutuları çıkarılır (_bassiz; 1:46 parça 54 komşu izin kafasına biniyordu). Aday 0. Fazla: 50:03 çekiminde nesne parçaları (çanta/giysi) kararıyor (1-2 sn). v4 yeniden başladı.
 - (16:01) erkek_bant_denetim Spartacus 186: aday 0 (görünür kısım az; karar 112-152 sn'yi atlıyor).
+- (16:01) YÖNTEM: bolum_izle.py sonunda erkek_bant_denetim otomatik; log 'HAZIR' yerine 'RENDER BİTTİ, DENETİM BEKLİYOR'. Hafıza rule-change-verification'a iki zorunlu denetim aracı eklendi.

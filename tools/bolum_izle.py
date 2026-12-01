@@ -91,7 +91,12 @@ def main(dizi, sezon, bolum, imdb):
     # Altyazısız (kullanıcı isteği): gömülü altyazı akışları atılır; faststart
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-map", "0:v", "-map", "0:a?", "-sn", "-c", "copy",
                     "-movflags", "+faststart", str(out)], check=True)
-    log(f"HAZIR: {out}")
+    # Denetim (1 Ara 2026 dersi): v1 "hazır" denmişti, karavan çekiminde erkek avret bandı yoktu; 30 sn'lik ızgara
+    # örneklemesi kaçırdı. Render bitince otomatik aday listesi + kare tablosu; kullanıcıya "hazır" denmeden önce
+    # denetleyici tabloya ve (önceki sürüm varsa) tools/acilan_denetim.py çıktısına bakar.
+    adim("erkek bant denetimi", [PY, "tools/erkek_bant_denetim.py", str(W), str(W / "denetim_erkek.jpg")],
+         W / "denetim_erkek.log")
+    log(f"RENDER BİTTİ, DENETİM BEKLİYOR: {out} — adaylar {W / 'denetim_erkek.log'}, tablo {W / 'denetim_erkek.jpg'}")
 
 
 if __name__ == "__main__":
