@@ -768,3 +768,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   9'u <0.5 (düşer), 6'sı 0.6-0.86 (kalır); CHL kadın çekimi 0.91 (kalır). Korpus ic_kadin 138 çekim/51 klip GPU'da (10:30),
   sonra A/B KS_IC_KADIN=0.5 (taban yeniden: korpus jm1 yarım durumdaydı).
 - (10:42) PERF KABUL: avret.Poz GPU (KS_POZ_GPU=1 varsayılan). BB 55 kare: CPU 9.9 → GPU 81.8 kare/sn (8.3x), kişi sayısı farkı 0; 125 kişide nokta farkı ortanca 0.1 px (maks 18 px, düşük güvenli tek nokta). Render son aşaması BB'de ~55 dk → ~7 dk beklenir. asr-korpus yeniden başladı (89 klip kaldı, CPU 200%).
+- (10:48) KABUL: KS_IC_KADIN=0.5 varsayılan. A/B ikd0→ikd1: kaçan 1836→1836, fazla 4219→4207, uzak 1818→1806 (Clockwork −6, CoG −6). Set klipleri değişmedi. Korpus kayıtları ikd0 tabanıyla yazıldı (varsayılan değişti → sonraki A/B taban yeniden). Sırada BB yeniden render (ic_kadin + sözlü kart + poz GPU).
