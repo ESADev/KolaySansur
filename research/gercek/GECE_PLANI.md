@@ -794,3 +794,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   v2 kullanıcıya bildirilmedi; v3 render başladı (out/bb_v3.sh → Breaking.Bad.S01E01.kolaysansur.v3.mp4).
   YAPILACAK: set kliplerinde avret değişimi (Spartacus vb.) yeniden render gerekip gerekmediği.
 - (12:11) Set kliplerinde avret değişimi: 30 klipten yalnız #10 (6/775 kare) ve #22 (8/306 kare) farklı; ikisi de giyinik erkekte küçük bel bandı oynaması (kareler denetlendi), yeniden render gereksiz.
+- (12:21) asr-korpus 11:18'de bozuk klipte (A Serious Man 4787, 837 bayt) durmuştu → asr_toplu.py hatada geçiyor, kalan 74 klip yeniden başladı. Bozuk 4 klip (ricardos 216, serious_man 4787, chaplin 3249, bright 3652) hiç analiz edilmemiş, A/B dışı.
