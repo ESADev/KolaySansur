@@ -902,3 +902,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
     tamamı (şeridin üst sınırından aşağı iz maskesi). Regresyon 10/10 OK.
   * 754: segmentasyon alt gövdeyi tek kare kaçırdı (21k→12k px), şerit boş → SERIT_TUT=6: aynı çekimde son şerit tutulur.
   * Denetim artık render çıktısı − kaynak farkı ile Serit ön görüsünün karşılaştırması (bant pikselinin ≥%70'i değişmiş mi).
+- (00:30) render_fark_denetim kilit4: 4120 bantlı kare; düşük örtü yalnız yüzlerde (render yüzü doğru açıyor) + karanlık piksel
+  artefaktı (yalnız parlak piksel ölçülür, atlama/kart eşlemesi eklendi). BULGU: tam siluet geri dönüşünde erkek SAÇI
+  kararıyordu (50:27 yakın plan, 41:39) → BANT_KAFA: Serit'ten gelen bant pikselleri yüz bulunan kafa kutusunda açılır
+  (kadın işaretli pikseller hariç). Kalan: yüzü görünmeyen ense karelerinde (~1 sn, 50:29) kafa kapalı — fazla yönünde.

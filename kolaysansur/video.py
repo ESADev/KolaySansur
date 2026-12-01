@@ -2280,6 +2280,7 @@ FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzü
                          # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
                          # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
 YUZ_SAHIP = __import__("os").environ.get("KS_YUZ_SAHIP", "1") == "1"
+BANT_KAFA = __import__("os").environ.get("KS_BANT_KAFA", "1") == "1"   # erkek bandı yüzün kafa kutusunda açılır
 ERKEK_BANT = __import__("os").environ.get("KS_ERKEK_BANT", "1") == "1"
 ERKEK_NUDE = 0.7
 ERKEK_BANT_ETIKET = {"male_underwear", "underwear_only", "fundoshi", "loincloth", "swim_briefs", "male_swimwear",
@@ -2979,7 +2980,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         orig = img
         small = regions.at(idx)
         band = serit.at(idx) if serit is not None else None
+        bant_yalniz = None
         if band is not None:
+            bant_yalniz = band & ~small
             small = small | band
         ek_ = sahipsiz_at(frames_[idx].get("dup", idx), img) if hijab and SAHIPSIZ else None
         if small.any() or ek_ is not None:
@@ -3045,6 +3048,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 region = _shift_mask(region, mot_ref[1], cur_g)
                 if MOVE_COVER:
                     region = _cover_moved(region, mot_ref[1], cur_g)
+            bant_full = kadin_full = None
             if hijab:
                 # Yüz maskesi yalnız yüz derisi: kimin olursa olsun açılması güvenli. Kafaya bağlanmadan açılır,
                 # çünkü dev yakın planda kafa dedektörü kafayı hiç bulmuyor, yüz tümden kararıyordu (Mentalist 4:05)
@@ -3061,6 +3065,20 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                             sahip_ = int(np.argmax(say_))
                             fm = fm & ((labels == sahip_) | (labels == 0))
                     region &= ~fm
+                    if BANT_KAFA and bant_yalniz is not None and bant_yalniz.any() and fm.any():
+                        # Erkek avret bandı (yalnız Serit'ten gelen) kafayı/saçı örtmez (kullanıcı: "erkekte saçı
+                        # kapatmaya da gerek yok"). Tam siluet geri dönüşünde kafa kutusu yoksa saç kararıyordu (BB 50:27
+                        # yakın plan). Yüzden kafa kutusu: yanlara %50, yukarı yüz boyu, aşağı %10; yalnız bant pikselleri.
+                        ys_, xs_ = np.where(fm)
+                        fw_, fh_ = xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1
+                        x1_, x2_ = max(0, int(xs_.min() - 0.5 * fw_)), min(w, int(xs_.max() + 0.5 * fw_) + 1)
+                        y1_, y2_ = max(0, int(ys_.min() - 1.0 * fh_)), min(h, int(ys_.max() + 0.1 * fh_) + 1)
+                        if bant_full is None:
+                            k_ = np.ones((31, 31), np.uint8)
+                            bant_full = cv2.dilate(cv2.resize(bant_yalniz.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST), k_).astype(bool)
+                            kadin_full = cv2.resize((small & ~bant_yalniz).astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
+                            kadin_full = cv2.dilate(kadin_full.astype(np.uint8), k_).astype(bool)
+                        region[y1_:y2_, x1_:x2_] &= ~(bant_full[y1_:y2_, x1_:x2_] & ~kadin_full[y1_:y2_, x1_:x2_])
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
