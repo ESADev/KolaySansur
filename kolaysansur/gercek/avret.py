@@ -87,6 +87,7 @@ ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayıla
 TAM_IC, TAM_KADIN = 0.5, 0.5
 VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
 ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
+CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
@@ -536,7 +537,14 @@ class Serit:
             cek_ = {sh for (t, sh), v in iz_acik.items() if v and t in ten_iz and _alt_kanit(t, sh)}
             for t, tr in analysis["tracks"].items():
                 # Yalnız kendisi de çıplak gövdeli görünen izler (giyinik kalabalık hariç: sınıf/parti çekimleri, 1 Ara)
-                if tr["shot"] in cek_ and t in ten_iz:
+                # ya da kendi örneğinde alt gövde etiketi olan iz (çıplak gövde etiketi yok ama iç çamaşırı yakın planı:
+                # BB 41:27 iz 2767, v5 denetimi) → ten kümesine de alınır, ALT_MASKE yolundan maske − kafa
+                if tr["shot"] in cek_ and (t in ten_iz or _alt_kanit(t, tr["shot"])):
+                    ten_iz.add(t)
+                    # Son çare (kullanıcı 1 Ara: "18.00'a kadar güvenilir seviyede düzeltemediysek"): iç çamaşırı kanıtlı
+                    # çekimde poz çoğu karede yok, şerit boş kalıyor (BB 41:27 iz 2767) → baş hariç tüm gövde
+                    if CEKIM_TAM:
+                        self.tam.add(t)
                     self.vlm_ac.add(t)
                     for x in self.iz.get(t, []):
                         iz_acik[(t, x[3])] = True

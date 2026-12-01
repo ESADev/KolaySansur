@@ -842,3 +842,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (17:50) erkek_bant_denetim 2. sınıf: alt gövde kanıtlı çekimlerde çıplak gövdeli izlerin alt yarı örtümü < 0.5 → "kayık/eksik
   bant" adayı (v4'ün kaçırdığı durum). Sınama render sonrası (RAM 3 GB): pozitif kontrol KS_AVRET_CEKIM=0
   KS_AVRET_ALT_MASKE=0 ile BB 41:24-41:35 çıkmalı; varsayılanla çıkmamalı.
+- (18:25) erkek_bant_denetim kayık sınıfı (bel-diz %40-70 örtümü, çekim bazında, kanıt = çıplak gövdeli izin alt gövde
+  etiketi): pozitif kontrol (CEKIM/ALT_MASKE kapalı) çekim 521'i buldu; varsayılanda da buldu → GERÇEK KAÇAK v5'te:
+  41:27-41:28 iz 2767 (beyaz külot yakın planı), poz yok → şerit boş. 18:00 geçti, kullanıcının son çare izniyle
+  KS_AVRET_CEKIM_TAM=1: alt gövde kanıtlı çekimlerde çıplak gövdeli/iç çamaşırlı izler → baş hariç tüm gövde (self.tam).
+  55 iz, 32 çekim; tablo: Walt'un iç çamaşırlı tüm sahneleri, baş açık; fazla: arka plandaki birkaç kişi. Kalan 40 aday
+  tek tek bakıldı: hepsi giyinik kalabalık / yatakta göğüs / yüz → kaçak yok. v5 durduruldu (kaçaklı), v6 başladı.
