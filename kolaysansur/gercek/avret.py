@@ -612,6 +612,15 @@ class Serit:
         kp[:, 1] = kutu_i[1] + (kp[:, 1] - k0[1]) * sy
         return kp
 
+    def _bassiz(self, m: np.ndarray, chars: list) -> np.ndarray:
+        """Maskeden karedeki TÜM kafa kutularını (+%15, saç dahil) çıkarır: erkek başı/saçı karartılmaz (kullanıcı 1 Ara).
+        Bölünmüş parçanın kendi kafası olmayabilir, komşu izin kafasının üstüne biner (BB 1:46 iz 54 / 53)."""
+        o_ = self._olcek
+        for x1, y1, x2, y2 in (h for c in chars for h in c.get("heads", [])):
+            px, py = 0.15 * (x2 - x1), 0.15 * (y2 - y1)
+            m[max(0, int((y1 - py) * o_)):int((y2 + py) * o_) + 1, max(0, int((x1 - px) * o_)):int((x2 + px) * o_) + 1] = False
+        return m
+
     def _alt_govde(self, t: str, i: int) -> bool:
         ss = self._ornek.get(t)
         if not ss:
@@ -677,14 +686,18 @@ class Serit:
                     labels = self.masks(src)
                     if labels is None:
                         return None
-                m = labels == k + 1
-                for x1, y1, x2, y2 in c.get("heads", []):
-                    o_ = self._olcek
-                    px, py = 0.15 * (x2 - x1), 0.15 * (y2 - y1)
-                    m[max(0, int((y1 - py) * o_)):int((y2 + py) * o_) + 1, max(0, int((x1 - px) * o_)):int((x2 + px) * o_) + 1] = False
+                m = self._bassiz(labels == k + 1, chars)
                 out = m if out is None else out | m
                 continue
             if t not in self.iz:
+                if t in self.vlm_ac:
+                    # Pozsuz kısa parça (1-2 örnek; kişi bölünmüş) VLM iç çamaşırı çekiminde: parçanın tüm maskesi
+                    if labels is None:
+                        labels = self.masks(src)
+                        if labels is None:
+                            return None
+                    m = self._bassiz(labels == k + 1, chars)
+                    out = m if out is None else out | m
                 continue
             if labels is None:
                 labels = self.masks(src)
