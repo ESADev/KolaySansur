@@ -871,3 +871,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (20:25) YÖNTEM: bolum_izle.py render'dan ÖNCE ic_sahne_tarama --kaynak koşar (tablolar render sürerken denetlenir),
   render SONRASI erkek_bant_denetim + ic_sahne_tarama (çıktı, hizalı). Teslim zinciri: kaynak taraması → render →
   çıktı taraması + acilan_denetim → "hazır".
+- (20:42) YÖNTEM: tools/bant_regresyon.py + tests/altin/bb_s01e01_bant.npz (7 düzeltilmiş kaçak karenin altın maskesi). Varsayılanda 7/7 OK; pozitif kontrol (KOMSU/CEKIM_TAM/CEKIM=0) 7/7 GERİ AÇILDI ✓. Avret kuralı değişince koşulacak.
