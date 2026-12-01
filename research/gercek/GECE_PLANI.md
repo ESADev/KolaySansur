@@ -713,3 +713,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   İndirme 45 sn (paketten s01e01 mkv+srt; rqbit parça sınırından s01e07 tam + s01e04 kısmi de indi, ~0.4 GB fazla).
   Tara 9 dk bitti, analiz 02:50'de başladı (yeni KS_DUP_BLOK=2 ile). Sonra vlm, iz, render (kadin), -sn faststart →
   ~/Videos/izle/Breaking.Bad.S01E01.kolaysansur.mp4. Bitince ks-gpu kendiliğinden yeniden başlar. Bitince ÖRNEK DENETİM.
+- (03:02) BB sözlü süzgeç (CPU, GPU analizi sürerken): 672 altyazı satırı, 15 çağrı, 79 sn.
+  hayal_ettiren 906-964 sn (doğum günü yatak sahnesi), ima_hafif 1896/2485/2727 (kısa). Anlatım cümleleri edepli.
+  BB render KS_SOZLU'suz başlayacak (ortam değişkeni işin başında sabit). Render bitince: 906-964 görsel kuralla
+  (yatak bağlamı) atlanmış mı bak; değilse KS_SOZLU=1 ile yeniden render.
