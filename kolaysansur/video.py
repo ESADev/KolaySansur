@@ -3014,6 +3014,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     if gx2 > gx1 and gy2 > gy1 and region[gy1:gy2, gx1:gx2].any():
                         k_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1, 2 * r_ + 1))
                         region[gy1:gy2, gx1:gx2] |= cv2.dilate(region[gy1:gy2, gx1:gx2].astype(np.uint8), k_).astype(bool)
+            bant_kk = None
             for (x1, y1, x2, y2), t in fh_ + [(hb, None) for hb in live_heads(idx, img)]:
                 ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
                 if t is None or t in flagged:
@@ -3042,6 +3043,14 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 if labels is None:
                     labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
+                if bant_yalniz is not None and bant_yalniz.any():
+                    # Avret bandı kafa kutusuyla açılmaz: bulanık yakın planda dedektör bütün kareyi kafa sanıyor (BB 3:17,
+                    # kutu 9,0-1279,714), külot bandı kenarı hariç açılıyordu. Gerçek kafa Serit'te zaten çıkarılmış;
+                    # saç BANT_KAFA ile yüzden açılır.
+                    if bant_kk is None:
+                        bant_kk = cv2.dilate(cv2.resize(bant_yalniz.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST),
+                                             np.ones((15, 15), np.uint8)).astype(bool)
+                    own &= ~bant_kk[ys, xs]
                 region[ys, xs] &= ~own
             if dup_src != idx and mot_ref is not None and mot_ref[0] == dup_src:
                 cur_g = _motion_gray(img)

@@ -40,6 +40,9 @@ src = [i for a, b in only for i in range(a, b + 1)] if only else list(range(N))
 src = [i for i in src if not skip[i]]
 o = cv2.VideoCapture(cikti); k_ = cv2.VideoCapture(an["source"]); k_.set(1, src[0]); prev = src[0] - 1
 kotu = defaultdict(list); n_bant = 0
+RESIM = os.environ.get("KS_DENETIM_RESIM"); en_kotu = {}
+if RESIM:
+    Path(RESIM).mkdir(parents=True, exist_ok=True)
 for i in src:
     if i != prev + 1:
         k_.set(1, i)
@@ -60,7 +63,13 @@ for i in src:
         continue
     r = float((np.abs(a.astype(int) - b.astype(int)).sum(2) > 30)[mm].mean())
     if r < esik:
-        kotu[int(s.shot[i])].append((i, round(i / f, 1), round(r, 2)))
+        sh_ = int(s.shot[i])
+        if RESIM and (sh_ not in en_kotu or r < en_kotu[sh_]):
+            # Ön görülüp karartılmamış parlak pikseller macenta (yalnız Claude denetimi için)
+            en_kotu[sh_] = r
+            im = a.copy(); im[mm & ~(np.abs(a.astype(int) - b.astype(int)).sum(2) > 30)] = (255, 0, 255)
+            cv2.imwrite(str(Path(RESIM) / f"c{sh_}_{i}.jpg"), cv2.resize(im, (640, 360)))
+        kotu[sh_].append((i, round(i / f, 1), round(r, 2)))
 print(f"bantlı kare {n_bant}, düşük örtü {sum(map(len, kotu.values()))}")
 for sh, v in sorted(kotu.items()):
     print(f"  çekim {sh}: {len(v)} kare, {v[0][1]}-{v[-1][1]} sn, en düşük {min(x[2] for x in v)}")
