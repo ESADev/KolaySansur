@@ -48,58 +48,58 @@
 2026-11-30 01:52	2026-11-30 01:57	yontem	karanlık kare NudeNet aydınlatma deneyi (reddedildi), maske bölme (reddedildi)
 2026-11-30 02:00	2026-11-30 02:14	ilerleme	render #7 #10 #13 #16, kalça odağı çekim düzeyi, kısa iz VLM doğrulaması
 2026-11-30 02:45	2026-11-30 03:33	ilerleme	#3 şerit kök nedeni (salınım birleşimi) ve düzeltme, MHA geri dönüş kontrolü, #3 #30 render
-2026-11-30 03:45	2026-11-30 03:43	yontem	kafasız nesne izi: no_humans dağılımı, VLM gerçek-insan sorusu testi (reddedildi)
+2026-11-30 03:45	2026-11-30 03:48	yontem	kafasız nesne izi: no_humans dağılımı, VLM gerçek-insan sorusu testi (reddedildi)
 2026-11-30 03:48	2026-11-30 04:02	yontem	çıplaklık VLM sorusu deneyi (AUC), iç çamaşırı A/B kurulumu
 2026-11-30 04:01	2026-11-30 04:04	yontem	çıplaklık VLM ek katkı ölçümü, uzun çekim çok kare testi (reddedildi)
 2026-11-30 03:59	2026-11-30 04:05	ilerleme	#19 karanlık profil yüz kök neden, #17/#20 inceleme, iç çamaşırı A/B sayfaya
 2026-11-30 04:06	2026-11-30 04:08	ilerleme	#23 ayna kök neden, Crash taciz sınıfı, uzak fazla sebep dökümü ve karma köprüsü denetimi
 2026-11-30 04:08	2026-11-30 04:20	ilerleme	sekans köprüsü zayıf tohum kuralı + korpus A/B, kabul
 2026-11-30 04:20	2026-11-30 04:29	yontem	manken/nesne ayrımı araştırması (web) + SigLIP negatif istem testi (reddedildi)
-2026-11-30 04:30	2026-11-30 04:31	yontem	hareketsizlik sinyali testi (reddedildi)
+2026-11-30 04:30	2026-11-30 04:32	yontem	hareketsizlik sinyali testi (reddedildi)
 2026-11-30 04:32	2026-11-30 05:02	ilerleme	VLM eşik A/B (yatak kabul, öpüşme red), #21 küçük yüz kuralı
 2026-11-30 05:02	2026-11-30 05:24	ilerleme	9 klip render + denetim
 2026-11-30 05:21	2026-11-30 05:27	ilerleme	atlama kaçan incelemesi, iki aday kural
 2026-11-30 05:38	2026-11-30 05:48	ilerleme	göreli yatak A/B, kabul
-2026-11-30 05:53	2026-11-30 05:54	yontem	hizalama sinyaline VLM yatak (reddedildi)
+2026-11-30 05:53	2026-11-30 05:55	yontem	hizalama sinyaline VLM yatak (reddedildi)
 2026-11-30 05:55	2026-11-30 06:00	ilerleme	About Time sergi kesiti, devam toleransı
 2026-11-30 06:17	2026-11-30 06:20	ilerleme	sahne devamı çapa/sürdür kuralları
-2026-11-30 06:20	2026-11-30 06:22	ilerleme	zayıf yoğunluk A/B (red)
+2026-11-30 06:20	2026-11-30 06:30	ilerleme	zayıf yoğunluk A/B (red)
 2026-11-30 06:30	2026-11-30 06:59	ilerleme	sahne devamı A/B serisi, kabul
 2026-11-30 07:00	2026-11-30 07:12	ilerleme	set farkı denetimi, BR2049 güçlü köprü
 2026-11-30 07:05	2026-11-30 07:13	ilerleme	güçlü köprü A/B, kabul
 2026-11-30 07:10	2026-11-30 07:22	ilerleme	kaçan incelemesi (About Time, Blast, Flash Gordon), göreli öpüşme
-2026-11-30 07:30	2026-11-30 07:31	ilerleme	fazla yanlış alarmı (sabahlık) denemesi, red
-2026-11-30 07:36	2026-11-30 07:38	ilerleme	göreli öpüşme A/B, kabul
+2026-11-30 07:30	2026-11-30 07:36	ilerleme	fazla yanlış alarmı (sabahlık) denemesi, red
+2026-11-30 07:36	2026-11-30 07:45	ilerleme	göreli öpüşme A/B, kabul
 2026-11-30 07:45	2026-11-30 08:02	ilerleme	kaçan incelemesi, yatak öncesi kuralı
-2026-11-30 08:02	2026-11-30 08:03	ilerleme	yatak öncesi A/B (red), Allied telefon sahnesi
-2026-11-30 08:13	2026-11-30 08:15	ilerleme	YAKIN_GAP A/B, kabul
-2026-11-30 08:21	2026-11-30 08:22	ilerleme	BR2049 kaçanları, sabah özeti
-2026-11-30 08:30	2026-11-30 08:29	ilerleme	Crash 1430, karar kartı
+2026-11-30 08:02	2026-11-30 08:13	ilerleme	yatak öncesi A/B (red), Allied telefon sahnesi
+2026-11-30 08:13	2026-11-30 08:21	ilerleme	YAKIN_GAP A/B, kabul
+2026-11-30 08:21	2026-11-30 08:30	ilerleme	BR2049 kaçanları, sabah özeti
+2026-11-30 08:30	2026-11-30 08:35	ilerleme	Crash 1430, karar kartı
 2026-11-30 08:35	2026-11-30 08:52	ilerleme	kaçan sınıflandırma (Black Bag, City of God, Clockwork)
-2026-11-30 08:55	2026-11-30 08:56	ilerleme	set sızıntı taraması
+2026-11-30 08:55	2026-11-30 09:00	ilerleme	set sızıntı taraması
 2026-11-30 09:00	2026-11-30 09:17	yontem	taciz sorusu fizibilite, Black Bag ofset kontrolü
-2026-11-30 10:15	2026-11-30 10:13	ilerleme	karar videoları, yüz delik/oy, erkek iç çamaşırı videoları
+2026-11-30 10:15	2026-11-30 10:22	ilerleme	karar videoları, yüz delik/oy, erkek iç çamaşırı videoları
 2026-11-30 10:22	2026-11-30 10:36	ilerleme	balon, iç çamaşırı kuralı, erkek bant, kalça tutma, yüz sahipliği
-2026-11-30 10:50	2026-11-30 10:51	ilerleme	kalça tutma, #10 parça kuralı (red), karanlık saç, set_tekrar
+2026-11-30 10:50	2026-11-30 11:01	ilerleme	kalça tutma, #10 parça kuralı (red), karanlık saç, set_tekrar
 2026-11-30 11:01	2026-11-30 11:11	ilerleme	A/B değerlendirme, iç çamaşırı tohum, set denetimi
 2026-11-30 11:21	2026-11-30 11:27	ilerleme	7 klip denetimi, #16 kök neden (kafa kutusu açma)
-2026-11-30 11:41	2026-11-30 11:43	ilerleme	VLM kırpım hatası (#10 garson kökü), onarım
+2026-11-30 11:41	2026-11-30 12:00	ilerleme	VLM kırpım hatası (#10 garson kökü), onarım
 2026-11-30 12:00	2026-11-30 12:04	ilerleme	VLM onarım etkisi, #16/#21 render+denetim
 2026-11-30 12:04	2026-11-30 12:15	ilerleme	çocuk eşiği (#13), #21/#30/#3 kontrol
 2026-11-30 12:21	2026-11-30 12:32	ilerleme	#13 çiçekli kadın: sahipsiz yüz kuralı denendi, kapalı
 2026-11-30 12:41	2026-11-30 12:49	ilerleme	#25 profil yüz düzeltmesi
-2026-11-30 13:01	2026-11-30 13:02	ilerleme	profil toplu render, CHL erkek kartı kök neden (eski video)
-2026-11-30 13:22	2026-11-30 13:24	ilerleme	profil 4 klip denetim + CHL karar videosu
-2026-11-30 13:41	2026-11-30 13:41	ilerleme	eski açıklar #3 #6 #30 denetimi
-2026-11-30 14:01	2026-11-30 14:05	ilerleme	#10 garson kök neden + VLM aday eşiği
-2026-11-30 14:20	2026-11-30 14:12	ilerleme	VLM sürüm 6 + #10 garson düzeldi
-2026-11-30 14:21	2026-11-30 14:21	ilerleme	VLM v6 atlama A/B başlatıldı (taban kirp)
-2026-11-30 14:40	2026-11-30 14:26	ilerleme	v6 A/B: atlama değişmedi
+2026-11-30 13:01	2026-11-30 13:21	ilerleme	profil toplu render, CHL erkek kartı kök neden (eski video)
+2026-11-30 13:22	2026-11-30 13:41	ilerleme	profil 4 klip denetim + CHL karar videosu
+2026-11-30 13:41	2026-11-30 14:01	ilerleme	eski açıklar #3 #6 #30 denetimi
+2026-11-30 14:01	2026-11-30 14:20	ilerleme	#10 garson kök neden + VLM aday eşiği
+2026-11-30 14:20	2026-11-30 14:21	ilerleme	VLM sürüm 6 + #10 garson düzeldi
+2026-11-30 14:21	2026-11-30 14:40	ilerleme	VLM v6 atlama A/B başlatıldı (taban kirp)
+2026-11-30 14:40	2026-11-30 14:41	ilerleme	v6 A/B: atlama değişmedi
 2026-11-30 14:41	2026-11-30 14:48	ilerleme	toplu render grup 1 (#1-5) denetim
-2026-11-30 15:01	2026-11-30 15:01	ilerleme	toplu render grup 2 denetim, grup 3 başladı
-2026-11-30 15:21	2026-11-30 15:21	ilerleme	toplu render grup 3 denetim, grup 4 başladı
-2026-11-30 15:41	2026-11-30 15:41	ilerleme	toplu render grup 4 denetim, grup 5 başladı
-2026-11-30 16:01	2026-11-30 16:01	ilerleme	toplu render grup 5 denetim, toplu render bitti
+2026-11-30 15:01	2026-11-30 15:21	ilerleme	toplu render grup 2 denetim, grup 3 başladı
+2026-11-30 15:21	2026-11-30 15:41	ilerleme	toplu render grup 3 denetim, grup 4 başladı
+2026-11-30 15:41	2026-11-30 16:01	ilerleme	toplu render grup 4 denetim, grup 5 başladı
+2026-11-30 16:01	2026-11-30 16:21	ilerleme	toplu render grup 5 denetim, toplu render bitti
 2026-11-30 16:21	2026-11-30 16:25	ilerleme	Spartacus bant teşhisi (giysi modeli açık uyluğu 0 görüyor)
 2026-11-30 16:25	2026-11-30 16:56	ilerleme	#25 profil oval titreme düzeltmesi
 2026-11-30 16:56	2026-11-30 17:02	ilerleme	nabız: liste gözden geçirme
@@ -108,11 +108,11 @@
 2026-11-30 17:06	2026-11-30 17:26	ilerleme	KADIN_VLM A/B kabul, #13 ve Alien karar videosu render+denetim
 2026-11-30 17:26	2026-11-30 17:32	yöntem	BHC iz_puanla + kulüp VLM sorusu denemesi
 2026-11-30 17:34	2026-11-30 17:41	ilerleme	karar kartları: kulüp kuralı kodu, CHL kontrol, GoT yatak çelişkisi
-2026-11-30 17:41	2026-11-30 17:42	yöntem	samimiyet kapısı kodu + kuyruk
+2026-11-30 17:41	2026-11-30 18:01	yöntem	samimiyet kapısı kodu + kuyruk
 2026-11-30 18:01	2026-11-30 18:02	yöntem	döşemeli segmentasyon denemesi (#13)
 2026-11-30 18:02	2026-11-30 18:21	yöntem	samimiyet kapısı ölçümü (red)
 2026-11-30 18:25	2026-11-30 18:34	ilerleme	kulüp A/B kabul, BHC render + kart
-2026-11-30 18:41	2026-11-30 18:41	yöntem	kart kontrolü + röntgen VLM sorusu denemesi başlatıldı
+2026-11-30 18:41	2026-11-30 18:43	yöntem	kart kontrolü + röntgen VLM sorusu denemesi başlatıldı
 2026-11-30 18:43	2026-11-30 18:45	yöntem	röntgen VLM sorusu (red)
 2026-11-30 18:45	2026-11-30 19:01	ilerleme	titreme kalıntısı analizi, 26 klip yeniden render başlatıldı
 2026-11-30 19:05	2026-11-30 19:21	ilerleme	yeniden render sürerken 1-8 kare denetimi (temiz)
@@ -133,7 +133,7 @@
 2026-11-30 21:57	2026-11-30 22:01	yöntem	anlatım projesi: araştırma ajanı başlatıldı
 2026-11-30 22:01	2026-11-30 22:10	ilerleme	anlatım adım 1: kuyruk modülü
 2026-11-30 22:21	2026-11-30 22:37	ilerleme	anlatım: kareler, Piper, ASR, harness testleri
-2026-11-30 22:50	2026-11-30 22:38	ilerleme	anlatım: ASR önbelleği + harness bağlayıcısı
+2026-11-30 22:50	2026-11-30 22:50	ilerleme	anlatım: ASR önbelleği + harness bağlayıcısı
 2026-11-30 22:40	2026-11-30 22:50	ilerleme	geri bildirim: yorum kaybı, numpy, profil saç, #15
 2026-11-30 23:10	2026-11-30 23:27	ilerleme	baş payı, güven ölçüsü v1, sayfa ses/tur
 2026-11-30 23:55	2026-12-01 00:03	ilerleme	kaplama ölçüsü, pencere kişi sınırı, anlatım 10 olay + jüri
@@ -144,8 +144,8 @@
 2026-12-01 01:25	2026-12-01 01:45	ilerleme	Sapiens2 adım 2 + BB hazırlığı
 2026-12-01 01:45	2026-12-01 02:39	ilerleme	Sözlü içerik süzgeci + ASR takılma düzeltmesi
 2026-12-01 02:40	2026-12-01 03:02	ilerleme	BB başlatma + BB sözlü süzgeç
-2026-12-01 03:25	2026-12-01 03:25	ilerleme	#10 alarm-kadın-yok kuralı incelemesi (red)
-2026-12-01 03:40	2026-12-01 03:42	ilerleme	Sözlü kart entegrasyonu + bolum_izle sözlü adımı
+2026-12-01 03:25	2026-12-01 03:40	ilerleme	#10 alarm-kadın-yok kuralı incelemesi (red)
+2026-12-01 03:40	2026-12-01 04:00	ilerleme	Sözlü kart entegrasyonu + bolum_izle sözlü adımı
 2026-12-01 04:01	2026-12-01 04:37	ilerleme	Sözlü süzgeç A/B + kabul
 2026-12-01 06:00	2026-12-01 06:41	ilerleme	BB izleme (VLM aşaması) + sözlü toplu
 2026-12-01 07:00	2026-12-01 07:43	ilerleme	BB atlama denetimi + ic_seksi kadın kapısı (red) + JOY_MALE_SHOT ayarı
@@ -158,14 +158,15 @@
 2026-12-01 14:30	2026-12-01 15:02	ilerleme	VLM bandı, v4
 2026-12-01 15:00	2026-12-01 16:01	ilerleme	bant parça kuralı, denetim aracı, v4
 2026-12-01 16:02	2026-12-01 16:21	yöntem	denetimi iş akışına bağlama + hafıza; render yavaşlama teşhisi, uzun-render-dondur dersi
-2026-12-01 17:21	2026-12-01 17:23	ilerleme	set kliplerinde bant etkisi aracı + pozitif kontrol
-2026-12-01 17:41	2026-12-01 17:41	ilerleme	denetim aracına kayık bant sınıfı
+2026-12-01 17:21	2026-12-01 17:41	ilerleme	set kliplerinde bant etkisi aracı + pozitif kontrol
+2026-12-01 17:41	2026-12-01 18:01	ilerleme	denetim aracına kayık bant sınıfı
 2026-12-01 18:01	2026-12-01 18:07	ilerleme	denetim kayık sınıfı → v5 kaçağı → çekim-tam son çare, v6
-2026-12-01 18:21	2026-12-01 18:21	yöntem	pozitif kontrol dersi (hafıza)
-2026-12-01 18:41	2026-12-01 18:42	ilerleme	son çareyi yedeğe çevirme (Spartacus aşırı siluet)
-2026-12-01 19:01	2026-12-01 19:01	ilerleme	iç çamaşırı sahne tarama aracı
+2026-12-01 18:21	2026-12-01 18:41	yöntem	pozitif kontrol dersi (hafıza)
+2026-12-01 18:41	2026-12-01 19:01	ilerleme	son çareyi yedeğe çevirme (Spartacus aşırı siluet)
+2026-12-01 19:01	2026-12-01 19:21	ilerleme	iç çamaşırı sahne tarama aracı
 2026-12-01 19:21	2026-12-01 19:26	ilerleme	v6 denetimi, hizalama, 701 kaçağı, komşu kuralı, v7
-2026-12-01 19:41	2026-12-01 19:42	ilerleme	denetim ölçüm hatası incelemesi
+2026-12-01 19:41	2026-12-01 20:01	ilerleme	denetim ölçüm hatası incelemesi
 2026-12-01 20:01	2026-12-01 20:07	yöntem	kaynak modlu tarama, pozitif kontrol, 738/699, v8
-2026-12-01 20:21	2026-12-01 20:21	yöntem	bölüm akışına render öncesi kaynak taraması
-2026-12-01 20:41	2026-12-01 20:42	yöntem	bant regresyon testi (altın maske)
+2026-12-01 20:21	2026-12-01 20:41	yöntem	bölüm akışına render öncesi kaynak taraması
+2026-12-01 20:41	2026-12-01 21:01	yöntem	bant regresyon testi (altın maske)
+2026-12-01 21:01	2026-12-01 21:01	yöntem	zaman defteri süre düzeltmesi

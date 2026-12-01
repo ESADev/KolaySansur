@@ -1,5 +1,6 @@
 """research/gercek/zaman_defteri.tsv → son 24 saatte yöntem payı ve bu bloğun türü önerisi.
-  python tools/zaman_orani.py            (kural: memory/arastirma-orani.md)"""
+  python tools/zaman_orani.py            (kural: memory/arastirma-orani.md)
+Kayıt bloğun SONUNDA yazılmalı (başta yazınca bitiş=başlangıç, süre 0 → oran bozuluyordu, 1 Ara 21:00)."""
 import datetime as dt
 from pathlib import Path
 p = Path(__file__).resolve().parents[1] / "research/gercek/zaman_defteri.tsv"

@@ -872,3 +872,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   render SONRASI erkek_bant_denetim + ic_sahne_tarama (çıktı, hizalı). Teslim zinciri: kaynak taraması → render →
   çıktı taraması + acilan_denetim → "hazır".
 - (20:42) YÖNTEM: tools/bant_regresyon.py + tests/altin/bb_s01e01_bant.npz (7 düzeltilmiş kaçak karenin altın maskesi). Varsayılanda 7/7 OK; pozitif kontrol (KOMSU/CEKIM_TAM/CEKIM=0) 7/7 GERİ AÇILDI ✓. Avret kuralı değişince koşulacak.
+- (21:01) YÖNTEM: zaman_defteri'nde 38 kayıt bitiş=başlangıç yazılmıştı (süre 0) → oran sürekli 'YÖNTEM zorunlu' diyordu. Süre 5 dk altı kayıtlar sonraki kayda kadar (≤20 dk, nabız aralığı) uzatıldı; düzeltme sonrası yöntem payı %15. Kayıt artık blok SONUNDA yazılacak.
