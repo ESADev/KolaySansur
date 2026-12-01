@@ -90,6 +90,7 @@ ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
+KOMSU_ADIM = int(os.environ.get("KS_AVRET_KOMSU_ADIM", "4"))
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
@@ -542,15 +543,40 @@ class Serit:
             cek_ = {sh for (t, sh), v in iz_acik.items() if v and t in ten_iz and _alt_kanit(t, sh)}
             # Komşu çekim (±1): aynı sahnenin devamı, etiketler örtülü (ateş/ot; BB 50:55 çekim 701, ten 0.06, önceki
             # çekim VLM ic 0.97). Komşuda ten_iz ya da nude ortancası ≥ KOMSU_NUDE olan izler de dahil.
-            komsu_ = {sh + d for sh in cek_ for d in (-1, 1)} - cek_ if CEKIM_KOMSU else set()
+            def _ciplak(t, tr):
+                return bool(tr.get("samples")) and (t in ten_iz or float(np.median(
+                    [x["tags"].get("nude", 0) for x in tr["samples"]])) >= KOMSU_NUDE)
+            komsu_, komsu1_ = set(), set()
+            if CEKIM_KOMSU:
+                # Zincirleme (BB 0:30 çekim 7: kanıt çekim 5'te, sürücü Walt iki çekim ötede külotla, tek adım yetmedi):
+                # komşu çekimde çıplak gövdeli iz varsa o çekim de tohum olur, en çok KOMSU_ADIM adım.
+                iz_sh_ = {}
+                for t, tr in analysis["tracks"].items():
+                    iz_sh_.setdefault(tr["shot"], []).append((t, tr))
+                gorulen_, uc_ = set(cek_), set(cek_)
+                for adim_ in range(KOMSU_ADIM):
+                    yeni_ = {sh + d for sh in uc_ for d in (-1, 1)} - gorulen_
+                    komsu_ |= yeni_; gorulen_ |= yeni_
+                    if adim_ == 0:
+                        komsu1_ = set(yeni_)
+                    uc_ = {sh for sh in yeni_ if any(_ciplak(t, tr) for t, tr in iz_sh_.get(sh, []))}
+                    if not uc_:
+                        break
             def _komsu_iz(t, tr):
-                if tr["shot"] not in komsu_ or not tr.get("samples"):
-                    return False
-                return t in ten_iz or float(np.median([x["tags"].get("nude", 0) for x in tr["samples"]])) >= KOMSU_NUDE
+                return tr["shot"] in komsu_ and _ciplak(t, tr)
             for t, tr in analysis["tracks"].items():
                 # Yalnız kendisi de çıplak gövdeli görünen izler (giyinik kalabalık hariç: sınıf/parti çekimleri, 1 Ara)
                 # ya da kendi örneğinde alt gövde etiketi olan iz (çıplak gövde etiketi yok ama iç çamaşırı yakın planı:
                 # BB 41:27 iz 2767, v5 denetimi) → ten kümesine de alınır, ALT_MASKE yolundan maske − kafa
+                uzak_ = tr["shot"] in komsu_ and tr["shot"] not in komsu1_
+                if uzak_:
+                    # Zincirin 2.+ adımı: kanıttan uzak, giyinik sahneye taşabiliyor (BB 25:03 baskın, 42:05 laboratuvar:
+                    # tam siluet koca siyah leke) → yalnız çıplak gövdeli iz, yalnız bel-diz şeridi
+                    if _ciplak(t, tr):
+                        ten_iz.add(t)
+                        for x in self.iz.get(t, []):
+                            iz_acik[(t, x[3])] = True
+                    continue
                 if CEKIM_KOMSU and tr["shot"] in komsu_ and not _komsu_iz(t, tr):
                     # Komşu çekimde giyinik görünen iz de en az bel-diz bandı alır: gömlek + külot, kadraj belden kesik
                     # (BB 52:48 çekim 738, VLM ic 0.0002, ten etiketi yok; v1'den beri görünür) → yalnız şerit, tam değil

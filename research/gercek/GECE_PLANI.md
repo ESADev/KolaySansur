@@ -873,3 +873,11 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   çıktı taraması + acilan_denetim → "hazır".
 - (20:42) YÖNTEM: tools/bant_regresyon.py + tests/altin/bb_s01e01_bant.npz (7 düzeltilmiş kaçak karenin altın maskesi). Varsayılanda 7/7 OK; pozitif kontrol (KOMSU/CEKIM_TAM/CEKIM=0) 7/7 GERİ AÇILDI ✓. Avret kuralı değişince koşulacak.
 - (21:01) YÖNTEM: zaman_defteri'nde 38 kayıt bitiş=başlangıç yazılmıştı (süre 0) → oran sürekli 'YÖNTEM zorunlu' diyordu. Süre 5 dk altı kayıtlar sonraki kayda kadar (≤20 dk, nabız aralığı) uzatıldı; düzeltme sonrası yöntem payı %15. Kayıt artık blok SONUNDA yazılacak.
+- (21:55) v8 çıktı denetimi: süre 2981 sn, moov başta ✓; acilan_denetim (v1→kadın, 58 sn) temiz; ic_sahne_tarama çıktı
+  sayfa 00-03'te KAÇAK: açılış 0:30.5-0:31.7 (çekim 7) kokpitte külotlu sürücü Walt'ın uylukları bantsız.
+  Sebep: alt gövde kanıtı yalnız çekim 5'te (iz 6 ALT 0.57-0.72); komşu kuralı tek adım → 4 ve 6 kapsandı, 7 iki adım ötede.
+  Düzeltme: KOMSU zincirleme (KS_AVRET_KOMSU_ADIM=4): komşu çekimde çıplak gövdeli iz (ten_iz ya da nude ortanca ≥0.2)
+  varsa çekim yeni tohum. 1. adım eski davranış; 2.+ adımda yalnız çıplak gövdeli iz, yalnız şerit (tam siluet giyinik
+  sahnede koca siyah leke yapıyordu: 523/525/632/705). Etki: +13 çekim, eklenen tüm çekimler kaynak+maske ile bakıldı;
+  293/295'te küçük fazla. bant_regresyon 7/7 OK. v9 başladı. Kaynak taraması v8 öncesi 96 çekimdi ve çekim 7 kapsamda
+  değildi (tam_yedek ±1 dışı) → tarama kapsamı da aynı kümeden geldiği için kör noktayı paylaşıyordu.
