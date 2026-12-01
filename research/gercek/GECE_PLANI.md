@@ -717,3 +717,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   hayal_ettiren 906-964 sn (doğum günü yatak sahnesi), ima_hafif 1896/2485/2727 (kısa). Anlatım cümleleri edepli.
   BB render KS_SOZLU'suz başlayacak (ortam değişkeni işin başında sabit). Render bitince: 906-964 görsel kuralla
   (yatak bağlamı) atlanmış mı bak; değilse KS_SOZLU=1 ile yeniden render.
+- (03:03) Sözlü yedek (harness'siz) ölçümü: kelime listesi işe yaramaz, RED.
+  21 döküm, Claude etiketleri referans: atla-sınıfı 4 aralığın 0'ı yakalandı (hayal ettiren konuşma açık kelime
+  kullanmıyor), 8 vuruşun hepsi küfür/hakaret ("fuck you", "dick" hakaret anlamında). Harness'siz yol için dil modeli
+  gerekir: Qwen3-VL 2B'nin metin kipi (GPU boşalınca aynı 21 dökümde ölç; ölçüt Claude'la uyum).
