@@ -760,3 +760,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   analyze zincirine eklendi; karar kapısı KS_IC_KADIN=<eşik> (yoksa kapalı, cevapsız çekimde kapı açık). GPU boşalınca:
   korpus + BB'de `python -m kolaysansur.gercek.vlm WORK --ic-kadin` (GPU), sonra A/B KS_IC_KADIN=0.5 (BB Walt külotu,
   CHL araba yıkayan kadın kontrolü). BB render: 287/451 grup, tek uzun grup ~27 dk sürdü; bellek 6.0-6.3 GB sabit (sınır 7G).
+- (09:01) BB render: yayma bitti (6551 sn, 451 grup); şimdi 'avret pozu' 18461 kare CPU'da (~5.5 kare/sn, GPU %0). PERF notu: avret pozu GPU'da mı koşabilir? (render-performance: önce profille). RAM 3 GB yalnız render + sistem (elasticsearch/kibana kullanıcınınki, dokunulmadı).
+- (09:21) PERF adayı: avret.Poz (RTMO-m) ve giysi oturumu CPUExecutionProvider'a sabit (avret.py:87, :247). Render'ın son aşaması (BB 18461 kare ~55 dk) GPU %0'da. GPU boşken kolaysansur.gpu.providers ile kare/sn ölç; ≥3x ise POZ_GPU ayarı (VRAM ≥1 GB kuralını koru).
