@@ -37,7 +37,9 @@ CEVAP_SEMA = {
 
 def olaylar(scenes: list[dict], fps: float) -> list[dict]:
     """skip sahneleri → [{bas, son, n_atlama, kategoriler}] (BIRLESTIR_SN ile birleştirilmiş, MIN_OLAY_SN süzgeçli)."""
-    sk = sorted(((s["start"], s["end"], s.get("categories", [])) for s in scenes if s.get("action") == "skip"))
+    # Yalnız sözlü atlamalar ayrıca anlatılmaz: anlatımı sozlu.json'da zaten var (ikinci harness çağrısı olmasın)
+    sk = sorted(((s["start"], s["end"], s.get("categories", [])) for s in scenes if s.get("action") == "skip"
+                 and s.get("categories") != ["sozlu"]))
     out: list[dict] = []
     for a, b, c in sk:
         if out and a - out[-1]["son"] <= BIRLESTIR_SN:
@@ -341,7 +343,14 @@ def kartlar(work: str | Path) -> list[tuple[float, float, str]]:
             continue
         i = json.loads((d / "istek.json").read_text())
         out.append((i["bas"], min(i["son"], i["bas"] + kart_suresi(c["metin"])), c["metin"]))
-    return out
+    # Sözlü atlamaların kartı sozlu.json "anlatim" alanından (KS_SOZLU açıksa); görsel olay kartıyla çakışan eklenmez
+    from . import video as _v
+    if _v.SOZLU:
+        from . import sozlu as _s
+        for a, b, m in _s.atlanacak(work, hafif=_v.SOZLU_HAFIF):
+            if m and not any(x[0] - 1 <= a <= x[1] + 1 or a - 1 <= x[0] <= b + 1 for x in out):
+                out.append((a, min(b, a + kart_suresi(m)), m))
+    return sorted(out)
 
 
 def kart_gorsel(kare, metin: str):

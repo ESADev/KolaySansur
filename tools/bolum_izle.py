@@ -75,6 +75,16 @@ def main(dizi, sezon, bolum, imdb):
         log("asr (yalnız analiz için, videoya girmez)")
         from kolaysansur import anlatim
         anlatim.konusma(W, str(v))
+    # Sözlü içerik (kullanıcı kuralı: saf erotik / hayal ettiren konuşma atlanır, yerine kısa yazı kartı). Harness yoksa
+    # sessizce geçilir (render görsel kurallarla yine çalışır).
+    import os
+    try:
+        from kolaysansur import sozlu
+        log("sözlü süzgeç")
+        sozlu.calistir(W, str(v))
+        os.environ["KS_SOZLU"] = "1"; os.environ["KS_ANLATIM"] = "1"
+    except Exception as e:      # noqa: BLE001
+        log(f"sözlü süzgeç atlandı: {e}")
     out = IZLE / f"{dizi.replace(' ', '.')}.S{sezon:02d}E{bolum:02d}.kolaysansur.mp4"
     tmp = W / "render.mp4"
     adim("render", [PY, "-m", "kolaysansur", "render", str(W), "-l", "kadin", "-o", str(tmp)], W / "render.log")

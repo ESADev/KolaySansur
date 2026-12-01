@@ -730,3 +730,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   örneğe bakıldı: 11'i erkek (uzun saç/yakın plan; NudeNet yanlış kadın yüzü), 1'i kız çocuk → kaçak kadın da değil.
   Kanıt betiği scratchpad/kadinsiz.py (kalıcı değil). #10 pencere yalnız listeyle atlanıyor; tek yol küçük figür için
   döşemeli ikinci geçiş (SAHI, research/gercek/kanit/sahi_deneme.py) — GPU işi, BB sonrası.
+- (03:42) Sözlü kartı: anlatim.kartlar KS_SOZLU açıkken sozlu.json 'anlatim' alanından kart ekler (görsel olay kartıyla
+  çakışmayan); anlatim.olaylar yalnız-sözlü atlamaları harness'e ikinci kez göndermez. CoG 7304 sınaması: karar 59.4-69.1
+  sozlu, kart 59.7-68.0 "Arkadaşıyla konuşurken, gazeteci bir kadınla birlikte olduğunu doğrular." (render GPU boşalınca).
+  bolum_izle.py: render öncesi sözlü süzgeç + KS_SOZLU=1 KS_ANLATIM=1 (harness yoksa geçer). Şu anki BB koşusu eski
+  betikle başladı → render sonrası 906-964 kontrolü, gerekirse KS_SOZLU=1 KS_ANLATIM=1 yeniden render.
+  Liste durumu: sabah geri bildirim maddelerinin hepsi kapandı/karar bekliyor (#15 iç çamaşırı, sozlu_esik). Sıradaki
+  GPU işleri (BB sonrası): Sapiens2 adım 3, #10 döşemeli ikinci geçiş, Qwen metin sözlü yedeği, CoG kart demosu.
