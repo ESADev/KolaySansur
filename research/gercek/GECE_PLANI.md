@@ -741,3 +741,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   City of God −10 kaçan; Crash −9 kaçan, +6 uzak (136-140 taciz konuşması, hayal_ettiren — gerçek içerik). Yalnız sozlu.json
   olan 21 klipte etkili (harness yoksa dosya yok → etkisiz). Set #9 #10 #20'de sozlu.json var ama atla-sınıfı yok → render yok.
   Korpus kayıtları soz0 (taban) koşusuyla yazıldı; varsayılan değişti → sonraki A/B'lerde taban YENİDEN koşulmalı.
+- (04:42) Korpus geneli ASR başladı (asr-korpus, CPU 300%, 109 klip; log out/asr_korpus.log; tools/asr_toplu.py). Sonra sözlü
+  süzgeç tüm korpusta (klip başına ~1 çağrı, sonnet) → yeni taban + A/B. BB analizi bu sırada 7.9 kare/sn (etkilenmedi).
+  NOT: KS_SOZLU varsayılanı 1 olduğu için BB render'ı (henüz başlamadı) sözlü atlamayı içerecek (906-964); KS_ANLATIM
+  ayarlı olmadığından kartsız. Kart için sonra KS_ANLATIM=1 ile yeniden render seçeneği.
