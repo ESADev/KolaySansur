@@ -24,3 +24,10 @@ opencode yavaş (208 sn); codex yeniden giriş istiyor. Tuzak: piper-tts onnxrun
 
 KARAR 30 Kas 23:25 (kullanıcı, Piper örneklerini dinledikten sonra): "idare eder ama seslendirmeye gerek yok aslında.
 kullanıcılar ekrandaki açıklamayı okusun daha iyi olur." → TTS/Piper YOK; anlatım yalnız ekranda yazı kartı.
+
+Durum 1 Ara 04:40: SÖZLÜ İÇERİK SÜZGECİ (kolaysansur/sozlu.py) varsayılan açık (A/B kaçan −19, uzak +6). Döküm metni
+~5 dk pencerelerle `claude -p --model sonnet --tools ""` şemalı; sınıf saf_erotik/hayal_ettiren → atla + yazı kartı
+(sozlu.json "anlatim"), ima_hafif atlanmaz (kullanıcı kararı /yeni sozlu_esik kartında bekliyor). Film başı ~15 çağrı/79 sn.
+Kelime listesi yedeği işe yaramaz (hayal ettiren konuşma açık kelime kullanmıyor, küfürler yanlış vuruyor).
+ASR TUZAĞI: faster-whisper large-v3-turbo 20 klibin 13'ünde tek parçayı 20-100 sn'ye yayıp sonrasını düşürüyordu →
+anlatim.konusma'da UZUN_PARCA_SN=20 üstü parça VAD'siz + condition_on_previous_text=False yeniden dökülür.
