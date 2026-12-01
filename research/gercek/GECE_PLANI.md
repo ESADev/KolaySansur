@@ -749,3 +749,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (06:41) BB: analiz 06:00 bitti, VLM (puanla→iz→kulüp→samimi) analiz sürecinde CPU'da (GPU oturumları süreçte tutulu olduğu için kasıtlı) ~1 sa+ sürüyor, GPU boş bekliyor. İYİLEŞTİRME (bolum_izle): analizi VLM'siz koştur (ayar ekle), sonra ayrı süreçte vlm --gpu. Ölçülmeden yapılmadı.
 - (07:03) BB atlama denetimi: 44 atlama/706 sn; ic_seksi 13 sahne Walt'ın külotu (erkek, kareler denetlendi) → KS_IC_SEKSI_KADIN kapısı (çekimde işaretli kadın izi yoksa ic_seksi + komşuları düşer). BB'de 706→625 sn. A/B ick1→ick0 koşuyor (taban sonra, kayıtları geri yazar).
 - (07:22) BB erkek çıplaklık fazlası: 1:15-1:41 (Walt gömleksiz/külot, kare_nude 0.70 + sekans/devam), 3:26-3:50 (iz 130 Walt yanlış kadın + sahipsiz 'panties' 1girl), 17:32-17:44 (MR'da gömleksiz Walt). JOY_MALE_SHOT ortam değişkenine bağlandı (KS_JOY_MALE_SHOT, varsayılan 0): BB'de 17:32-17:44 düşüyor, 625→617 sn. A/B jm1 ick sonrasına sırada.
+- (07:39) RED: KS_IC_SEKSI_KADIN (flagged kadın izi yoksa ic_seksi düşer). A/B ick0→ick1: kaçan 1836→1846 (+10, CHL 88-100
+  araba yıkayan kadın — izi işaretli değil), uzak −6. Ayırıcı sinyal arandı, hiçbiri Walt (BB) ile CHL kadınını ayırmıyor:
+  JoyTag 1girl (Walt çekimleri 0.61-0.93!, CHL 0.72), NudeNet FACE_FEMALE (Walt ≤0.57, CHL 0.16), SigLIP2 kadın−erkek
+  kare gömmesi (Walt −0.04..+0.047, CHL ≤0.021), vlm_iz (Walt izleri aday değil, sorulmamış). YÖNTEM önerisi: ic_seksi
+  tohumu çıkan çekimde VLM'e kırpım/kare sorusu "the person in underwear is a man / a woman" (çekim başına 1 soru,
+  ucuz). GPU boşalınca. Kod KS_IC_SEKSI_KADIN=0 varsayılanla kalıyor.
+- (07:41) RAM 3 GB (BB render 5.3 GB) → ab-jm DURDURULDU, korpus sonuc.json'ları yarım jm1 durumunda. BB render bitince: tools/ab/ab_gen.sh jm1 "KS_JOY_MALE_SHOT=1"; tools/ab/ab_gen.sh jm0 "" (taban son).
