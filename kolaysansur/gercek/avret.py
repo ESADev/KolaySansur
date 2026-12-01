@@ -85,6 +85,7 @@ IC_ETIKET = ("underwear", "male_underwear", "briefs", "boxers", "panties", "unde
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
 ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayılan kapalı
 TAM_IC, TAM_KADIN = 0.5, 0.5
+VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
 TEN_ETIKET = ("topless_male", "shirtless", "male_underwear", "briefs", "loincloth")   # underwear/nude/navel herkeste 0.1-0.2 gürültü
 TEN_ETIKET_ESIK = float(os.environ.get("KS_AVRET_TEN_ETIKET", "0.1"))
@@ -484,6 +485,14 @@ class Serit:
                 r_ = vlm.get(str(analysis["tracks"][t]["shot"]), {})
                 if r_.get("ic", 0) >= TAM_IC and (r_.get("ic_kadin") is None or r_["ic_kadin"] < TAM_KADIN):
                     self.tam.add(t)
+        # VLM bandı: çıplak gövdeli erkek izi (ten_iz) + çekimin VLM "yalnız iç çamaşırı" cevabı evet → iz açık (bant).
+        # Ters ışıkta giysi modeli ölçemiyor (BB 0:26 araba: oran hep None, dizler açık). ic_kadin'e bakılmaz: bant
+        # kadında da zararsız (zaten karartılıyor), Qwen bu çekimde Walt'a "kadın" diyordu.
+        self.vlm_ac: set = set()
+        if VLM_BANT and vlm:
+            for t in ten_iz:
+                if vlm.get(str(analysis["tracks"][t]["shot"]), {}).get("ic", 0) >= TAM_IC:
+                    self.vlm_ac.add(t)
         self.iz: dict[str, list] = {}       # iz → [(kare, kp, oran, çekim, kutu)]
         for f, kisiler in sorted(((int(k), v) for k, v in veri["kareler"].items())):
             for t, (kp, oran, kutu) in kisiler.items():
@@ -502,6 +511,9 @@ class Serit:
                 if x[2] is not None:
                     olc.setdefault((t, x[3]), []).append(x[2])
         iz_acik = {k: float(np.mean(v)) >= ACIK_PAY for k, v in olc.items()}
+        for t in self.vlm_ac:
+            for x in self.iz.get(t, []):
+                iz_acik[(t, x[3])] = True
         # İç çamaşırı: giysi modelinde (ATR) iç çamaşırı sınıfı yok; külot şeridi kaplayınca ten oranı eşiğin altında
         # kalıyor, kişi giyinik sayılıyordu (BB S01E01 2471 sn: Walt önden beyaz külotla, oran 0.04-0.07 → bantsız).
         # İzin JoyTag iç çamaşırı etiketlerinin ortancası IC_ESIK'i geçerse iz o çekimde açık (fazla zararsız).

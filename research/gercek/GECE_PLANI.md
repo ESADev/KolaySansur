@@ -818,3 +818,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (14:22) SON ÇARE HAZIR (kapalı): KS_ERKEK_TAM=1 → ten_iz ∩ çekim vlm ic≥0.5 & ic_kadin<0.5 izinde baş (kafa kutusu +%15, saç dahil) hariç tüm iz maskesi.
   BB'de 19 iz/18 çekim (hepsi Walt külot/önlük), görsel doğru. Kaçırdığı: çekim 4 (0:26 araba, ic_kadin 0.75 yanlış) oturan Walt uyluğu. 18:00 kararı için bekliyor.
 - (14:27) ETEK v2 BB: açık iz 57→75 (+18, düşen 0), hedef 3108 içeride; yeni 18 çekim denetlendi: Walt külot/önlük çekimleri (551/552/627/648/671/675/679) bantlı, fazla küçük (sınıf/oto yıkama birkaç leke, 622 Jesse omzu). BB v4 render başladı (out/bb_v4.sh).
+- (14:42) KS_AVRET_VLM=1: ten_iz (çıplak gövdeli erkek) + çekim vlm ic≥0.5 → iz açık (bant; tam beden değil). BB 6 yeni iz, görünür 4 çekim (0:27 araba uyluk, 43:22 karavan, 50:03 arkadan külot, 51:03 alev) — hepsi doğru, fazla yok. v4 bu kuralla yeniden başlatıldı.
