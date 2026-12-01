@@ -65,6 +65,7 @@ def main() -> None:
             vlm.iz_puanla(args.work, gpu=False)
             vlm.kulup_puanla(args.work, gpu=False)
             vlm.samimi_puanla(args.work, gpu=False)
+            vlm.ic_kadin_puanla(args.work, gpu=False)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video

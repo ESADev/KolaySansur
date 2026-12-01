@@ -188,6 +188,17 @@ def samimi_puanla(work: str | Path, gpu: bool = False) -> Path:
     return ek_soru(work, "samimi", SAMIMI_SORU, lambda r: r.get("yatak", 0) >= SAMIMI_YATAK, gpu)
 
 
+IC_KADIN_SORU = ("Is the person wearing only underwear or lingerie in this image a woman or a girl? "
+                 "Answer Yes or No.")
+IC_KADIN_IC = 0.5     # yalnız ic ≥ bu çekimler (video.IC_SEKSI_VLM ile aynı)
+
+
+def ic_kadin_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """ic ≥ IC_KADIN_IC çekimlere IC_KADIN_SORU → r["ic_kadin"]. iç çamaşırı atlaması yalnız kadın için (kullanıcı
+    kuralı; Breaking Bad 1x01 Walt'ın külotu JoyTag'de 'panties', tüm statik sinyaller CHL kadınıyla karışıyor)."""
+    return ek_soru(work, "ic_kadin", IC_KADIN_SORU, lambda r: r.get("ic", 0) >= IC_KADIN_IC, gpu)
+
+
 def ek_soru(work: str | Path, anahtar: str, soru: str, filtre, gpu: bool = False) -> Path:
     """vlm.json'da filtre(r) çekimlere soru (çekim içinde 1-3 kare, maks) → r[anahtar]. Eksik olanı sorar."""
     work = Path(work)
@@ -397,5 +408,6 @@ if __name__ == "__main__":
     ap.add_argument("work")
     ap.add_argument("--cpu", action="store_true")
     ap.add_argument("--iz", action="store_true", help="yalnız iz kırpımı (çift) puanı")
+    ap.add_argument("--ic-kadin", action="store_true", help="yalnız iç çamaşırı cinsiyet sorusu")
     x = ap.parse_args()
-    print((iz_puanla if x.iz else puanla)(x.work, gpu=not x.cpu), file=sys.stderr)
+    print((ic_kadin_puanla if x.ic_kadin else iz_puanla if x.iz else puanla)(x.work, gpu=not x.cpu), file=sys.stderr)

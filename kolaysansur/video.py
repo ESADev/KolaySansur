@@ -92,6 +92,8 @@ SOZLU_HAFIF = __import__("os").environ.get("KS_SOZLU_HAFIF", "0") == "1"
 VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
 IC_SEKSI = __import__("os").environ.get("KS_IC_SEKSI", "1") == "1"   # "iç çamaşırlı seksi sahneleri atla" ayarı
 IC_SEKSI_KADIN = __import__("os").environ.get("KS_IC_SEKSI_KADIN", "0") == "1"   # ic_seksi yalnız kadın izli çekimde (A/B)
+_ick = __import__("os").environ.get("KS_IC_KADIN", "")
+IC_KADIN: float | None = float(_ick) if _ick else None   # vlm ic_kadin eşiği (yok: kapalı; A/B bekliyor)
 IC_SEKSI_VLM = float(__import__("os").environ.get("KS_IC_SEKSI_VLM", "0.5"))   # çekimde VLM iç çamaşırı/mayo puanı
 IC_SEKSI_TOHUM = __import__("os").environ.get("KS_IC_SEKSI_TOHUM", "0") == "1"
 IC_SEKSI_TAG = float(__import__("os").environ.get("KS_IC_SEKSI_TAG", "0.45"))   # ...ve açık iç çamaşırı etiketi (JoyTag)
@@ -1024,7 +1026,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 neden.append(f"vlm_opus:{r_['opus']:.2f}")
             if VLM_IC is not None and r_.get("ic", 0) >= VLM_IC:
                 neden.append(f"vlm_ic:{r_['ic']:.2f}")
-            elif IC_SEKSI and r_.get("ic", 0) >= IC_SEKSI_VLM and seksi_.get(n_, (0, ""))[0] >= IC_SEKSI_TAG:
+            elif (IC_SEKSI and r_.get("ic", 0) >= IC_SEKSI_VLM and seksi_.get(n_, (0, ""))[0] >= IC_SEKSI_TAG
+                  and (IC_KADIN is None or r_.get("ic_kadin", 1.0) >= IC_KADIN)):
                 # İç çamaşırı açıklığa göre (kullanıcı 30 Kas sabah, #15): bikini/külot/sütyen/dantel gibi göğüs-kalça
                 # yarı açıksa atla; atlet + uzun şort gibi kapalıysa karartma yeter. Genel ayar: KS_IC_SEKSI.
                 neden.append(f"ic_seksi:{seksi_[n_][1]}:{seksi_[n_][0]:.2f}")

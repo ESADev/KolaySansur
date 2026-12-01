@@ -756,3 +756,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   tohumu çıkan çekimde VLM'e kırpım/kare sorusu "the person in underwear is a man / a woman" (çekim başına 1 soru,
   ucuz). GPU boşalınca. Kod KS_IC_SEKSI_KADIN=0 varsayılanla kalıyor.
 - (07:41) RAM 3 GB (BB render 5.3 GB) → ab-jm DURDURULDU, korpus sonuc.json'ları yarım jm1 durumunda. BB render bitince: tools/ab/ab_gen.sh jm1 "KS_JOY_MALE_SHOT=1"; tools/ab/ab_gen.sh jm0 "" (taban son).
+- (08:03) YÖNTEM uygulandı (koşulmadı): vlm.ic_kadin_puanla (ic ≥0.5 çekimlere 'iç çamaşırlı kişi kadın mı' sorusu → r[ic_kadin]),
+  analyze zincirine eklendi; karar kapısı KS_IC_KADIN=<eşik> (yoksa kapalı, cevapsız çekimde kapı açık). GPU boşalınca:
+  korpus + BB'de `python -m kolaysansur.gercek.vlm WORK --ic-kadin` (GPU), sonra A/B KS_IC_KADIN=0.5 (BB Walt külotu,
+  CHL araba yıkayan kadın kontrolü). BB render: 287/451 grup, tek uzun grup ~27 dk sürdü; bellek 6.0-6.3 GB sabit (sınır 7G).
