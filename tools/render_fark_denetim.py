@@ -20,6 +20,9 @@ args = sys.argv[3:]
 only = None
 if "--only" in args:
     k = args.index("--only"); only = [tuple(map(int, p.split("-"))) for p in args[k + 1].split(",")]; del args[k:k + 2]
+ALT = "--alt" in args
+if ALT:
+    args.remove("--alt")   # yalnız maske kutusunun alt %65'i: yakın planda bilerek açılan yüz/saç ölçümü düşürmesin
 esik = float(args[0]) if args else 0.7
 an, dec = render_analizi(w); f = an["fps"]
 # Render'ın atladığı kareler çıktıda yok; anlatım kartı kareleri (KS_ANLATIM=1) çıktıda var ama kaynak değil
@@ -58,6 +61,9 @@ for i in src:
     n_bant += 1
     mm = cv2.resize(m.astype(np.uint8), (b.shape[1], b.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
     # Zaten karanlık piksel karartılınca fark çıkmaz (BB kokpit gölgesi: örtü 0.31, parlakta 1.0) → yalnız parlak pikseller
+    if ALT:
+        ys_ = np.where(mm.any(axis=1))[0]
+        mm[:int(ys_.min() + 0.35 * (ys_.max() - ys_.min() + 1))] = False
     mm &= b.astype(int).sum(2) > 150
     if mm.sum() < 200:
         continue

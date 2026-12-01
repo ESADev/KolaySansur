@@ -919,3 +919,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   sanıyor (9,0-1279,714) → render'ın "işaretsiz kişinin kendi kafası" açması bandı kenar hariç açıyordu. Düzeltme: o açma
   Serit bant piksellerine dokunmaz. --only denemede kapalı. v11 tam render başlatıldı.
   DERS: render düzeyi denetim (çıktı−kaynak) Serit düzeyi regresyonun göremediği hatayı yakaladı; ikisi birlikte şart.
+- (02:43) YÖNTEM: tools/render_regresyon.sh — bilinen kaçak aralıkları --only render + render_fark_denetim --alt (maske alt
+  %65'i; yakın planda bilerek açılan yüz/saç ölçümü düşürmesin). Pozitif kontrol: KS_BANT_KAFA=0 3:17 render'ı (kaçaklı) →
+  çekim 41 örtü 0.0 yakalandı; düzeltilmiş render temiz. 50:27 aralığı dışarıda (kafa+göğüs yakın planı, göğüs açık → yanlış alarm).
+  Kod değişikliğinden sonra tam render öncesi bu koşulacak (~3 dk GPU).

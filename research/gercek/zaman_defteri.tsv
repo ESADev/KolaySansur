@@ -180,3 +180,4 @@
 2026-12-01 23:02	2026-12-01 23:21	geliştirme	set bölme etkisi: yok; RAM önlemi
 2026-12-01 23:41	2026-12-01 23:46	geliştirme	ense kalıntısı teşhisi (3302 tam_yedek, kafa kutusu yok)
 2026-12-02 02:21	2026-12-02 02:40	geliştirme	v10 denetimi, 3:17 kafa kutusu kaçağı düzeltmesi
+2026-12-02 02:41	2026-12-02 02:43	yöntem	render_regresyon.sh + --alt ölçümü, pozitif/negatif kontrol
