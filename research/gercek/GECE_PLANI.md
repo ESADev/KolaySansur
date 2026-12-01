@@ -802,3 +802,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   (ACIK_SINIF = bacak + etek; kullanıcı kuralı peştamal/kısa etek de bant). Önbellek anahtarına girdi → Spartacus 186 ve
   BB avret.json yeniden hesaplanıyor (unit etek; eski önbellek avret_bacak.json yedekli). v3 kullanıcıya bildirilmedi.
   Spartacus karar videosu artık boş çıkıyor (güncel kararda 112-152 sn tamamen atlanıyor) → bant ölçümü maske üzerinden.
+- (13:41) ETEK Spartacus 186: açık iz 94→216 (+123/−1). Eski/yeni bant 112-152 sn 3 sn arayla yan yana denetlendi: peştamal bel/uyluk 118,122,134,140,142,148,152 sn yeni kapandı; fazla görülmedi; 116 sn uzak koşan bacak hâlâ açık. BB önbelleği hesaplanıyor.
