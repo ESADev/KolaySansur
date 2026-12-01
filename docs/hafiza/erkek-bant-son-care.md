@@ -17,3 +17,8 @@ fazladan kötü. Kullanıcı bandın düzelmesini tercih ediyor, tam beden yaln�
 denetiminde (tools/acilan_denetim.py) hâlâ bantsız erkek avreti varsa iç çamaşırlı erkek çekiminde baş hariç tüm beden
 karartmasını aç. Tetikleyici adayı vlm.json ic≥0.5 & ic_kadin<0.5 — ama ic_kadin Walt'a da 0.75 diyebiliyor (çekim 4),
 tetikleyiciyi de denetle. Bkz. [[erkek-ic-camasiri-ayirt]], [[atlama-sinirlari]].
+
+**Uygulandı (1 Ara 18:07):** Genel KS_ERKEK_TAM değil, dar hâli KS_AVRET_CEKIM_TAM=1 (varsayılan açık): yalnız alt gövde
+kanıtlı çekimlerde (çıplak gövdeli bir izin örneğinde ALT_ETIKET ≥ ALT_ESIK) çıplak gövdeli/iç çamaşırlı izler baş hariç
+tüm gövde. Sebep: iç çamaşırı yakın planlarında poz yok, şerit boş kalıyor (BB 41:27 iz 2767). Kaçağı bulan:
+erkek_bant_denetim "kayık/eksik bant" sınıfı (bel-diz örtüm < 0.5). Bkz. [[erkek-ic-camasiri-ayirt]].
