@@ -19,3 +19,8 @@ ve v1 denetiminde 30 sn'lik ızgara örneklemesi bunu kaçırdı. Düzeltme avre
 **How to apply:** Bir atlama kuralını gevşetince (erkek kapısı, ic_kadin) açılan aralıkları ayrıca listele ve ÇIKTI
 videoda o anların karelerine bak (bant var mı) — ızgara örneklemesi yetmez. İç çamaşırı/çıplaklık kuralında cinsiyet gerekiyorsa JoyTag/NudeNet/SigLIP'e güvenme, çekime doğrudan VLM
 sorusu sor ve A/B'de CHL 1138 (kadın) + BB Walt (erkek) ikilisini kontrol örneği yap. Bkz. [[atlama-ab-yontemi]], [[atlama-sinirlari]].
+
+**1 Ara 17:00 (v4 denetimi):** erkek_bant_denetim yalnız *bantsız iz* arar; "iz açık ama bant kaymış" ve "kişi kısa izlere
+bölünmüş, parçalar bantsız" durumlarını görmez. Bunlar ancak çıktıdan iç çamaşırı sahnelerini saniyede 4 kare tarayınca
+çıktı (BB 41:24-41:35 kaynak). Teslim öncesi: iç çamaşırlı erkek sahnelerini çıktıdan yoğun tara. Çekim yayılımı kuralında
+JoyTag ten etiketi tek başına yetmez (sınıf/parti kalabalığı); alt gövde etiketi (ALT_ETIKET ≥ ALT_ESIK) şartı gerekir.
