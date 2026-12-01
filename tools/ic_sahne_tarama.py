@@ -34,9 +34,38 @@ def main():
                 anlar.append((sh, t))
             t += 1 / hz
     print("çekim", len(cek), "görünür kare", len(anlar))
+    # Anlatım kartı çıktıya süre ekliyor → çekim başına kayma: çekimin orta kaynak karesi, çıktıda tahmin −3..+30 sn
+    # penceresinde üst yarı (karartmadan az etkilenir) gri 64×36 farkıyla aranır (BB v6: 46:19'da ~birkaç sn kayma)
+    kay = {}
+    src = cv2.VideoCapture(an["source"]); out_ = cv2.VideoCapture(cikti)
+    kucuk = lambda im: cv2.resize(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (64, 36))[:18].astype(float)
+    son_ = 0.0
+    for sh in cek:
+        orta = sum(an["shots"][sh]) // 2
+        src.set(cv2.CAP_PROP_POS_FRAMES, orta); ok, im = src.read()
+        if not ok:
+            kay[sh] = 0.0; continue
+        r = kucuk(im); t = orta / f
+        o0 = t - sum(min(y, t) - x for x, y in Y if x < t)
+        out_.set(cv2.CAP_PROP_POS_MSEC, max(0, o0 - 3) * 1000); en = (1e9, 0.0)
+        for _ in range(int(33 * f)):
+            ok, im2 = out_.read()
+            if not ok:
+                break
+            d = float(np.median(np.abs(kucuk(im2) - r)))
+            if d < en[0]:
+                en = (d, out_.get(cv2.CAP_PROP_POS_MSEC) / 1000 - o0)
+        if en[0] > 8:
+            # Eşleşme zayıf (çekim çoğunlukla karartılmış): önceki güvenilir çekimin kayması
+            kay[sh] = son_
+            print(f"  çekim {sh} eşleşme zayıf (fark {en[0]:.0f}) → önceki kayma {son_:+.1f} sn")
+        else:
+            kay[sh] = son_ = en[1]
+            if abs(en[1]) > 0.5:
+                print(f"  çekim {sh} kayma {en[1]:+.1f} sn (fark {en[0]:.1f})")
     cap = cv2.VideoCapture(cikti); ims = []
     for sh, t in anlar:
-        o = t - sum(min(y, t) - x for x, y in Y if x < t)
+        o = t - sum(min(y, t) - x for x, y in Y if x < t) + kay.get(sh, 0.0)
         cap.set(cv2.CAP_PROP_POS_MSEC, o * 1000); ok, im = cap.read()
         if not ok:
             continue

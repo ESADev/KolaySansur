@@ -88,6 +88,8 @@ TAM_IC, TAM_KADIN = 0.5, 0.5
 VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
 ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
+CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
+KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
@@ -538,11 +540,18 @@ class Serit:
                 return any(max(x["tags"].get(k, 0) for k in ALT_ETIKET) >= ALT_ESIK
                            for x in analysis["tracks"][t].get("samples", []) if self.shot[x["frame"]] == sh)
             cek_ = {sh for (t, sh), v in iz_acik.items() if v and t in ten_iz and _alt_kanit(t, sh)}
+            # Komşu çekim (±1): aynı sahnenin devamı, etiketler örtülü (ateş/ot; BB 50:55 çekim 701, ten 0.06, önceki
+            # çekim VLM ic 0.97). Komşuda ten_iz ya da nude ortancası ≥ KOMSU_NUDE olan izler de dahil.
+            komsu_ = {sh + d for sh in cek_ for d in (-1, 1)} - cek_ if CEKIM_KOMSU else set()
+            def _komsu_iz(t, tr):
+                if tr["shot"] not in komsu_ or not tr.get("samples"):
+                    return False
+                return t in ten_iz or float(np.median([x["tags"].get("nude", 0) for x in tr["samples"]])) >= KOMSU_NUDE
             for t, tr in analysis["tracks"].items():
                 # Yalnız kendisi de çıplak gövdeli görünen izler (giyinik kalabalık hariç: sınıf/parti çekimleri, 1 Ara)
                 # ya da kendi örneğinde alt gövde etiketi olan iz (çıplak gövde etiketi yok ama iç çamaşırı yakın planı:
                 # BB 41:27 iz 2767, v5 denetimi) → ten kümesine de alınır, ALT_MASKE yolundan maske − kafa
-                if tr["shot"] in cek_ and (t in ten_iz or _alt_kanit(t, tr["shot"])):
+                if (tr["shot"] in cek_ and (t in ten_iz or _alt_kanit(t, tr["shot"]))) or _komsu_iz(t, tr):
                     ten_iz.add(t)
                     # Son çare (kullanıcı 1 Ara: "18.00'a kadar güvenilir seviyede düzeltemediysek"): iç çamaşırı kanıtlı
                     # çekimde poz çoğu karede yok, şerit boş kalıyor (BB 41:27 iz 2767) → baş hariç tüm gövde

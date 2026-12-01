@@ -855,3 +855,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   tam gövde. Sp: bant + yer yer siluet; BB 2487.7-2488.3 (iz 2767) yine tam kapalı. v6 eski (ağır) kuralla sürüyor:
   kaçak değil fazla, durdurulmadı (uzun-render-dondur). Set kliplerinde etki: önbellek tazelenince bant_fark.
 - (19:01) tools/ic_sahne_tarama.py: tam_yedek çekimlerini çıktıdan 4 kare/sn tabloya döker (elle iki kez yapılan tarama); bolum_izle sonuna eklendi. v6'da ilk kullanım.
+- (20:05) BB v6 denetimi: açılan 58 sn temiz; ic_sahne_tarama (32 çekim, 509 kare, 8 sayfa) → anlatım kartı yüzünden
+  25. dk sonrası ~10.6 sn kayma: araca çekim başına hizalama eklendi (zayıf eşleşmede önceki kayma). Bütün sayfalar
+  bakıldı: tek kaçak çekim 701 (50:55.7-50:59.3, ateşte koşan iç çamaşırlı Walt; v1'den beri görünür, ateş/ot yüzünden
+  etiket zayıf: ten 0.06). KS_AVRET_KOMSU: kanıtlı çekimin ±1 komşusunda ten_iz ya da nude ortancası ≥ 0.2 izler de
+  tam_yedek → 701/703 bel bandı; +25 çekim, çoğu giyinik ara çekim, karartma küçük. v7 başladı (tam_yedek + komşu).
+  Not: erkek_bant_denetim 627/3108 için örtüm 0 diyor ama maske tam kapalı → aracın ölçüm hatası, incelenecek.
