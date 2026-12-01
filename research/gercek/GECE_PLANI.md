@@ -906,3 +906,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   artefaktı (yalnız parlak piksel ölçülür, atlama/kart eşlemesi eklendi). BULGU: tam siluet geri dönüşünde erkek SAÇI
   kararıyordu (50:27 yakın plan, 41:39) → BANT_KAFA: Serit'ten gelen bant pikselleri yüz bulunan kafa kutusunda açılır
   (kadın işaretli pikseller hariç). Kalan: yüzü görünmeyen ense karelerinde (~1 sn, 50:29) kafa kapalı — fazla yönünde.
+- (23:20) Set klipleri kimlik bölmesi etkisi: 30 klibin 18'inde bölünen iz var ama BOLME=0/1 bant farkı hiçbirinde yok
+  (bölünen izler avret bandı almayan izler) → set yeniden render gerekmiyor. v10 render %14 (~1 sa kaldı).
+  RAM: kullanıcı Chromium'u açtı, boş ~2.3 GB → bb-v10'a MemoryHigh=3.5G (çalışma anı), yeni iş başlatılmadı.
