@@ -737,3 +737,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   betikle başladı → render sonrası 906-964 kontrolü, gerekirse KS_SOZLU=1 KS_ANLATIM=1 yeniden render.
   Liste durumu: sabah geri bildirim maddelerinin hepsi kapandı/karar bekliyor (#15 iç çamaşırı, sozlu_esik). Sıradaki
   GPU işleri (BB sonrası): Sapiens2 adım 3, #10 döşemeli ikinci geçiş, Qwen metin sözlü yedeği, CoG kart demosu.
+- (04:37) KABUL: KS_SOZLU varsayılan 1. A/B soz0→soz1 (aynı kod): kaçan 1930→1911 (−19), fazla 4194→4200, uzak 1812→1818 (+6).
+  City of God −10 kaçan; Crash −9 kaçan, +6 uzak (136-140 taciz konuşması, hayal_ettiren — gerçek içerik). Yalnız sozlu.json
+  olan 21 klipte etkili (harness yoksa dosya yok → etkisiz). Set #9 #10 #20'de sozlu.json var ama atla-sınıfı yok → render yok.
+  Korpus kayıtları soz0 (taban) koşusuyla yazıldı; varsayılan değişti → sonraki A/B'lerde taban YENİDEN koşulmalı.
