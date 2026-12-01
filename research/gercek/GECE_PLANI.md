@@ -834,3 +834,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   ten_iz sınırı +54, hâlâ sınıf/parti → RED; alt gövde kanıtı şartıyla +22 iz, hepsi hedef sahnelerde (0:37 araba, 1:49
   karavan, 25:08 lab, 41:2x lab) → KABUL. (2) ten_iz izinde yakın örnekte alt gövde etiketi varsa şerit yerine maske − kafa.
   Kaçak kareler kapalı, denetim aday 0. v5 17:08 başladı (kural seti donduruldu).
+- (17:45) tools/bant_fark.py: bant kuralı değişikliğinin set kliplerine etkisi (eski/yeni ortamda Serit maskesi farkı).
+  İlk sürüm "hepsi 0" verdi → pozitif kontrolle (ALT=0) bozuk olduğu çıktı: (a) reload iki Serit'i de son ayara çekiyordu,
+  (b) set kliplerinin avret.json önbelleği ETEK öncesi anahtarla → oku boş, maske yok. Araç artık bunu açıkça yazıyor.
+  SIRA (GPU, v5'ten sonra): set kliplerinde avret.hazirla → bant_fark "KS_AVRET_CEKIM=0 KS_AVRET_ALT_MASKE=0 KS_AVRET_ETEK=0"
+  → farklı kliplere bak, gerekirse yeniden render.

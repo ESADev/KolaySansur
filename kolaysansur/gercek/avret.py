@@ -86,6 +86,7 @@ BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 p
 ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayılan kapalı
 TAM_IC, TAM_KADIN = 0.5, 0.5
 VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
+ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
@@ -726,7 +727,7 @@ class Serit:
                 kp = self._kp(t, src, _kutu(m))
             if kp is None:
                 continue
-            if t in self._ten and self._alt_govde(t, src):
+            if ALT_MASKE and t in self._ten and self._alt_govde(t, src):
                 # Çıplak gövdeli erkek + yakın örnekte kalça/iç çamaşırı: şerit taşınan pozla kayıyor, külotun üstü açık
                 # kalıyordu (BB 2495 sn arkadan yakın plan) → izin maskesi, kafalar hariç
                 m2 = self._bassiz(m.copy(), chars)
