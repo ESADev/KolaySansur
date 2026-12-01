@@ -770,3 +770,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (10:42) PERF KABUL: avret.Poz GPU (KS_POZ_GPU=1 varsayılan). BB 55 kare: CPU 9.9 → GPU 81.8 kare/sn (8.3x), kişi sayısı farkı 0; 125 kişide nokta farkı ortanca 0.1 px (maks 18 px, düşük güvenli tek nokta). Render son aşaması BB'de ~55 dk → ~7 dk beklenir. asr-korpus yeniden başladı (89 klip kaldı, CPU 200%).
 - (10:48) KABUL: KS_IC_KADIN=0.5 varsayılan. A/B ikd0→ikd1: kaçan 1836→1836, fazla 4219→4207, uzak 1818→1806 (Clockwork −6, CoG −6). Set klipleri değişmedi. Korpus kayıtları ikd0 tabanıyla yazıldı (varsayılan değişti → sonraki A/B taban yeniden). Sırada BB yeniden render (ic_kadin + sözlü kart + poz GPU).
 - (10:48) BB v2 render başladı (bb-v2, out/bb_v2.sh): KS_IC_KADIN 0.5 + sözlü kart (KS_ANLATIM=1) + poz GPU → ~/Videos/izle/Breaking.Bad.S01E01.kolaysansur.v2.mp4 (v1'in üstüne yazılmaz; kullanıcı izliyor olabilir). Karar 706→650 sn; kalan Walt fazlası 1:00-1:36, 3:32-3:50, 17:32-17:44, 46-52 dk (4 kısa).
+- (11:20) RED (şimdilik): KS_JOY_MALE_SHOT=1. A/B jm0→jm1 (taban ikd0 sonrası): kaçan 1836→1845 (+9), fazla 4207→3955,
+  uzak 1806→1665 (−141!). Kaçan: CHL 1138 321-395 sn — gömleksiz mahkûm çekimleri (erkek tohumu, doğru düşüyor) ile
+  araya kurgulanmış ıslak tişörtlü Lucille çekimleri; Lucille çekimleri kendi kuralıyla değil erkek tohumunun komşu/sekans
+  zinciriyle kapanıyordu. BR2049 +4 K'nın yüzü (etiket gürültüsü). SONRAKİ SÜRÜM: erkek tohumu düşerken komşu/sekans
+  zinciri, zincire giren çekimde kadın izi (shot_genders female ya da ic≥0.5 ic_kadin≥0.5) varsa korunsun; ya da
+  Lucille çekimleri kendi başına yakalansın (ıslak giysi = vlm ic?). Kazanç büyük (−141 uzak), öncelikli.
