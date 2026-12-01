@@ -180,7 +180,7 @@ JOY_SEX_TAGS = {"nipples", "nude", "completely_nude", "topless", "breasts_out", 
 # bütünü 'nude' (kare_nude), karede kadın izi yoksa ve NudeNet çekimde hiçbir açıklık görmüyorsa sayılmaz.
 # "Çekimde herkes erkek" sürümü Spartacus'ta işlemedi: gladyatör kalabalığında kadın gladyatörler var.
 JOY_MALE_KORU = __import__("os").environ.get("KS_JOY_MALE_KORU", "1") == "1"   # kadınlı çekimdeki düşen atlamayı geri ekle
-JOY_MALE_SHOT = __import__("os").environ.get("KS_JOY_MALE_SHOT", "0") == "1"   # 27 Kas: Spartacus ölçüsünü değiştirmedi; 1 Ara BB Walt külot/gömleksiz için yeniden A/B
+JOY_MALE_SHOT = __import__("os").environ.get("KS_JOY_MALE_SHOT", "1") == "1"   # 27 Kas: Spartacus ölçüsünü değiştirmedi; 1 Ara BB Walt külot/gömleksiz için yeniden A/B
 JOY_MALE_NN = 0.3
 NUD_SMALL_H: float | None = None
 NUD_SMALL_MIN = 0.6

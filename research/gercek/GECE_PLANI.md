@@ -776,3 +776,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   zinciriyle kapanıyordu. BR2049 +4 K'nın yüzü (etiket gürültüsü). SONRAKİ SÜRÜM: erkek tohumu düşerken komşu/sekans
   zinciri, zincire giren çekimde kadın izi (shot_genders female ya da ic≥0.5 ic_kadin≥0.5) varsa korunsun; ya da
   Lucille çekimleri kendi başına yakalansın (ıslak giysi = vlm ic?). Kazanç büyük (−141 uzak), öncelikli.
+- (11:47) KABUL: KS_JOY_MALE_SHOT=1 + KS_JOY_MALE_KORU=1 (varsayılan). A/B jm0b→jm2: kaçan 1836→1840 (+4), fazla 4207→4124, uzak 1806→1771 (−35).
+  Kaçan +4 = BR2049 klip_8139 75.3-78.2 K'nın yüzü (komşu zinciri, kareler denetlendi; içerik yok) → istisna olarak kabul.
+  CHL Lucille zinciri koruma ile geri geldi (CHL kaçan değişmedi, uzak −13). Set klipleri değişmedi.
+  YAN BULGU (önceden var): BR2049 8139 77.99-81.75 hologram çıplak bacak/göğüs çekimi HİÇ atlanmıyor (kapıdan bağımsız,
+  liste "female projection showing breasts" 78.8-90). Sırada incele.
