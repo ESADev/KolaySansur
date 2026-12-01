@@ -805,3 +805,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (13:41) ETEK Spartacus 186: açık iz 94→216 (+123/−1). Eski/yeni bant 112-152 sn 3 sn arayla yan yana denetlendi: peştamal bel/uyluk 118,122,134,140,142,148,152 sn yeni kapandı; fazla görülmedi; 116 sn uzak koşan bacak hâlâ açık. BB önbelleği hesaplanıyor.
 - (13:48) KULLANICI KARARI: iç çamaşırlı erkekte bant 18:00'e kadar güvenilir olmazsa SON ÇARE baş hariç tüm beden karartması;
   öncelik bandı düzeltmek. VLM tetikleyici adayı ic≥0.5 & ic_kadin<0.5 (dikkat: BB çekim 4 Walt ic_kadin 0.75).
+  + kullanıcı: erkekte saç kapatılmaz (son çarede baş saç dahil açık).

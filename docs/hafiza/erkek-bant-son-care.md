@@ -8,6 +8,9 @@ Kullanıcı (2026-12-01 ~13:50): "eğer erkek iç çamaşırlıysa ve güvenilir
 zaman erkeğe de kafa hariç tüm vücut sansürü koyabiliriz" + "ama yine de zorla göbek-diz bandını. en son çare olsun yani
 18.00'a kadar güvenilir seviyede düzeltemediysek".
 
+Kullanıcı ek (~13:55): "erkekte saçı kapatmaya da gerek yok" → son çarede baş SAÇ DAHİL açık kalır; genel olarak erkek
+başı/saçı hiç kararmamalı (Spartacus'ta bazı erkek başlarının kararması zaten hata olarak bildirilmişti).
+
 **Why:** BB S01E01'de Walt'ın külotlu karelerinde bant düşüyordu (ATR iç çamaşırını etek/üst giysi sanıyor); kaçan,
 fazladan kötü. Kullanıcı bandın düzelmesini tercih ediyor, tam beden yalnız yedek.
 **How to apply:** 18:00'e kadar bant düzeltmelerine (KS_AVRET_ETEK, IC, KALCA, ALT) devam; 18:00'de BB açılan aralık
