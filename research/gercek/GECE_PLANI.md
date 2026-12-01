@@ -767,3 +767,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   açılış 1:15-1:41, 3:26-3:50, ve ic_seksi çöl sahneleri (render eski kararla). ic_kadin BB: Walt yanlış atlama 15 çekimin
   9'u <0.5 (düşer), 6'sı 0.6-0.86 (kalır); CHL kadın çekimi 0.91 (kalır). Korpus ic_kadin 138 çekim/51 klip GPU'da (10:30),
   sonra A/B KS_IC_KADIN=0.5 (taban yeniden: korpus jm1 yarım durumdaydı).
+- (10:42) PERF KABUL: avret.Poz GPU (KS_POZ_GPU=1 varsayılan). BB 55 kare: CPU 9.9 → GPU 81.8 kare/sn (8.3x), kişi sayısı farkı 0; 125 kişide nokta farkı ortanca 0.1 px (maks 18 px, düşük güvenli tek nokta). Render son aşaması BB'de ~55 dk → ~7 dk beklenir. asr-korpus yeniden başladı (89 klip kaldı, CPU 200%).

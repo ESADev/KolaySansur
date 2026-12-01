@@ -84,7 +84,14 @@ class Poz:
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads or int(os.environ.get("POZ_THREADS", "8"))
         so.log_severity_level = 3
-        self.sess = ort.InferenceSession(str(POZ_MODEL), so, providers=["CPUExecutionProvider"])
+        # GPU (KS_POZ_GPU=1, varsayılan): 1 Ara ölçümü BB 55 kare CPU 9.9 → GPU 81.8 kare/sn (8.3x), kişi sayıları aynı.
+        # Render'ın son aşaması (avret pozu) GPU boşken CPU'da ~55 dk sürüyordu. Sağlayıcı yoksa CPU'ya düşer.
+        if os.environ.get("KS_POZ_GPU", "1") == "1":
+            from .. import gpu
+            prov = gpu.providers(str(POZ_MODEL))
+        else:
+            prov = ["CPUExecutionProvider"]
+        self.sess = ort.InferenceSession(str(POZ_MODEL), so, providers=prov)
 
     def __call__(self, bgr: np.ndarray, skor: float = POZ_SKOR, nms: float = 0.45) -> list:
         h, w = bgr.shape[:2]
