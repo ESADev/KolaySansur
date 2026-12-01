@@ -782,3 +782,14 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   YAN BULGU (önceden var): BR2049 8139 77.99-81.75 hologram çıplak bacak/göğüs çekimi HİÇ atlanmıyor (kapıdan bağımsız,
   liste "female projection showing breasts" 78.8-90). Sırada incele.
 - (11:47) BR2049 8139 77.99-81.75 hologram: atlanmıyor ama iz 40 kadın işaretli (kadin 0.83, pantyhose/thighs) → siluet karartılı; NudeNet/Freepik 0, JoyTag nude ≤0.5, VLM ic 0.22. 81.75 sonrası atlanıyor. Düşük öncelik (karartma kapsıyor).
+- (12:10) KAÇAN BULUNDU + DÜZELTME (BB v2 denetimi): erkek avret bandı iç çamaşırında düşüyordu.
+  Kök neden: giysi modeli (ATR) iç çamaşırı sınıfı yok; külot şeridi kaplayınca ten oranı 0.04-0.07 < TEN_ESIK → "giyinik"
+  (BB 2471 sn Walt önden külot, bantsız). Ayrıca kalça güveni 0 olan karede (önlük, bulanık, arkadan) poligon boş:
+  karavan içi çekimde Walt'ın 110 karesinin 61'i bantsız. Düzeltmeler (avret.py):
+   1) KS_AVRET_IC=0.4: iz JoyTag iç çamaşırı ortancası ≥0.4 → çekimde açık (BB'de 3 iz).
+   2) KS_AVRET_KALCA=1: poligon boşsa çekimdeki kalçalı en yakın açık poz kutuya taşınır (ölçek 0.6-1.6).
+   3) KS_AVRET_ALT=0.4: hâlâ boşsa ve ±ARA_MAX örneklerde ass/iç çamaşırı ≥0.4 → izin tüm maskesi (arkadan külot yakın planı).
+  Sonuç: 521 çekiminde bantsız 61→7 (kalanlar pencere ışığı / omuz yakın planı). Bölümde yeni bantlı görünür çekim 15;
+  fazla olanlar küçük (giyinik kişide bel). Bilinen fazla: 2489 sn omuz (eski taşıma yolu, ölçek sınırsız).
+  v2 kullanıcıya bildirilmedi; v3 render başladı (out/bb_v3.sh → Breaking.Bad.S01E01.kolaysansur.v3.mp4).
+  YAPILACAK: set kliplerinde avret değişimi (Spartacus vb.) yeniden render gerekip gerekmediği.

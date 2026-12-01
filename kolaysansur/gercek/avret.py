@@ -71,6 +71,12 @@ KOL_KALIN, KOL_EL = 0.6, 0.6   # kol maskesi kalınlığı ve bilekten ileri el 
 # Giysi ayrıştırma (Giysi sınıfı)
 GIYSI_BOY = 448      # kırpımın uzun kenarı (model girişi)
 GIYSI_EMIN = 0.3     # şeritte modelin kişi dediği pay bundan azsa model emin değil
+IC_ESIK = float(os.environ.get("KS_AVRET_IC", "0.4"))   # iz iç çamaşırı ortancası (0: kapalı)
+KALCA_OLCEK = (0.6, 1.6)   # taşıma: kutu ölçeği bu aralıkta değilse taşıma yok
+KALCA_TASI = os.environ.get("KS_AVRET_KALCA", "1") == "1"   # kalçasız karede çekimdeki kalçalı pozu taşı
+ALT_ESIK = float(os.environ.get("KS_AVRET_ALT", "0.4"))   # pozsuz karede tüm maske: kalça/iç çamaşırı etiketi
+ALT_ETIKET = ("ass", "underwear", "male_underwear", "briefs", "panties", "underwear_only")
+IC_ETIKET = ("underwear", "male_underwear", "briefs", "boxers", "panties", "underwear_only")
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
 GIYSI_ADIM = 8        # aynı izde giysi ayrıştırması en çok bu kadar karede bir (poz her ADIM'da)
 
@@ -468,6 +474,17 @@ class Serit:
                 if x[2] is not None:
                     olc.setdefault((t, x[3]), []).append(x[2])
         iz_acik = {k: float(np.mean(v)) >= ACIK_PAY for k, v in olc.items()}
+        # İç çamaşırı: giysi modelinde (ATR) iç çamaşırı sınıfı yok; külot şeridi kaplayınca ten oranı eşiğin altında
+        # kalıyor, kişi giyinik sayılıyordu (BB S01E01 2471 sn: Walt önden beyaz külotla, oran 0.04-0.07 → bantsız).
+        # İzin JoyTag iç çamaşırı etiketlerinin ortancası IC_ESIK'i geçerse iz o çekimde açık (fazla zararsız).
+        if IC_ESIK > 0:
+            for t, tr in analysis["tracks"].items():
+                if t not in self.iz or not tr.get("samples"):
+                    continue
+                v_ = [max(x["tags"].get(k, 0) for k in IC_ETIKET) for x in tr["samples"]]
+                if float(np.median(v_)) >= IC_ESIK:
+                    for x in self.iz[t]:
+                        iz_acik[(t, x[3])] = True
         cekim: dict[int, list] = {}
         for (t, sh), v in iz_acik.items():
             cekim.setdefault(sh, []).append(v)
@@ -476,6 +493,13 @@ class Serit:
         for t, ss in self.iz.items():
             self.acik[t] = [iz_acik[(t, x[3])] if (t, x[3]) in iz_acik else baglam.get(x[3], False) for x in ss]
         self.fr = {t: np.array([x[0] for x in ss]) for t, ss in self.iz.items()}
+        # Açık izlerin JoyTag alt gövde skoru (örnek başına): poz bulunamayan yakın planda tüm maske için (_alt_govde)
+        self._ornek: dict[str, list] = {}
+        if ALT_ESIK > 0:
+            for t, tr in analysis["tracks"].items():
+                if t in self.acik and any(self.acik[t]):
+                    self._ornek[t] = [(x["frame"], max(x["tags"].get(k, 0) for k in ALT_ETIKET))
+                                      for x in tr.get("samples", [])]
         # Kalça odağı: giyinik de olsa arkadan kalça yakın planı (kullanıcı 2026-11-30, Batman #16 30 sn: "yürüyen adamın
         # kalça çizgisi görünüyor, karartılmalı"). Poz bu yakın planda güvensiz (tüm noktalar 0) → şerit yerine izin o
         # karedeki tüm maskesi. JoyTag ass_focus 3 örnek kayan ortancası ≥ ODAK_ESIK; GoT/Boys'ta işaretsiz izde
@@ -530,6 +554,42 @@ class Serit:
         kp[:, 1] = kutu_i[1] + (kp[:, 1] - k0[1]) * sy
         return kp
 
+    def _alt_govde(self, t: str, i: int) -> bool:
+        ss = self._ornek.get(t)
+        if not ss:
+            return False
+        sh = self.shot[i]
+        c = [x for x in ss if self.shot[x[0]] == sh]
+        if not c:
+            return False
+        # Tek örnek titriyor (59857 0.46 / 59863 0.30 / 59865 0.54): ARA_MAX içindeki örneklerin en büyüğü
+        y = [x[1] for x in c if abs(x[0] - i) <= ARA_MAX] or [min(c, key=lambda x: abs(x[0] - i))[1]]
+        return max(y) >= ALT_ESIK
+
+    def _kalcali(self, t: str, i: int, kutu_i):
+        """Aynı çekimde kalçası görünen (iki kalça da KP_GUVEN üstü) en yakın açık örnek, kutudan kutuya taşınmış."""
+        if t not in self.iz or kutu_i is None:
+            return None
+        best = None
+        for k, x in enumerate(self.iz[t]):
+            if x[3] != self.shot[i] or not self.acik[t][k] or not (_gor(x[1], 11) and _gor(x[1], 12)):
+                continue
+            if best is None or abs(x[0] - i) < abs(self.iz[t][best][0] - i):
+                best = k
+        if best is None:
+            return None
+        x = self.iz[t][best]
+        k0 = x[4]
+        sx = (kutu_i[2] - kutu_i[0]) / max(k0[2] - k0[0], 1)
+        sy = (kutu_i[3] - kutu_i[1]) / max(k0[3] - k0[1], 1)
+        # Kadraj çok değiştiyse (boy çekiminden yüz yakın planına) taşınan bant yüze düşüyordu (BB 2489 sn)
+        if not (KALCA_OLCEK[0] <= sx <= KALCA_OLCEK[1] and KALCA_OLCEK[0] <= sy <= KALCA_OLCEK[1]):
+            return None
+        kp = x[1].copy()
+        kp[:, 0] = kutu_i[0] + (kp[:, 0] - k0[0]) * sx
+        kp[:, 1] = kutu_i[1] + (kp[:, 1] - k0[1]) * sy
+        return kp
+
     def at(self, i: int) -> np.ndarray | None:
         src = self.frames[i].get("dup", i)
         chars = self.frames[src].get("chars", [])
@@ -567,6 +627,17 @@ class Serit:
             if kp is None:
                 continue
             sm = serit_maskesi(kp, self.shape) & m
+            if not sm.any() and KALCA_TASI:
+                # Kalça güveni 0 (önlük, hareket bulanıklığı, arkadan): poligon boş, açık kişi bantsız kalıyordu
+                # (BB S01E01 karavan içi 2481-2502 sn, Walt'ın 110 karesinin 61'i). Aynı çekimde kalçası görünen
+                # en yakın açık örnek, iz maskesinin kutusuna ölçeklenip taşınır.
+                kp2 = self._kalcali(t, src, _kutu(m))
+                if kp2 is not None:
+                    sm = serit_maskesi(kp2, self.shape) & m
+            if not sm.any() and self._alt_govde(t, src):
+                # Poz hiç yok ama en yakın JoyTag örneği kalça/iç çamaşırı görüyor (arkadan külot yakın planı,
+                # BB 2496 sn): izin tüm maskesi (yakın planda kadrajın çoğu zaten avret bölgesi).
+                sm = m
             if sm.any():
                 out = sm if out is None else out | sm
         # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_KAYIP karedeki maskesi kullanılır
