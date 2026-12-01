@@ -1,0 +1,14 @@
+---
+name: uzun-render-dondur
+description: Tam bölüm render'ından önce aday denetim araçlarını koşup kural setini dondur; render sürerken bulunan kural ikinci sürüme kalır
+metadata:
+  type: feedback
+---
+Tam bölüm render'ı (BB ~50 dk, poz GPU'da bile 30-80 dk) başlamadan önce: `tools/erkek_bant_denetim.py WORK` aday 0 olana
+kadar CPU'da kural düzelt (Serit önbellekten anında kurulur, render gerekmez), SONRA render. Render başladıktan sonra
+bulunan kural düzeltmesi bir sonraki sürüme kalır; yalnız kullanıcıya açık haram gösterecek bir kaçak render'ı durdurur.
+
+**Why:** 1 Ara 2026'da BB v4 14:27, 14:42, 15:02, 15:42'de dört kez başlatıldı (her seferinde yeni bant kuralı) —
+~1 saat GPU ve 18:00 karar penceresi boşa gitti. Kuralların hepsi önbellek üzerinde dakikalar içinde sınanabiliyordu.
+**How to apply:** Sıra: önbellek hazırla (avret.hazirla) → denetim aracı + "yeni açık iz" kare tablosu → düzelt/tekrarla →
+dondur → render → acilan_denetim. Bkz. [[rule-change-verification]], [[erkek-bant-son-care]].

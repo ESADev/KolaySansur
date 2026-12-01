@@ -27,3 +27,4 @@
 - [Erkek iç çamaşırı ayırt etme](erkek-ic-camasiri-ayirt.md) — JoyTag/NudeNet/SigLIP iç çamaşırlı erkeğe "kadın" diyor; VLM ic_kadin sorusu; atlama gevşeyince avret bandı da denetlenmeli (ATR'de iç çamaşırı yok)
 - [/yeni yalnız güncel tur](yeni-sayfa-tur.md) — TUR sabiti; eski cevaplı kartlar gösterilmez
 - [Erkek bant son çare](erkek-bant-son-care.md) — 18:00'e kadar bant güvenilir değilse iç çamaşırlı erkekte baş hariç tüm beden
+- [Uzun render öncesi dondur](uzun-render-dondur.md) — denetim aracı aday 0 olmadan render başlatma; render sürerken bulunan kural sonraki sürüme
