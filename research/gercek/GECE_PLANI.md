@@ -781,3 +781,4 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   CHL Lucille zinciri koruma ile geri geldi (CHL kaçan değişmedi, uzak −13). Set klipleri değişmedi.
   YAN BULGU (önceden var): BR2049 8139 77.99-81.75 hologram çıplak bacak/göğüs çekimi HİÇ atlanmıyor (kapıdan bağımsız,
   liste "female projection showing breasts" 78.8-90). Sırada incele.
+- (11:47) BR2049 8139 77.99-81.75 hologram: atlanmıyor ama iz 40 kadın işaretli (kadin 0.83, pantyhose/thighs) → siluet karartılı; NudeNet/Freepik 0, JoyTag nude ≤0.5, VLM ic 0.22. 81.75 sonrası atlanıyor. Düşük öncelik (karartma kapsıyor).
