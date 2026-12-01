@@ -806,3 +806,9 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (13:48) KULLANICI KARARI: iç çamaşırlı erkekte bant 18:00'e kadar güvenilir olmazsa SON ÇARE baş hariç tüm beden karartması;
   öncelik bandı düzeltmek. VLM tetikleyici adayı ic≥0.5 & ic_kadin<0.5 (dikkat: BB çekim 4 Walt ic_kadin 0.75).
   + kullanıcı: erkekte saç kapatılmaz (son çarede baş saç dahil açık).
+- (13:53) KULLANICI İSTEĞİ → ALTYAZI KELİME SÜZGECİ (kolaysansur/kelime.py, KS_ALTYAZI_SUZ=1 varsayılan): ayrı altyazı
+  katmanında (softsub._mux, sustur sonrası) küfür/cinsel kelime → #$@! (EN+TR liste; riskli Türkçe kökler tam kelime:
+  götür/sikke dokunulmaz; "shitake" yanlışı düzeltildi). BB EN altyazısı 672 satır → 27 satır değişti, yanlış eşleşme yok.
+  Sırada: gömülü (hardsub) altyazıda kelime bulma — mevcut HardsubGuard piksel tabanlı, OCR yok; tesseract yalnız eng
+  (tur verisi yok). Plan: satır kutusu → tesseract kelime kutuları → listedeki kelimenin kutusu karartmanın üstüne geri
+  çizilmez, yerine işaret dizisi basılır. Türkçe için tur.traineddata gerekir (indirme kullanıcıya sorulacak).

@@ -175,6 +175,9 @@ def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tm
         text = raw.read_text(encoding="utf-8-sig", errors="replace")
         is_srt = raw.suffix.lower() == ".srt"
         text = sustur(text, list(sus), is_srt)
+        from . import kelime
+        if kelime.ACIK:      # küfür/cinsel kelime → #$@! (kolaysansur/kelime.py)
+            text = kelime.suz_srt(text) if is_srt else kelime.suz_ass(text)
         fixed = tmp / f"{n}_kaydirilmis{'.srt' if is_srt else '.ass'}"
         body = retime_srt(text, skips) if is_srt else retime_ass(text, skips)
         # Korunan aralıkta hiç satır kalmadıysa katman eklenmez: boş dosya ffmpeg'de akış olarak açılmıyor,
