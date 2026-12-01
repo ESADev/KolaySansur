@@ -4,6 +4,8 @@ Neden (1 Ara 2026, BB S01E01): bant kaçakları (külot "etek" sanıldı, ters �
 Aday: kadın diye işaretlenmemiş, avret.Serit'e göre hiç açık değil, JoyTag topless_male/male_underwear/briefs ortancası
 ≥ ESIK ve çekimin VLM ic (yalnız iç çamaşırı) ≥ VLM_ESIK. Tablo KAYNAK kareden (karartmasız): yalnız denetleyici bakar.
 
+2. sınıf: alt gövde kanıtlı çekimlerde açık iz ama alt yarısı < KS_DENETIM_ORTUM (0.5) karartılı (bant kayık/bölünmüş).
+
 Kullanım: python tools/erkek_bant_denetim.py WORK [TABLO.jpg] [ESIK=0.08] [VLM_ESIK=0.2]
 """
 import json, sys
@@ -41,6 +43,43 @@ def main():
         if sk_ >= esik and ic >= vesik:
             aday.append((tr["shot"], t, fr, round(sk_, 2), round(ic, 2)))
     aday.sort()
+    # 2. sınıf (1 Ara v4 dersi): iz AÇIK ama bant kaymış / kişi parçalara bölünmüş. Alt gövde kanıtlı (ALT_ETIKET ≥ ALT_ESIK)
+    # çekimlerde çıplak gövdeli her izin her örneğinde, maskesinin alt yarısının ne kadarı karartılıyor? < ORTUM → aday.
+    ortum = float(__import__("os").environ.get("KS_DENETIM_ORTUM", "0.5"))
+    alt = lambda x: max(x["tags"].get(k, 0) for k in A.ALT_ETIKET)
+    kanit = {tr["shot"] for t, tr in an["tracks"].items() if t not in fl and any(alt(x) >= A.ALT_ESIK for x in tr.get("samples", []))}
+    kayik = []
+    for t, tr in an["tracks"].items():
+        if t in fl or tr["shot"] not in kanit or not tr.get("samples"):
+            continue
+        if max(med(tr, k) for k in ("topless_male", "male_underwear", "briefs", "shirtless")) < esik:
+            continue
+        for x in tr["samples"]:
+            i = x["frame"]
+            if any(a_ <= i <= b_ for a_, b_ in sk):
+                continue
+            src = an["frames"][i].get("dup", i)
+            chars = an["frames"][src].get("chars", [])
+            k = next((j for j, c in enumerate(chars) if str(c["track"]) == t), None)
+            lab = s.masks(src)
+            if k is None or lab is None:
+                continue
+            m = lab == k + 1
+            ys = np.where(m.any(1))[0]
+            if len(ys) < 4:
+                continue
+            m[: (ys[0] + ys[-1]) // 2] = False          # yalnız alt yarı (bel-diz bölgesini içerir)
+            for j in range(max(0, i - 8), i):
+                s.at(j)
+            o = s.at(i)
+            pay = 0.0 if o is None else float((o & m).sum()) / max(1, int(m.sum()))
+            if pay < ortum and m.sum() > 2000:
+                kayik.append((tr["shot"], t, i, round(pay, 2), round(alt(x), 2)))
+    kayik.sort()
+    print("kayık/eksik bant", len(kayik))
+    for sh, t, i, p_, a_ in kayik[:40]:
+        print(f"  çekim {sh} iz {t} {int(i / f // 60)}:{i / f % 60:04.1f} alt yarı örtüm {p_} alt etiket {a_}")
+    aday += [(sh, t, i, p_, a_) for sh, t, i, p_, a_ in kayik]
     print("aday", len(aday))
     for sh, t, fr, a_, b_ in aday:
         print(f"  çekim {sh} iz {t} {int(fr / f // 60)}:{fr / f % 60:04.1f} etiket {a_} vlm_ic {b_}")

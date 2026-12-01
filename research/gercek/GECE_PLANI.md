@@ -839,3 +839,6 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   (b) set kliplerinin avret.json önbelleği ETEK öncesi anahtarla → oku boş, maske yok. Araç artık bunu açıkça yazıyor.
   SIRA (GPU, v5'ten sonra): set kliplerinde avret.hazirla → bant_fark "KS_AVRET_CEKIM=0 KS_AVRET_ALT_MASKE=0 KS_AVRET_ETEK=0"
   → farklı kliplere bak, gerekirse yeniden render.
+- (17:50) erkek_bant_denetim 2. sınıf: alt gövde kanıtlı çekimlerde çıplak gövdeli izlerin alt yarı örtümü < 0.5 → "kayık/eksik
+  bant" adayı (v4'ün kaçırdığı durum). Sınama render sonrası (RAM 3 GB): pozitif kontrol KS_AVRET_CEKIM=0
+  KS_AVRET_ALT_MASKE=0 ile BB 41:24-41:35 çıkmalı; varsayılanla çıkmamalı.
