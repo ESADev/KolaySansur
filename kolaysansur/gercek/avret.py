@@ -86,6 +86,7 @@ BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 p
 ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayılan kapalı
 TAM_IC, TAM_KADIN = 0.5, 0.5
 VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
+CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
 TEN_ETIKET = ("topless_male", "shirtless", "male_underwear", "briefs", "loincloth")   # underwear/nude/navel herkeste 0.1-0.2 gürültü
@@ -490,6 +491,7 @@ class Serit:
         # Ters ışıkta giysi modeli ölçemiyor (BB 0:26 araba: oran hep None, dizler açık). ic_kadin'e bakılmaz: bant
         # kadında da zararsız (zaten karartılıyor), Qwen bu çekimde Walt'a "kadın" diyordu.
         self.vlm_ac: set = set()
+        self._ten = ten_iz
         if VLM_BANT and vlm:
             # Eşik ten_iz'den düşük (0.08): aynı kişi çekimde ikinci ize bölününce JoyTag skoru düşüyor (BB 50:03 koridor)
             for t, tr in analysis["tracks"].items():
@@ -522,6 +524,21 @@ class Serit:
         for t in self.vlm_ac:
             for x in self.iz.get(t, []):
                 iz_acik[(t, x[3])] = True
+        # Çekim yayılımı: çekimde açık bir çıplak gövdeli erkek izi varsa çekimin diğer izleri de açık (kişi kısa izlere
+        # bölünüyor: BB 2484 sn Walt iz 2760/2766 bantsız, ana iz 2754 açıktı). Pozsuz olanlar vlm_ac yoluna (maske − kafa).
+        if CEKIM_YAY:
+            # Yalnız alt gövde kanıtı olan çekimler (açık çıplak gövdeli izin o çekimdeki bir örneğinde kalça/iç çamaşırı
+            # etiketi ≥ ALT_ESIK). JoyTag gürültüsü sınıf/parti kalabalığını da ten_iz yapıyordu (1 Ara A/B tablosu).
+            def _alt_kanit(t, sh):
+                return any(max(x["tags"].get(k, 0) for k in ALT_ETIKET) >= ALT_ESIK
+                           for x in analysis["tracks"][t].get("samples", []) if self.shot[x["frame"]] == sh)
+            cek_ = {sh for (t, sh), v in iz_acik.items() if v and t in ten_iz and _alt_kanit(t, sh)}
+            for t, tr in analysis["tracks"].items():
+                # Yalnız kendisi de çıplak gövdeli görünen izler (giyinik kalabalık hariç: sınıf/parti çekimleri, 1 Ara)
+                if tr["shot"] in cek_ and t in ten_iz:
+                    self.vlm_ac.add(t)
+                    for x in self.iz.get(t, []):
+                        iz_acik[(t, x[3])] = True
         # İç çamaşırı: giysi modelinde (ATR) iç çamaşırı sınıfı yok; külot şeridi kaplayınca ten oranı eşiğin altında
         # kalıyor, kişi giyinik sayılıyordu (BB S01E01 2471 sn: Walt önden beyaz külotla, oran 0.04-0.07 → bantsız).
         # İzin JoyTag iç çamaşırı etiketlerinin ortancası IC_ESIK'i geçerse iz o çekimde açık (fazla zararsız).
@@ -708,6 +725,12 @@ class Serit:
             if kp is None and t in self.fr and not any(abs(self.fr[t] - src) <= ARA_MAX):
                 kp = self._kp(t, src, _kutu(m))
             if kp is None:
+                continue
+            if t in self._ten and self._alt_govde(t, src):
+                # Çıplak gövdeli erkek + yakın örnekte kalça/iç çamaşırı: şerit taşınan pozla kayıyor, külotun üstü açık
+                # kalıyordu (BB 2495 sn arkadan yakın plan) → izin maskesi, kafalar hariç
+                m2 = self._bassiz(m.copy(), chars)
+                out = m2 if out is None else out | m2
                 continue
             sm = serit_maskesi(kp, self.shape) & m
             if not sm.any() and KALCA_TASI:

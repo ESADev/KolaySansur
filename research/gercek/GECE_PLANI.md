@@ -826,3 +826,11 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (16:01) erkek_bant_denetim Spartacus 186: aday 0 (görünür kısım az; karar 112-152 sn'yi atlıyor).
 - (16:01) YÖNTEM: bolum_izle.py sonunda erkek_bant_denetim otomatik; log 'HAZIR' yerine 'RENDER BİTTİ, DENETİM BEKLİYOR'. Hafıza rule-change-verification'a iki zorunlu denetim aracı eklendi.
 - (16:21) YÖNTEM: v4 dört kez yeniden başlatıldı (~1 saat GPU) → hafıza uzun-render-dondur (önbellek üzerinde denetim → dondur → render). Render yavaşlaması %20'de CPU'ya bağlı (parti/sınıf kalabalığı, 240% CPU, GPU %20), takılma değil.
+- (17:08) BB v4 bitti (49:41, faststart). acilan_denetim (58 sn açılan) + yakın tarama: 46:32-34 külot artık bantlı; ama
+  çıktı 36:09-36:20 (kaynak 41:24-41:35, karavan içi iç çamaşırlı Walt) iki kaçak: (a) kişi kısa izlere bölünmüş (2766/2760)
+  bantsız; (b) arkadan yakın planda şerit kayıyor, külot üstü açık. erkek_bant_denetim bunu GÖRMEDİ (ana iz 2754 açıktı).
+  Düzeltme: (1) KS_AVRET_CEKIM çekim yayılımı: açık çıplak gövdeli iz + o çekimde alt gövde etiketi ≥ ALT_ESIK → çekimdeki
+  diğer çıplak gövdeli izler de açık (pozsuzlar maske − kafa). İlk sürüm (sınırsız) +209 iz / sınıf-parti kalabalığı → RED;
+  ten_iz sınırı +54, hâlâ sınıf/parti → RED; alt gövde kanıtı şartıyla +22 iz, hepsi hedef sahnelerde (0:37 araba, 1:49
+  karavan, 25:08 lab, 41:2x lab) → KABUL. (2) ten_iz izinde yakın örnekte alt gövde etiketi varsa şerit yerine maske − kafa.
+  Kaçak kareler kapalı, denetim aday 0. v5 17:08 başladı (kural seti donduruldu).
