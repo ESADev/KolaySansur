@@ -1,0 +1,19 @@
+---
+name: denetim-pozitif-kontrol
+description: Yeni yazılan denetim/fark aracının "0 aday / fark yok" sonucuna, bilinen bir hatayı yakaladığı gösterilmeden güvenme
+metadata:
+  type: feedback
+---
+Yeni bir denetim ya da karşılaştırma aracı "0" dediğinde bu, araç doğrulanana kadar bilgi değildir. Önce pozitif kontrol:
+bilinen bir kaçağı geri getiren ayarla (ör. yeni kuralı kapat: KS_AVRET_CEKIM=0) koş, o kaçağı bulduğunu gör. Sonra
+varsayılanla koş. Pozitif kontrol de 0 veriyorsa araç kördür.
+
+**Why:** 1 Ara 2026'da iki kez yaşandı:
+- `tools/bant_fark.py` 30 set klibinde "fark 0" dedi. Bilinen değişiklikle (ALT=0) de 0 → iki hata: modül reload iki
+  Serit'i aynı ayara çekiyordu; set kliplerinin avret önbelleği eski anahtarla, oku() boş dönüyordu.
+- `tools/erkek_bant_denetim.py` BB'de "aday 0" dedi, v4 "temiz" sanıldı; çıktıyı elle yoğun tarayınca 41:24-41:35 kaçağı
+  çıktı. Araç yalnız bantsız izi arıyordu, "bant var ama kayık/eksik" sınıfına kördü. Kör nokta kapatılınca (bel-diz
+  örtüm) v5'te de kaçak buldu (41:27 iz 2767) → son çare kuralı.
+**How to apply:** Denetim aracı yazınca/genişletince: pozitif kontrol → varsayılan → çıkan adayların kare tablosuna bak.
+Aracın sınıfını belgeye yaz ("şunu arar, şunu aramaz"). Teslimden önce araç + çıktıdan iç çamaşırı/riskli sahnelerin
+saniyede 4 kare taraması birlikte. Bkz. [[rule-change-verification]], [[uzun-render-dondur]], [[erkek-bant-son-care]].

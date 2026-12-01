@@ -848,3 +848,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   KS_AVRET_CEKIM_TAM=1: alt gövde kanıtlı çekimlerde çıplak gövdeli/iç çamaşırlı izler → baş hariç tüm gövde (self.tam).
   55 iz, 32 çekim; tablo: Walt'un iç çamaşırlı tüm sahneleri, baş açık; fazla: arka plandaki birkaç kişi. Kalan 40 aday
   tek tek bakıldı: hepsi giyinik kalabalık / yatakta göğüs / yüz → kaçak yok. v5 durduruldu (kaçaklı), v6 başladı.
+- (18:25) YÖNTEM: hafıza denetim-pozitif-kontrol — bugün iki araç (bant_fark, erkek_bant_denetim) "0" dedi ve ikisi de
+  kördü. Kural: önce bilinen kaçağı geri getiren ayarla koş, bulduğunu gör, sonra varsayılan.
