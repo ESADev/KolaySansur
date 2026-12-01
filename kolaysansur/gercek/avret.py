@@ -83,7 +83,9 @@ OLCUMSUZ_ESIK = float(os.environ.get("KS_AVRET_OLCUMSUZ", "0"))   # RED 1 Ara: a
 OLCUMSUZ_ETIKET = ("nude", "completely_nude", "ass", "topless_male", "underwear", "male_underwear", "briefs", "panties")
 IC_ETIKET = ("underwear", "male_underwear", "briefs", "boxers", "panties", "underwear_only")
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
-ACIK_SINIF = BACAK + ((5,) if os.environ.get("KS_AVRET_ETEK", "1") == "1" else ())
+ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
+TEN_ETIKET = ("topless_male", "shirtless", "male_underwear", "briefs", "loincloth")   # underwear/nude/navel herkeste 0.1-0.2 gürültü
+TEN_ETIKET_ESIK = float(os.environ.get("KS_AVRET_TEN_ETIKET", "0.1"))
 GIYSI_ADIM = 8        # aynı izde giysi ayrıştırması en çok bu kadar karede bir (poz her ADIM'da)
 
 
@@ -314,7 +316,7 @@ def _yol(work: Path) -> Path:
 
 def _anahtar(work: Path) -> list:
     return [SURUM, (work / "analysis.json").stat().st_mtime, ADIM, GOBEK, DIZ_ALT, YARI_KALCA, YARI_DIZ, BEL_YARI,
-            GIYSI_BOY, GIYSI_ADIM, GIYSI_EMIN, KOL_KALIN, KOL_EL] + ([list(ACIK_SINIF)] if ACIK_SINIF != BACAK else [])
+            GIYSI_BOY, GIYSI_ADIM, GIYSI_EMIN, KOL_KALIN, KOL_EL] + (["etek2"] if ETEK else [])
 
 
 def oku(work: Path) -> dict:
@@ -435,7 +437,9 @@ def _kare(tam: np.ndarray, poz: Poz, giysi: Giysi, son_giysi: dict, work: Path, 
             # Spartacus yakın planında da fayda etmedi.
             kisi = cls > 0
             if kisi.mean() >= GIYSI_EMIN:
-                oran = round(float(np.isin(cls[kisi], ACIK_SINIF).mean()), 3)
+                oran = round(float(np.isin(cls[kisi], BACAK).mean()), 3)
+                if ETEK:   # etek payı ayrı saklanır; Serit yalnız çıplak/iç çamaşırı etiketli izde ekler
+                    oran = [oran, round(float((cls[kisi] == 5).mean()), 3)]
             son_giysi[t] = i
         out[t] = [np.round(kp, 1).tolist(), oran, kutu]
     return out
@@ -464,9 +468,15 @@ class Serit:
         for n, (a, b) in enumerate(analysis["shots"]):
             shot[a:b + 1] = n
         self.shot = shot
+        # Etek payı yalnız JoyTag'in çıplak ten / iç çamaşırı gördüğü izde sayılır: tek başına parti/sınıf sahnesinde
+        # giyinik kişilerin beline bant düşürüyordu (BB 53 yeni çekimin yarısı giyinik).
+        ten_iz = {t for t, tr in analysis["tracks"].items() if tr.get("samples") and float(np.median(
+            [max(x["tags"].get(k, 0) for k in TEN_ETIKET) for x in tr["samples"]])) >= TEN_ETIKET_ESIK}
         self.iz: dict[str, list] = {}       # iz → [(kare, kp, oran, çekim, kutu)]
         for f, kisiler in sorted(((int(k), v) for k, v in veri["kareler"].items())):
             for t, (kp, oran, kutu) in kisiler.items():
+                if isinstance(oran, list):
+                    oran = oran[0] + (oran[1] if t in ten_iz else 0.0)
                 acik = None if oran is None else oran >= TEN_ESIK
                 self.iz.setdefault(t, []).append((f, np.array(kp, np.float32), acik, int(shot[f]),
                                                   np.array(kutu, np.float32)))

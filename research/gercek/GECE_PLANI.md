@@ -812,3 +812,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Sırada: gömülü (hardsub) altyazıda kelime bulma — mevcut HardsubGuard piksel tabanlı, OCR yok; tesseract yalnız eng
   (tur verisi yok). Plan: satır kutusu → tesseract kelime kutuları → listedeki kelimenin kutusu karartmanın üstüne geri
   çizilmez, yerine işaret dizisi basılır. Türkçe için tur.traineddata gerekir (indirme kullanıcıya sorulacak).
+- (13:56) ETEK v1 BB: hedef 627 kapandı ama 53 yeni çekimin ~yarısı giyinik (parti/sınıf/mutfak belinde bant) → RED.
+  ETEK v2: oran [bacak, etek] ayrı saklanır; etek yalnız JoyTag topless_male/shirtless/male_underwear/briefs/loincloth ortancası ≥0.1 izde eklenir (underwear/nude/navel herkeste 0.1-0.2 gürültü). BB 560/3507 iz, hedefler (3108/3173/3243) içeride, parti/yelek/mutfak dışarıda. Önbellek yeniden (unit etek2).
