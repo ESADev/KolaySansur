@@ -889,7 +889,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   fazla: 392/405/422 giyinik Walt sırtı tam siluet, _alt_govde geri dönüşünden). bant_regresyon 9 kare.
   Kilit çekimler `render --only` ile (açılış, 627, 694-703, 736-753) önce render, sonra tam bölüm.
   Not: kaynak modunda kadın izi bazı karelerde işaretsiz (Skyler kahvaltı 6:24) → ham göründü; düzeltilecek.
-- (23:10) KÖK NEDEN (render ≠ kaynak taraması): kilit render'da 54:46-54:57 çekim 751 bantsız, kaynak modunda bantlı.
+- (21:55) KÖK NEDEN (render ≠ kaynak taraması): kilit render'da 54:46-54:57 çekim 751 bantsız, kaynak modunda bantlı.
   render_video → decide() analizi yerinde değiştiriyor (_split_identity_switch: etiketlerde cinsiyet değişimi → iz bölme,
   yeni kimlik; _drop_body_heads; _redirect_dups). Avret önbelleği eski kimlikle → yeni izin Serit'te kaydı yok → bant yok.
   BB'de 12 iz bölünmüş (517 41:08 soyunma, 627 46:25, 691, 751...). Tüm önceki render'larda (ve korpusta) geçerli.
@@ -897,12 +897,12 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   (KS_AVRET_BOLME). video.render_analizi(): denetim araçları (ic_sahne_tarama, bant_regresyon) render'ın analiziyle.
   Pozitif kontrol: BOLME=0 → 751 0.00, 627 0.91 GERİ AÇILDI ✓.
   DERS: denetim aracı, ürünün kullandığı girdiyle (aynı ön işlem) çalışmalı; "kaynak + aynı maske" varsayımı doğrulanmamıştı.
-- (23:40) Kilit render v2/v3 bulguları:
+- (22:35) Kilit render v2/v3 bulguları:
   * Kokpit (çekim 7) uzak komşu adımında dar şerit uylukta bitiyordu → `genis` kümesi (uzak adımda çıplak iz) + bel altı
     tamamı (şeridin üst sınırından aşağı iz maskesi). Regresyon 10/10 OK.
   * 754: segmentasyon alt gövdeyi tek kare kaçırdı (21k→12k px), şerit boş → SERIT_TUT=6: aynı çekimde son şerit tutulur.
   * Denetim artık render çıktısı − kaynak farkı ile Serit ön görüsünün karşılaştırması (bant pikselinin ≥%70'i değişmiş mi).
-- (00:30) render_fark_denetim kilit4: 4120 bantlı kare; düşük örtü yalnız yüzlerde (render yüzü doğru açıyor) + karanlık piksel
+- (22:55) render_fark_denetim kilit4: 4120 bantlı kare; düşük örtü yalnız yüzlerde (render yüzü doğru açıyor) + karanlık piksel
   artefaktı (yalnız parlak piksel ölçülür, atlama/kart eşlemesi eklendi). BULGU: tam siluet geri dönüşünde erkek SAÇI
   kararıyordu (50:27 yakın plan, 41:39) → BANT_KAFA: Serit'ten gelen bant pikselleri yüz bulunan kafa kutusunda açılır
   (kadın işaretli pikseller hariç). Kalan: yüzü görünmeyen ense karelerinde (~1 sn, 50:29) kafa kapalı — fazla yönünde.

@@ -24,7 +24,7 @@ from acilan_denetim import atlamalar                # noqa: E402
 def main():
     w = Path(sys.argv[1]); karar, cikti, onek = sys.argv[2:5]
     hz = float(sys.argv[5]) if len(sys.argv) > 5 else 4.0
-    an, _ = render_analizi(w); f = an["fps"]   # render'ın gördüğü analiz (kimlik bölmesi dahil, 1 Ara 23:00)
+    an, _ = render_analizi(w); f = an["fps"]   # render'ın gördüğü analiz (kimlik bölmesi dahil, 1 Ara 21:55)
     vl = json.loads((w / "vlm.json").read_text()) if (w / "vlm.json").exists() else None
     s = A.Serit(an, A.oku(w), _Masks(w), vl)
     Y = atlamalar(karar)

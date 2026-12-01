@@ -171,8 +171,9 @@
 2026-12-01 20:41	2026-12-01 21:01	yöntem	bant regresyon testi (altın maske)
 2026-12-01 21:01	2026-12-01 21:01	yöntem	zaman defteri süre düzeltmesi
 2026-12-01 21:21	2026-12-01 21:28	ilerleme	v8 çıktı denetimi, çekim 7 kaçağı, zincirleme komşu, v9
-2026-12-01 21:41	2026-12-01 21:38	yöntem	bağımsız kapsamlı tarama, 749 kaçağı, ALT_IZ, kilit render
-2026-12-01 22:01	2026-12-01 21:58	yöntem	render≠tarama kök nedeni: kimlik bölmesi, render_analizi
-2026-12-01 23:05	2026-12-01 22:38	geliştirme	kokpit genişletme + şerit tutma + render fark denetimi
-2026-12-01 23:50	2026-12-02 00:15	yöntem	render_fark_denetim aracı (parlak piksel, atlama eşleme)
-2026-12-02 00:15	2026-12-01 22:55	geliştirme	BANT_KAFA erkek saçı açık
+2026-12-01 21:01	2026-12-01 21:38	yöntem	bağımsız kapsamlı tarama, 749 kaçağı, ALT_IZ, kilit render
+2026-12-01 21:38	2026-12-01 21:58	yöntem	render≠tarama kök nedeni: kimlik bölmesi, render_analizi
+2026-12-01 21:58	2026-12-01 22:38	geliştirme	kokpit genişletme + şerit tutma + render fark denetimi
+2026-12-01 22:38	2026-12-01 22:48	yöntem	render_fark_denetim aracı (parlak piksel, atlama eşleme)
+2026-12-01 22:48	2026-12-01 22:55	geliştirme	BANT_KAFA erkek saçı açık
+2026-12-01 22:55	2026-12-01 23:02	geliştirme	set klipleri kimlik bölmesi etki ölçümü (CPU) + v10 render
