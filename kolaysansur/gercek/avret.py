@@ -83,6 +83,8 @@ OLCUMSUZ_ESIK = float(os.environ.get("KS_AVRET_OLCUMSUZ", "0"))   # RED 1 Ara: a
 OLCUMSUZ_ETIKET = ("nude", "completely_nude", "ass", "topless_male", "underwear", "male_underwear", "briefs", "panties")
 IC_ETIKET = ("underwear", "male_underwear", "briefs", "boxers", "panties", "underwear_only")
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
+ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayılan kapalı
+TAM_IC, TAM_KADIN = 0.5, 0.5
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
 TEN_ETIKET = ("topless_male", "shirtless", "male_underwear", "briefs", "loincloth")   # underwear/nude/navel herkeste 0.1-0.2 gürültü
 TEN_ETIKET_ESIK = float(os.environ.get("KS_AVRET_TEN_ETIKET", "0.1"))
@@ -461,7 +463,7 @@ class Serit:
     doğrusal ara değerle; ARA_MAX içinde poz yoksa (yakın planda poz modeli kişiyi bulamıyor) izin TASI_MAX içindeki
     en yakın pozu iz maskesinin kutusuna göre taşınır."""
 
-    def __init__(self, analysis: dict, veri: dict, masks):
+    def __init__(self, analysis: dict, veri: dict, masks, vlm: dict | None = None):
         self.frames, self.masks = analysis["frames"], masks
         self.shape = tuple(analysis["mask_size"][::-1])
         shot = np.zeros(len(self.frames), int)
@@ -472,6 +474,16 @@ class Serit:
         # giyinik kişilerin beline bant düşürüyordu (BB 53 yeni çekimin yarısı giyinik).
         ten_iz = {t for t, tr in analysis["tracks"].items() if tr.get("samples") and float(np.median(
             [max(x["tags"].get(k, 0) for k in TEN_ETIKET) for x in tr["samples"]])) >= TEN_ETIKET_ESIK}
+        # SON ÇARE (kullanıcı 1 Ara: bant 18:00'e kadar güvenilir olmazsa): iç çamaşırlı erkek → baş hariç tüm beden.
+        # İz ten_iz'de (çıplak gövdeli erkek etiketi) ve çekimin VLM sorusu "yalnız iç çamaşırı" (ic) evet, "kadın"
+        # (ic_kadin) hayır. Baş (saç dahil) açık kalır: kullanıcı "erkekte saçı kapatmaya gerek yok".
+        self.tam: set = set()
+        self._olcek = analysis["mask_size"][0] / max(analysis.get("width", analysis["mask_size"][0]), 1)
+        if ERKEK_TAM and vlm:
+            for t in ten_iz:
+                r_ = vlm.get(str(analysis["tracks"][t]["shot"]), {})
+                if r_.get("ic", 0) >= TAM_IC and (r_.get("ic_kadin") is None or r_["ic_kadin"] < TAM_KADIN):
+                    self.tam.add(t)
         self.iz: dict[str, list] = {}       # iz → [(kare, kp, oran, çekim, kutu)]
         for f, kisiler in sorted(((int(k), v) for k, v in veri["kareler"].items())):
             for t, (kp, oran, kutu) in kisiler.items():
@@ -640,6 +652,18 @@ class Serit:
                     self._odak_son[t] = (src, m, sh_)
                     out = m if out is None else out | m
                     continue
+            if t in self.tam:
+                if labels is None:
+                    labels = self.masks(src)
+                    if labels is None:
+                        return None
+                m = labels == k + 1
+                for x1, y1, x2, y2 in c.get("heads", []):
+                    o_ = self._olcek
+                    px, py = 0.15 * (x2 - x1), 0.15 * (y2 - y1)
+                    m[max(0, int((y1 - py) * o_)):int((y2 + py) * o_) + 1, max(0, int((x1 - px) * o_)):int((x2 + px) * o_) + 1] = False
+                out = m if out is None else out | m
+                continue
             if t not in self.iz:
                 continue
             if labels is None:

@@ -815,3 +815,5 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
 - (13:56) ETEK v1 BB: hedef 627 kapandı ama 53 yeni çekimin ~yarısı giyinik (parti/sınıf/mutfak belinde bant) → RED.
   ETEK v2: oran [bacak, etek] ayrı saklanır; etek yalnız JoyTag topless_male/shirtless/male_underwear/briefs/loincloth ortancası ≥0.1 izde eklenir (underwear/nude/navel herkeste 0.1-0.2 gürültü). BB 560/3507 iz, hedefler (3108/3173/3243) içeride, parti/yelek/mutfak dışarıda. Önbellek yeniden (unit etek2).
 - (14:01) ETEK v2 Spartacus 186: açık iz 94→198 (kapısız 216). Yan yana denetim: 122/142 sn peştamal bel/uyluk yeni kapandı; 128 sn kadrajı dolduran bulanık uyluk hâlâ açık (bilinen en zor vaka). BB önbelleği hesaplanıyor.
+- (14:22) SON ÇARE HAZIR (kapalı): KS_ERKEK_TAM=1 → ten_iz ∩ çekim vlm ic≥0.5 & ic_kadin<0.5 izinde baş (kafa kutusu +%15, saç dahil) hariç tüm iz maskesi.
+  BB'de 19 iz/18 çekim (hepsi Walt külot/önlük), görsel doğru. Kaçırdığı: çekim 4 (0:26 araba, ic_kadin 0.75 yanlış) oturan Walt uyluğu. 18:00 kararı için bekliyor.

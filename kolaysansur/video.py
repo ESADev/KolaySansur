@@ -2911,7 +2911,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         avret = analysis.get("mod") == "gercek" and level_name in AVRET_LEVELS
     if avret:
         from .gercek import avret as _avret
-        serit = _avret.Serit(analysis, _avret.hazirla(work, analysis, only, quiet), masks)
+        vlm_p = Path(work) / "vlm.json"
+        serit = _avret.Serit(analysis, _avret.hazirla(work, analysis, only, quiet), masks,
+                             json.loads(vlm_p.read_text()) if vlm_p.exists() else None)
     # Gömlü altyazı karartmanın üstüne geri çizilir (kolaysansur/subs.py). auto: başta örnek karelerle
     # aranır, yoksa katman hiç çalışmaz.
     guard = None
