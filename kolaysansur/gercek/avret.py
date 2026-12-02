@@ -91,7 +91,7 @@ CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
 SERIT_TUT = int(os.environ.get("KS_AVRET_SERIT_TUT", "6"))   # boş şerit karesinde son şeridi tutma (kare)
-KAFA_TUT = int(os.environ.get("KS_AVRET_KAFA_TUT", "24"))      # kafa kutusu yoksa izin ±kare içindeki kutusu (0: kapalı)
+KAFA_TUT = int(os.environ.get("KS_AVRET_KAFA_TUT", "0"))   # RED (2 Ara): tutulan kutu kişi hareket edince külota düşüyor (41:27, 50:02)
 KAFA_MAKS_PAY = 0.6   # bundan büyük kafa kutusu sahte sayılır (kare alanı payı)
 KOMSU_ADIM = int(os.environ.get("KS_AVRET_KOMSU_ADIM", "4"))
 ALT_IZ_ESIK = float(os.environ.get("KS_AVRET_ALT_IZ", "0.4"))

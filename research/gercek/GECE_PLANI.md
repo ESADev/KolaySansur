@@ -927,3 +927,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   (3:17 dev kutu tam siluet yolunda bandı silebilirdi), (2) KAFA_TUT=24 — izin bu karede kafa kutusu yoksa aynı çekimde ±24 karedeki
   en yakın kutusu. 72608/72640/72656'da kafa açıldı; 72572/72596 (en yakın kutu 50+ kare) kapalı kalıyor. Regresyon 10/10.
   Tüm bölüm 0/24 karşılaştırması (maske alt yarısında kayıp) koşuyor; v11 eski kodla, sonra render_regresyon + gerekirse v12.
+- (03:23) RED KAFA_TUT: tüm bölüm 0/24 karşılaştırması — 589 kare değişti; çoğu gerçekten kafa (1:17, 25:09, 46:20, 50:01-53:30)
+  ama tutulan kutu kişi hareket edince KÜLOTA düşüyor: 41:27 (59650 külot yakın planı, dev bölge silindi), 50:02 (71989 arkadan
+  külot). Kaçan > fazla → varsayılan 0. KAFA_MAKS_PAY (dev sahte kutu yok sayma) kalıyor: yalnız daha çok örter.
+  Ense kalıntısı (50:29, ~1 sn kafa kapalı) kabul edilen fazla olarak kalıyor. Ders: "kafa açma" türü her kural için tüm bölüm
+  farkını maskenin ALT yarısında ölç ve en büyük kaybı kaynakta gör — üst yarı değişimi zararsız, alt yarı kaçak adayı.
