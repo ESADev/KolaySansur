@@ -5,7 +5,7 @@
 - [Checkpoint çıktıları](checkpoint-outputs.md) — git etiketi + out/checkpoints/<tarih>_<ad>/ videolar + NOT.md
 - [CCIP kimlik sınırı](ccip-identity-limits.md) — aynı formalı kadınları ayıramıyor; eşik/çok kare/karşılıklı benzerlik denendi, işe yaramadı
 - [Yayma görünürlük kuralı](propagation-visibility.md) — taşınan sebep o sahnede bölge görünmüyorsa geçmez; büyük yayılmış karartmaları denetle
-- [Analiz hızı ve fp16](analysis-speed-fp16.md) — GPU-bound; TRT yükleme sırası; fp16 ölçümleri; A/B yarım (out/prof/ab.sh)
+- [Analiz hızı ve fp16](analysis-speed-fp16.md) — GPU+CPU-bound (gerçek mod yanında CPU işi 6.9→3.9 kare/sn, nice kullan); TRT/fp16; KS_MODEL_ZAMAN
 - [Süre tahmini](time-estimates.md) — ilk yüzdelerden ETA verme; bölüm başı 1.5-2.5 sa, geçmiş loglardan hesapla
 - [Render performansı](render-performance.md) — önce profille; 2 Ara: init dilate paralel 13→2 dk, faceparse ArgMax GPU; her hızlandırmada çıktıyı birebir karşılaştır
 - [Gerçek mod](gercek-mod.md) — canlı çekim modu mimarisi, JoyTag (danbooru sözlüklü foto etiketleyici), apibay+rqbit
