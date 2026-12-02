@@ -433,3 +433,15 @@ if __name__ == "__main__":
     ap.add_argument("--ic-kadin", action="store_true", help="yalnız iç çamaşırı cinsiyet sorusu")
     x = ap.parse_args()
     print((ic_kadin_puanla if x.ic_kadin else iz_puanla if x.iz else puanla)(x.work, gpu=not x.cpu), file=sys.stderr)
+
+
+# 2026-12-02: giyinirken/soyunurken görünen iç çamaşırı (BB 37:11 Walt Jr. kabinde kot giyiyor, kucağında boxer). "ic"
+# sorusu "YALNIZ iç çamaşırı" dediği için tişörtlüye hayır (0.006). Tüm çekimlere sorulur (~3 dk/bölüm GPU).
+# BB: 466 → 0.27; bilinen külot çekimleri 0.6-1.0; giyinik 302/729/234 0.3-0.99 (fazla: yalnız bel-diz bandı).
+IC_GOR_SORU = ("Is any person's underwear (boxers, briefs or panties) visible in this image, for example while changing "
+               "clothes? Answer Yes or No.")
+
+
+def ic_gor_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """Tüm çekimlere IC_GOR_SORU → r["ic_gor"] (avret.IC_GOR_ESIK kullanır)."""
+    return ek_soru(work, "ic_gor", IC_GOR_SORU, lambda r: True, gpu)

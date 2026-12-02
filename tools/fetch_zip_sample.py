@@ -1,7 +1,7 @@
 """Uzaktaki büyük bir zip'ten (HF) yalnız rastgele seçilen birkaç dosyayı HTTP Range ile indirir.
 
 Zip'in tamamı inmez: önce sondaki merkez dizin okunur, sonra seçilen dosyaların baytları.
-  python tools/fetch_zip_sample.py URL data/eval/frames/gotoubun -n 150 --seed 1
+  python tools/fetch_zip_sample.py URL out/arsiv/anime_2026-11/data/eval/frames/gotoubun -n 150 --seed 1
 """
 import argparse
 import io

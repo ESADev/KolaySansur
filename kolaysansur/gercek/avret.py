@@ -49,6 +49,10 @@ GOBEK = 0.28
 # Diz altı: diz noktasından ayak bileğine doğru DIZ_ALT kadar (diz kapağının alt kenarı dahil). Bilek yoksa kalça-diz
 # boyunun DIZ_ALT_UYLUK kadarı uzatılır.
 DIZ_ALT, DIZ_ALT_UYLUK = 0.15, 0.15
+# Diz görünmezken gövde ekseninin dikey bileşeni bunun altındaysa (eğik/yatay gövde) uyluk dikey aşağı da çizilir. 0: kapalı
+UYLUK_DIKEY = float(os.environ.get("KS_AVRET_UYLUK_DIKEY", "0.8"))
+IC_GOR_ESIK = float(os.environ.get("KS_AVRET_IC_GOR", "0.25"))   # VLM "iç çamaşırı görünüyor mu" (vlm.IC_GOR_SORU); 0: kapalı. KABUL 2 Ara: BB 466 yakalanıyor, +12 çekim; korpus 14 klip %7 eşik üstü, fazla yalnız erkek bel bandı (tayt kostüm)
+UYLUK_DIZ_ZAYIF = 0.5   # bu güvenin altındaki diz de şüpheli (BB 2:00.8: gömlek üstünde diz 0.30)
 # Uyluk dörtgeninin yarı genişliği (kalça-diz boyuna oranla): kalçada geniş, dizde dar. Poligon iz maskesiyle
 # kesiştirildiği için cömert tutulur; dar tutulunca uyluğun dış kenarı açık kalıyordu.
 YARI_KALCA, YARI_DIZ = 0.45, 0.30
@@ -217,6 +221,15 @@ def serit_poligonlari(kp: np.ndarray) -> list[np.ndarray]:
         p = np.array([-u[1], u[0]])
         polys.append(np.array([Hi - p * YARI_KALCA * L - u * 0.1 * L, Hi + p * YARI_KALCA * L - u * 0.1 * L,
                                alt_ + p * YARI_DIZ * L, alt_ - p * YARI_DIZ * L]))
+        if UYLUK_DIKEY and (i + 2 not in diz or kp[i + 2, 2] < UYLUK_DIZ_ZAYIF) and down[1] < UYLUK_DIKEY:
+            # Diz görünmüyor ve gövde eğik: uyluk gövde ekseni boyunca değil yere doğru iniyor (BB 2:00 Walt öne eğilmiş,
+            # gömlek + külot; uyluk sol altta açık kalıyordu, v12 ic_sahne_tarama). Dikey aşağı ikinci dörtgen; iz
+            # maskesiyle kesiştiği için yalnız kişinin kendi pikselleri.
+            # Boy en az gövde boyu: zayıf diz yanlış yerdeyse (gömlek üstü) L kısa kalıyordu (BB 2:00.8)
+            Lv = 1.6 * max(L, govde)   # 1.0: 2:00.8 sol altta uyluğun %43ü açık; 1.6: tamamı
+            v_ = np.array([0.0, 1.0]); q_ = np.array([-1.0, 0.0]); a2 = Hi + v_ * Lv * (1 + DIZ_ALT_UYLUK)
+            polys.append(np.array([Hi - q_ * YARI_KALCA * Lv - v_ * 0.1 * Lv, Hi + q_ * YARI_KALCA * Lv - v_ * 0.1 * Lv,
+                                   a2 + q_ * YARI_DIZ * Lv, a2 - q_ * YARI_DIZ * Lv]))
     return polys
 
 
@@ -645,6 +658,14 @@ class Serit:
                 ek_ = ALT_ETIKET if (not ALT_PANTS or float(np.median([x["tags"].get("pants", 0) for x in sm_])) < ALT_PANTS) \
                     else tuple(k for k in ALT_ETIKET if k != "ass")
                 if float(np.percentile([max(x["tags"].get(k, 0) for k in ek_) for x in sm_], 75)) >= ALT_IZ_ESIK:
+                    for x in self.iz[t]:
+                        iz_acik[(t, x[3])] = True
+        if IC_GOR_ESIK > 0 and vlm:
+            # Giyinirken/soyunurken görünen iç çamaşırı (BB 37:11 Walt Jr. kabinde kot giyiyor, kucağında boxer): JoyTag
+            # ≤0.14, ten oranı 0 (boxer ten değil), "yalnız iç çamaşırı" sorusu tişörtlüye hayır. Çekimin VLM ic_gor
+            # cevabı (1-3 kare maks) eşiği geçerse çekimin izleri bel-diz şeridi alır (giyinikte fazla: bel bandı).
+            for t, tr in analysis["tracks"].items():
+                if t in self.iz and vlm.get(str(tr["shot"]), {}).get("ic_gor", 0) >= IC_GOR_ESIK:
                     for x in self.iz[t]:
                         iz_acik[(t, x[3])] = True
         cekim: dict[int, list] = {}

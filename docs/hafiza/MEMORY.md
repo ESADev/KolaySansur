@@ -31,3 +31,4 @@
 - [Denetimde pozitif kontrol](denetim-pozitif-kontrol.md) — yeni aracın "0" sonucuna bilinen kaçağı bulduğu gösterilmeden güvenme
 - [IMDb Parents Guide](imdb-parents-guide.md) — sahne bazlı içerik maddeleri denetim listesi; Chrome'suz scraper, kullanıcı izinli
 - [Ön plan sırt / omuz üstü](onplan-sirt-omuz.md) — bulanık ön plan sırtında sırt skoru/VLM/renk ayırmıyor; karşı çekim yüzü (KS_OMUZ) çalışıyor
+- [Klasör düzeni](klasor-duzeni.md) — out/ ve ~/Videos/izle haritası (docs/klasorler.md); köke dosya bırakma, eski sürüm eski/'ye

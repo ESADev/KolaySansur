@@ -1,5 +1,5 @@
 """Bir bölümün kararlarını gözle denetlemek için kontak sayfası üretir.
-  python tools/review.py out/cg/e03 hafif   → <work>/review_<lv>_sahne_NN.jpg, review_<lv>_iz_NN.jpg
+  python tools/review.py out/arsiv/anime_2026-11/cg/e03 hafif   → <work>/review_<lv>_sahne_NN.jpg, review_<lv>_iz_NN.jpg
 Sahne: aralığın ortasındaki kare. İz: izin ortasındaki kare, karartılacak maske kırmızı.
 """
 import json

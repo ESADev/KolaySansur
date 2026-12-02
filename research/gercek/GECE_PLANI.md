@@ -982,3 +982,23 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   korpusta 36 iz; 35'i giyinik ama City of God 6449 iz 140 pantolonu düşük, bel/kalça çizgisi açık → kaçan. Şerit ten oranı da
   ayırmıyor (hedef 3463 gömlek+külot da 0). RED (varsayılan 0). 36:04 kabul edilen fazla listesine; ileride ayırıcı: ATR giysi
   modelinde şerit içi 'pants' piksel payı (külot/düşük bel: şerit üst kenarında pantolon yok).
+- (08:19) BB v12 BİTTİ (HAZIR, ks-gpu açık). render_fark_denetim v11 ile aynı (kabul edilmiş liste). Nokta: Skyler 6:07-6:36
+  ve parti 10:44 temiz (yüz açık, gerisi kapalı); 36:04 bant kabul edilen fazla.
+  ic_sahne_tarama v12 çıktı: YENİ KAÇAK çekim 34 (1:58-2:01, Walt öne eğilmiş gömlek+külot): uyluk sol altta açık. Kök neden: diz
+  görünmezken uyluk dörtgeni gövde ekseni boyunca çiziliyor, eğik gövdede uyluk yere iniyor. DÜZELTME avret.UYLUK_DIKEY (0.8):
+  diz görünmez/zayıf (<0.5) ve gövde ekseni dikey bileşeni <0.8 ise ek dikey dörtgen, boy 1.6×max(L,gövde), iz maskesiyle kesişir.
+  Doğrulama: 118.1/120.8 sol alt kişi pikselleri %96/%57 → %100 kapalı. v13 gerekir.
+  Tarama kaynak kipi (yeni kod) /v13k/k_NN.jpg 80 sayfa; incelenen: 0-35 temiz (3: çekim 34 düzeldi; 301 polis yeleği bel lekesi eski fazla, v12de de var). Kalan 36-79.
+  Not: kaynak kipi kadın maskesini yaklaşık çizer (Skyler 6:33 açık görünür), kadın tarafı çıktıdan denetlenir.
+  (08:22) Tarama 36-43 incelendi. YENİ KAÇAK (v11/v12'de de var): çekim 466, 37:11-37:34, Walt Jr. kabinde kot giyiyor,
+  kucağında kırmızı ekoseli boxer görünüyor; bant yok. Sebep: hiçbir sinyal görmüyor — JoyTag underwear ≤0.14, şerit ten oranı 0
+  (boxer ten değil), VLM yalnız orta kare (37:29.6) ve soru "wearing ONLY underwear" → 0.006 (tişörtlü). Çocuk muafiyeti DEĞİL.
+  Sınıf: "giyinirken/soyunurken görünen iç çamaşırı" (pantolon dizde). Çözüm adayı: VLM'e ikinci soru "Is anyone's underwear
+  (boxers/briefs/panties) visible?" çekim başına 2-3 kare (orta + çeyrekler); evet → o çekimdeki erkek izlerine bel-diz şeridi
+  (iz_acik). GPU ~5 dk/bölüm. Korpus A/B şart (fazla: mayo/plaj). v13 bu düzeltmeyle birlikte.
+  Tarama 44-79 temiz (512 bant var, 551/566/642 önlük kapatıyor, 701/703 alev örtüyor; 694 50:34.7 diz sınırında küçük açıklık, uyluk kapalı). TARAMA BİTTİ: kaçak yalnız 34 (düzeldi) + 466 (IC_GOR).
+  (08:36) IC_GOR KABUL (varsayılan 0.25): vlm.IC_GOR_SORU tüm çekimlere (BB 762 çekim ~3 dk GPU). BB +12 çekim bant;
+  korpus örneklem 14 klip/511 çekim %7.4 eşik üstü, ic<0.1 yeni yakalananlar tayt/kostümlü giyinik (fazla, yalnız erkek bel bandı).
+  Korpusun tamamına sormak ~3 sa sürecekti, durduruldu (örneklem yeterli; kalan klipler vlm.ic_gor_puanla ile sonra).
+  v13 odak render (34 + 466) DOĞRULANDI; tam v13 sürüyor (out/bb/bb_v13.sh). Bitince: denetim_v13 + v12 → ~/Videos/izle/eski/.
+  Klasör düzeni: docs/klasorler.md (out/ yeniden düzenlendi, anime dönemi out/arsiv/anime_2026-11/).

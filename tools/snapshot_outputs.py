@@ -1,5 +1,5 @@
 """Çıktı anlık görüntüsü: büyük dosyalar (video, maskeler) git dışında kalır; kararlar, özet ve
-manifest (yol, boyut, sha256, üreten commit) runs/<ad>/ altına yazılır ve git'e girer.
+manifest (yol, boyut, sha256, üreten commit) out/arsiv/anime_2026-11/runs/<ad>/ altına yazılır ve git'e girer.
 
     python tools/snapshot_outputs.py <ad> <analiz klasörü> [video ...] [--not "açıklama"]
 """
@@ -27,7 +27,7 @@ def sha256(p: Path) -> str:
 def main() -> None:
     args = [a for i, a in enumerate(sys.argv) if a != "--not" and (i == 0 or sys.argv[i - 1] != "--not")]
     name, work, videos = args[1], Path(args[2]), [Path(v) for v in args[3:]]
-    dst = ROOT / "runs" / name
+    dst = ROOT / "out/arsiv/anime_2026-11/runs" / name
     dst.mkdir(parents=True, exist_ok=True)
     for f in sorted(work.glob("decision_*.json")) + sorted(work.glob("censors_*.json")):
         shutil.copy2(f, dst / f.name)

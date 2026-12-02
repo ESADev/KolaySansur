@@ -2,7 +2,7 @@
 
 Sahneler tools/odak_sahneler.json'da. Kaynak klipler birleştirilip yeniden analiz edilmez: kimlik
 yayması gibi kararlar bölümün diğer sahnelerine dayandığı için kararlar tam analizden çıkar.
-  python tools/odak.py -l orta -o out/odak_orta.mp4
+  python tools/odak.py -l orta -o out/arsiv/anime_2026-11/odak_orta.mp4
 """
 import argparse, json, subprocess, sys, tempfile
 from collections import defaultdict
