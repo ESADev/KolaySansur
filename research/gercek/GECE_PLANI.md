@@ -1144,3 +1144,5 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
 - (3 Ara 01:25) HIZ ölçümü: S01E02 analizi yanımda CPU işi yokken 6.9 kare/sn, varken 3.9 (CPU'ya duyarlı). segment.detect
   son işlemi (tam boy maske resize + örtüşme) 26 ms/kare (2.1 tespit; üretici iş parçacığında, GPU ile paralel) → darboğaz
   değil, dokunulmadı. Sıradaki: sabah3 profili (KS_MODEL_ZAMAN) ile ana döngü GPU/CPU payını ayır, sonra hedef seç.
+- (3 Ara 01:10) S01E02 VideoSkip (1797.skp): tek giriş 0:01.9-0:42.6 'sex 2' (muhtemelen 'önceki bölümde' özeti); sabah ızgarada doğrula.
+  Not: BB S01E01/E02 hattında görsel atlama anlatım kartı (anlatim.hazirla/kareler/calistir) yok; yalnız sözlü kart. Kullanıcı isterse bolum_izle'ye adım eklenir.
