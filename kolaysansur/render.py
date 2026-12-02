@@ -3,6 +3,32 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
+from functools import lru_cache
+
+
+@lru_cache(maxsize=256)
+def _elips_parcalari(r: int) -> tuple:
+    E = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)).astype(bool)
+    a = E.sum(1) // 2                      # satır yarı genişliği (dy = -r..r), simetrik
+    return tuple(cv2.getStructuringElement(cv2.MORPH_RECT, (2 * ak + 1, 2 * int(np.abs(np.nonzero(a >= ak)[0] - r).max()) + 1))
+                 for ak in sorted(set(a.tolist())))
+
+
+def elips_dilate(m: np.ndarray, r: int) -> np.ndarray:
+    """cv2.dilate(m, MORPH_ELLIPSE (2r+1)²) ile BİREBİR (uint8). Elips çekirdek = farklı yarı genişlikli dikdörtgenlerin
+    birleşimi; dikdörtgen dilate ayrıştırılabilir. r 25-60'ta 2.5-3x hızlı (2 Ara: render döngüsünde baş payı dilate'i
+    %10). Ayrıca yalnız dolu pikselleri saran kutu (+r) işlenir: tam kare boyu maskede küçük şekil için büyük kazanç."""
+    ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
+    out = np.zeros_like(m)
+    if not len(ys):
+        return out
+    y1, y2 = max(ys[0] - r, 0), min(ys[-1] + r + 1, m.shape[0])
+    x1, x2 = max(xs[0] - r, 0), min(xs[-1] + r + 1, m.shape[1])
+    c = m[y1:y2, x1:x2]
+    o = out[y1:y2, x1:x2]
+    for k in _elips_parcalari(r):
+        np.maximum(o, cv2.dilate(c, k), out=o)
+    return out
 
 
 def body_mask(mask: np.ndarray, heads: list[list[float]], grow: float = 0.012) -> np.ndarray:

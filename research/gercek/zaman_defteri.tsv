@@ -213,3 +213,4 @@
 2026-12-02 18:58	2026-12-02 19:10	yontem	yayma alt adım ölçümü; render performans hafızası
 2026-12-02 19:04	2026-12-02 19:24	ilerleme	faststart render_video+mux+odak kökten
 2026-12-02 19:13	2026-12-02 20:08	ilerleme	IC_GOR iz düzeyi: 37 iz ölçüm+ızgara, kural, pipeline boşluğu, #27 render
+2026-12-02 19:36	2026-12-02 20:26	ilerleme	render döngüsü: örnekleyici profil, elips_dilate −%13 bit-eşit; #10/#27 notları

@@ -1063,3 +1063,10 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   BOŞLUK KAPANDI: ic_gor_puanla ana analiz akışında hiç yoktu (BB/korpusta elle) → __main__ analizine eklendi (+iz).
   bant_regresyon: 466/751 "geri açıldı" = altın maskedeki fazla (kot, Jesse) kalktı; görsel doğrulandı, altın yenilendi.
   render_regresyon 200/7 aynı. Set #27 yeniden render: yalnız 105-107 sn farklı (çocuk siluetinde baş da kapalı, güvenli).
+  (20:09) BTTF #10 iz 183 (iç çamaşırlı uzak figür): 74-93.8 sn disref 'peeping tom' ile tümüyle ATLANIYOR, çıktıda yok → ne kaçan ne fazla; bant tartışması anlamsız.
+  (20:09) #27 Morgan arkadan karanlıkta (iz 49, çekim 20): JoyTag child 0.0 (önden 0.9) → çocuk muafiyeti yok, siluet. Kimlik/renk ile muafiyet taşımak benzer giyimli kadında kaçan riski; güvenli yön, bırakıldı.
+  (~20:55) RENDER DÖNGÜSÜ 2: model bazında ONNX süresi (sarmalayıcı): faceparse 14.3 sn, yüz tespiti 9.2 → döngünün çoğu
+  Python/numpy. cProfile thread'lerle bozuluyor → kendi örnekleyicim (5 ms, sys._current_frames; scratchpad ornekle.py):
+  face_open_hijab %26, baş payı elips dilate %10, regions.at %8, face_masks_at %8, decide (--only'de bile tam film) %19.
+  render.elips_dilate: elips = farklı yarı genişlikli dikdörtgenlerin birleşimi (cv2 ile 700 rastgele testte birebir) +
+  dolu kutuya kırpma; baş payı ve _cekirdek (tam kare maske!) bunu kullanıyor. Döngü 114 → 98.7 sn, 2001 kare BİT BİT aynı.

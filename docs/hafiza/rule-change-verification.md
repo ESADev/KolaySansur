@@ -39,3 +39,7 @@ kalabalığının beline bant düşürüyordu, ancak tabloda göründü. Bkz. [[
 içerir; `decide()` çıktısında bunlar yoktur. Kural etkisini ölçerken eski karar dosyasıyla değil, aynı kodda decide↔decide
 (kural kapalı/açık) karşılaştır. BB'de dosya↔decide farkı 7 "düşen kadın izi" gösterdi (hepsi parça, regresyon değildi)
 ve 671/672/703'ü "yeni yakalanan" sanıp nota yanlış "açık kalıyordu" yazdım.
+
+Altın maske regresyonu (tests/altin, 2 Ara): altın o günkü çıktının kopyası, fazla bantları da içerir. Bant kaldıran bir kural
+"GERİ AÇILDI" verirse önce kaybolan pikselleri kare üstüne çiz (kırmızı kayıp / yeşil korunan): IC_GOR iz düzeyinde iki alarm da
+askıdaki kot ve Jesse'nin yeleğiydi, gerçek iç çamaşırları korunuyordu. Görsel doğrulamadan sonra `bant_regresyon.py kaydet`.

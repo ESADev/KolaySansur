@@ -31,7 +31,7 @@ from . import mod as _mod
 from .analyze import Analyzer, Character
 from .decide import (FEMALE_SPECIFIC, LEG_EVIDENCE, LEG_EVIDENCE_MIN, KISS_STRONG, character_reasons, mixed_crop,
                      size_shaped, gender, is_person, pair_signal, scene_action, scene_reasons)
-from .render import SOFT_BASE, SOFT_FOCUS, black_out, blur_frame, body_mask, soften
+from .render import SOFT_BASE, SOFT_FOCUS, black_out, blur_frame, body_mask, elips_dilate, soften
 from .rules import FEMALE as _FEMALE_RULES, CHILD_MIN, SCENE_CATEGORY, SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
@@ -2852,7 +2852,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                         c = np.zeros(m.shape, np.uint8)
                         cv2.fillConvexPoly(c, cv2.convexHull(k.astype(np.int32)), 1)
                         r = max(1, int(YUZ_CEKIRDEK * (b[2] - b[0])))
-                        return cv2.dilate(c, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))).astype(bool) & m
+                        return elips_dilate(c, r).astype(bool) & m
                     tesp_ = list(getattr(be_, "son_tespit", []) or [])
                     if len(kps_) != len(ham) and len(tesp_) == len(kps_):
                         # face_masks bazı tespitleri eliyor (FACE_MIN_FILL): sıra kayınca tüm anahtar noktalar düşüyor,
@@ -3043,8 +3043,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     gx1, gy1 = int(max(x1 - 0.5 * bw_, 0)), int(max(y1 - 0.3 * bw_, 0))
                     gx2, gy2 = int(min(x2 + 0.5 * bw_, w)), int(min(y2 + 0.3 * bw_, h))
                     if gx2 > gx1 and gy2 > gy1 and region[gy1:gy2, gx1:gx2].any():
-                        k_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1, 2 * r_ + 1))
-                        region[gy1:gy2, gx1:gx2] |= cv2.dilate(region[gy1:gy2, gx1:gx2].astype(np.uint8), k_).astype(bool)
+                        region[gy1:gy2, gx1:gx2] |= elips_dilate(region[gy1:gy2, gx1:gx2].astype(np.uint8), r_).astype(bool)
             bant_kk = None
             for (x1, y1, x2, y2), t in fh_ + [(hb, None) for hb in live_heads(idx, img)]:
                 ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
