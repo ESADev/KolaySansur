@@ -611,6 +611,78 @@ GOVDE_BOL_N, GOVDE_BOL_KADIN, GOVDE_BOL_ERKEK = 3, 0.015, -0.01
 GOVDE_BOL_SAC, GOVDE_BOL_GUCLU = 0.08, 0.03
 
 
+ORTU_TAMAMLA = __import__("os").environ.get("KS_ORTU_TAMAMLA", "1") == "1"
+ORTU_DAR, ORTU_MIN_KARE, ORTU_DAR_KARE = 0.5, 8, 5
+
+
+def _ortu_tamamla(analysis: dict, flagged: dict, masks_, fill: dict) -> dict:
+    """Örtü arkasından çıkan/örtüye giren işaretli kişi: kafes, kapı, perde arkasında segmentasyon yalnız görünen şeridi
+    buluyor, deliklerden görünen gövde açık kalıyordu (kullanıcı v13 4:41 "ızgara arkasında olunca algılayamıyor, büyük
+    sorun"; BB iz 165 7703-7735 maske 50-120 px, tam görünürken 300-550 px). İzin çekimdeki kareleri başta (giriş) ya
+    da sonda (çıkış) tam genişliğinin ORTU_DAR'ından darsa eksik taraf (girişte hareketin tersi, çıkışta hareket yönü)
+    beklenen genişlik × yükseklikte kutuyla doldurulur. Kadraj kenarından giriş/çıkışta kutu kadraj dışına düşer (zararsız)."""
+    frames = analysis["frames"]
+    out = dict(fill)
+    for tid, fv in flagged.items():
+        tr = analysis["tracks"].get(tid)
+        if not tr or tr["last"] - tr["first"] + 1 < ORTU_MIN_KARE:
+            continue
+        if not str(fv.get("reasons", [""])[0]).startswith("kadin"):
+            continue    # yalnız kendi kanıtıyla kadın (devam/parça izleri ekranın ortasına kutu bırakıyordu, BB 23:53 araba)
+        kut = {}
+        for f in range(tr["first"], tr["last"] + 1):
+            fu = frames[f].get("dup", f)
+            ks = [k + 1 for k, c in enumerate(frames[fu].get("chars", [])) if str(c["track"]) == tid]
+            if not ks:
+                continue
+            lab = masks_(fu)
+            if lab is None:
+                continue
+            ys, xs = np.nonzero(np.isin(lab, ks))
+            if len(xs):
+                kut[f] = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()), lab.shape)
+        if len(kut) < ORTU_MIN_KARE:
+            continue
+        fs = sorted(kut)
+        gen = np.array([kut[f][2] - kut[f][0] + 1 for f in fs])
+        W = float(np.percentile(gen, 75))
+        dar = gen < ORTU_DAR * W
+        if not dar.any() or dar.all():
+            continue
+        tam = [f for f, d in zip(fs, dar) if not d]
+        y1_ = int(np.percentile([kut[f][1] for f in tam], 25)); y2_ = int(np.percentile([kut[f][3] for f in tam], 75))
+        merk = lambda f: (kut[f][0] + kut[f][2]) / 2
+        # Yalnız baştaki ve sondaki dar kareler (ortadaki dar kare başka sebepten: eğilme, kol)
+        bas = 0
+        while bas < len(fs) and dar[bas]:
+            bas += 1
+        son = len(fs)
+        while son > 0 and dar[son - 1]:
+            son -= 1
+        if bas >= son:
+            continue
+        if 0 < bas < ORTU_DAR_KARE:
+            bas = 0
+        if 0 < len(fs) - son < ORTU_DAR_KARE:
+            son = len(fs)
+        yon = merk(fs[son - 1]) - merk(fs[bas])     # tam görünür kısımdaki hareket (+ sağa)
+        for i in list(range(bas)) + list(range(son, len(fs))):
+            f = fs[i]
+            x1, y1, x2, y2, shp = kut[f]
+            if x1 <= 2 or x2 >= shp[1] - 3:
+                continue    # kadraj kenarı: eksik kısım kadraj dışında
+            giris = i < bas
+            sag = (yon < 0) if giris else (yon > 0)    # eksik taraf sağda mı
+            if abs(yon) < 0.25 * W:
+                continue                                 # yön belirsiz: tahmin etme
+            a_, b_ = (x1, int(x1 + W)) if sag else (int(x2 - W), x2)
+            m = np.zeros(shp, bool)
+            m[max(0, min(y1, y1_)):max(y2, y2_) + 1, max(0, a_):min(shp[1], b_ + 1)] = True
+            fu = frames[f].get("dup", f)
+            out[fu] = (out[fu] | m) if fu in out else m
+    return out
+
+
 def _govde_kesim(ss: list) -> int | None:
     k = [x["tags"].get("kadin_skor") for x in ss]
     sac = [x["tags"].get("long_hair", 0) for x in ss]
@@ -2651,6 +2723,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         from .stabilize import cached_fill
         fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet, shots_keep)
 
+    if ORTU_TAMAMLA:
+        fill = _ortu_tamamla(analysis, flagged, _Masks(work), fill)
     _zam("yayma")
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):

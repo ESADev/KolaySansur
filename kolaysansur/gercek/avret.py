@@ -99,6 +99,8 @@ VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
 ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 KIYAFET_SN = float(os.environ.get("KS_AVRET_KIYAFET_SN", "90"))   # iç çamaşırı sahnesi: tohumlar arası boşluk
 KIYAFET_VLM, KIYAFET_IZ, KIYAFET_YELEK, KIYAFET_KOT = 0.5, 0.3, 0.2, 0.2   # yelek/kot gürültüsü 0.15 (BB 126 yeşil gömlek + çıplak bacak Walt), Jesse 0.22-0.32
+KIYAFET_UC = 15.0
+KIYAFET_PANTOLON = 0.4   # BB 2155 pantolonlu Walt 0.43 (v13 28:10); iç çamaşırlı Walt izleri ≤ 0.29
 KIYAFET_KIRMIZI = 0.105   # Jesse 51 ortanca 0.1095, Walt parçası 92 0.102
 GIYINIK_VETO = os.environ.get("KS_AVRET_GIYINIK_VETO", "1") == "1"
 CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
@@ -747,7 +749,7 @@ class Serit:
         def _giyinik(tr):
             m_ = lambda ks: float(np.median([max(x["tags"].get(k, 0) for k in ks) for x in tr["samples"]]))
             return (m_(("vest", "red_vest")) >= KIYAFET_YELEK or m_(("jeans",)) >= KIYAFET_KOT   # denim değil: kot önlük (BB 2881 Walt önlük + külot, denim 0.16)
-                    or m_(("red_shirt",)) >= KIYAFET_KIRMIZI)
+                    or m_(("red_shirt",)) >= KIYAFET_KIRMIZI or m_(("pants",)) >= KIYAFET_PANTOLON)
         if KIYAFET_SN > 0:
             # Kıyafet durumu karaktere × sahneye ait, çekime değil (kullanıcı v13 44:44-49:06: çölde iç çamaşırlı Walt
             # 50:01-57:12 boyunca; VLM ic çekimlerin çoğunda 0 — 714 sürerken uyluklar açık 0.05, 753 uzaktan 0.0005;
@@ -764,6 +766,16 @@ class Serit:
             for a_, b_ in zip(tohum_, tohum_[1:]):
                 if 0 < b_ - a_ and (shots_[b_][0] - shots_[a_][1]) / fps_ <= KIYAFET_SN:
                     self.kiyafet |= set(range(a_, b_ + 1))
+            # Aralık uçları KIYAFET_UC sn genişler: sahne tohumdan sonra kısa süre sürüyor (BB 521 41:21 Walt külot yakın
+            # planı, son tohum 519 41:24'te bitiyor; v13 36:23 anlık açılma)
+            uc_ = set()
+            for sh in set(self.kiyafet):     # yalnız ≥ 2 tohumlu aralıklar (tek tohum: BB 125 oto yıkama gürültüsü)
+                for d in (-1, 1):
+                    k_ = sh + d
+                    while 0 <= k_ < len(shots_) and k_ not in self.kiyafet and \
+                            (shots_[k_][0] - shots_[sh][1] if d > 0 else shots_[sh][0] - shots_[k_][1]) / fps_ <= KIYAFET_UC:
+                        uc_.add(k_); k_ += d
+            self.kiyafet |= uc_
             for t, tr in analysis["tracks"].items():
                 if tr["shot"] not in self.kiyafet or not tr.get("samples"):
                     continue

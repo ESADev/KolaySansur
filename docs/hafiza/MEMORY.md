@@ -33,3 +33,4 @@
 - [Ön plan sırt / omuz üstü](onplan-sirt-omuz.md) — bulanık ön plan sırtında sırt skoru/VLM/renk ayırmıyor; karşı çekim yüzü (KS_OMUZ) çalışıyor
 - [Klasör düzeni](klasor-duzeni.md) — out/ ve ~/Videos/izle haritası (docs/klasorler.md); köke dosya bırakma, eski sürüm eski/'ye
 - [Zincir işler ve kapanış](zincir-kapanis.md) — render arkası denetim/taşıma kapanışta kaybolur; HAZIR/DENETIM_BITTI/TASINDI işaretlerini oturum başında kontrol et
+- [Genderage karanlıkta](genderage-karanlik.md) — karanlık erkek yüzüne kadın diyor; normalizasyon/bıyık etiketi çözüm değil, VLM doğrulaması

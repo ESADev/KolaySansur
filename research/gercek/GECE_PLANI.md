@@ -1102,3 +1102,6 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
 - [ ] Q v13 44:44/44:46 (#12/#13) çölde iç çamaşırlı Walt bacak açık
 - [ ] R v13 45:17 (#14) iç çamaşırlı Walt, bant kısmi; 45:38 (#15) RV sürerken bacak tamamen açık
 - [ ] S v13 49:06 (#16) uzakta yürüyen iç çamaşırlı Walt karartmasız
+- L teşhis (2 Ara): genderage karanlık Jesse'ye kadın (0.05); normalizasyon/bıyık etiketi reddedildi (hafıza
+  genderage-karanlik). Kalan yol: kadın işaretli yüzlü izlere VLM cinsiyet doğrulaması (GPU).
+- 2. bölüm: kaynak s01e02.mkv 0 bayt (seçmeli torrent). İndirme VPN ister → kullanıcıya soruldu.
