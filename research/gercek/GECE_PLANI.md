@@ -923,3 +923,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   %65'i; yakın planda bilerek açılan yüz/saç ölçümü düşürmesin). Pozitif kontrol: KS_BANT_KAFA=0 3:17 render'ı (kaçaklı) →
   çekim 41 örtü 0.0 yakalandı; düzeltilmiş render temiz. 50:27 aralığı dışarıda (kafa+göğüs yakın planı, göğüs açık → yanlış alarm).
   Kod değişikliğinden sonra tam render öncesi bu koşulacak (~3 dk GPU).
+- (03:03) 50:29 ense kalıntısı: Serit._bassiz'e (1) KAFA_MAKS_PAY=0.6 — kare alanının %60'ından büyük kafa kutusu sahte
+  (3:17 dev kutu tam siluet yolunda bandı silebilirdi), (2) KAFA_TUT=24 — izin bu karede kafa kutusu yoksa aynı çekimde ±24 karedeki
+  en yakın kutusu. 72608/72640/72656'da kafa açıldı; 72572/72596 (en yakın kutu 50+ kare) kapalı kalıyor. Regresyon 10/10.
+  Tüm bölüm 0/24 karşılaştırması (maske alt yarısında kayıp) koşuyor; v11 eski kodla, sonra render_regresyon + gerekirse v12.

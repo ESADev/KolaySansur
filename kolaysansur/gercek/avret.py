@@ -91,6 +91,8 @@ CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
 SERIT_TUT = int(os.environ.get("KS_AVRET_SERIT_TUT", "6"))   # boş şerit karesinde son şeridi tutma (kare)
+KAFA_TUT = int(os.environ.get("KS_AVRET_KAFA_TUT", "24"))      # kafa kutusu yoksa izin ±kare içindeki kutusu (0: kapalı)
+KAFA_MAKS_PAY = 0.6   # bundan büyük kafa kutusu sahte sayılır (kare alanı payı)
 KOMSU_ADIM = int(os.environ.get("KS_AVRET_KOMSU_ADIM", "4"))
 ALT_IZ_ESIK = float(os.environ.get("KS_AVRET_ALT_IZ", "0.4"))
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
@@ -708,11 +710,35 @@ class Serit:
         kp[:, 1] = kutu_i[1] + (kp[:, 1] - k0[1]) * sy
         return kp
 
-    def _bassiz(self, m: np.ndarray, chars: list) -> np.ndarray:
+    def _bassiz(self, m: np.ndarray, chars: list, t: str | None = None, src: int | None = None) -> np.ndarray:
         """Maskeden karedeki TÜM kafa kutularını (+%15, saç dahil) çıkarır: erkek başı/saçı karartılmaz (kullanıcı 1 Ara).
         Bölünmüş parçanın kendi kafası olmayabilir, komşu izin kafasının üstüne biner (BB 1:46 iz 54 / 53)."""
         o_ = self._olcek
-        for x1, y1, x2, y2 in (h for c in chars for h in c.get("heads", [])):
+        H_, W_ = m.shape
+        alan_ = H_ * W_ / (o_ * o_)
+        # Kare alanının KAFA_MAKS_PAY'ından büyük kutu sahte (bulanık yakın plan: BB 3:17 kutu 9,0-1279,714): bandı silerdi
+        kutular = [h for c in chars for h in c.get("heads", []) if (h[2] - h[0]) * (h[3] - h[1]) <= KAFA_MAKS_PAY * alan_]
+        if t is not None and src is not None and not any(
+                c.get("heads") for c in chars if str(c["track"]) == t):
+            # Yakın planda kafa dedektörü kare kare kaçırıyor (BB 50:27 iz 3302: 17 karenin 14'ünde kutu yok, ense
+            # kararıyordu): aynı izin aynı çekimde ±KAFA_TUT karedeki en yakın kafa kutusu
+            en_ = None
+            for d_ in range(1, KAFA_TUT + 1):
+                for f_ in (src - d_, src + d_):
+                    if 0 <= f_ < len(self.frames) and self.shot[f_] == self.shot[src]:
+                        for c_ in self.frames[f_].get("chars", []):
+                            if str(c_["track"]) == t:
+                                hs_ = [h for h in c_.get("heads", [])
+                                       if (h[2] - h[0]) * (h[3] - h[1]) <= KAFA_MAKS_PAY * alan_]
+                                if hs_:
+                                    en_ = hs_[0]
+                    if en_ is not None:
+                        break
+                if en_ is not None:
+                    break
+            if en_ is not None:
+                kutular.append(en_)
+        for x1, y1, x2, y2 in kutular:
             px, py = 0.15 * (x2 - x1), 0.15 * (y2 - y1)
             m[max(0, int((y1 - py) * o_)):int((y2 + py) * o_) + 1, max(0, int((x1 - px) * o_)):int((x2 + px) * o_) + 1] = False
         return m
@@ -782,7 +808,7 @@ class Serit:
                     labels = self.masks(src)
                     if labels is None:
                         return None
-                m = self._bassiz(labels == k + 1, chars)
+                m = self._bassiz(labels == k + 1, chars, t, src)
                 out = m if out is None else out | m
                 continue
             if t not in self.iz:
@@ -792,7 +818,7 @@ class Serit:
                         labels = self.masks(src)
                         if labels is None:
                             return None
-                    m = self._bassiz(labels == k + 1, chars)
+                    m = self._bassiz(labels == k + 1, chars, t, src)
                     out = m if out is None else out | m
                 continue
             if labels is None:
@@ -805,13 +831,13 @@ class Serit:
                 kp = self._kp(t, src, _kutu(m))
             if kp is None:
                 if t in self.tam_yedek:
-                    m2 = self._bassiz(m.copy(), chars)
+                    m2 = self._bassiz(m.copy(), chars, t, src)
                     out = m2 if out is None else out | m2
                 continue
             if ALT_MASKE and t in self._ten and self._alt_govde(t, src):
                 # Çıplak gövdeli erkek + yakın örnekte kalça/iç çamaşırı: şerit taşınan pozla kayıyor, külotun üstü açık
                 # kalıyordu (BB 2495 sn arkadan yakın plan) → izin maskesi, kafalar hariç
-                m2 = self._bassiz(m.copy(), chars)
+                m2 = self._bassiz(m.copy(), chars, t, src)
                 out = m2 if out is None else out | m2
                 continue
             sm = serit_maskesi(kp, self.shape) & m
@@ -827,7 +853,7 @@ class Serit:
                 # BB 2496 sn): izin tüm maskesi (yakın planda kadrajın çoğu zaten avret bölgesi).
                 sm = m
             if not sm.any() and t in self.tam_yedek:
-                sm = self._bassiz(m.copy(), chars)
+                sm = self._bassiz(m.copy(), chars, t, src)
             elif sm.any() and (t in self.tam_yedek or t in self.genis):
                 # Son çare izinde bant poz/segment hatasına karşı genişletilir (BB 3053.0: külot bandın solundan taşıyor)
                 ys_, xs_ = np.where(m)
