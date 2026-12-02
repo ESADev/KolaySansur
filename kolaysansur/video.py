@@ -684,6 +684,17 @@ def _ortu_tamamla(analysis: dict, flagged: dict, masks_, fill: dict) -> dict:
     return out
 
 
+def disref_suz(araliklar: list, haric: list, sozlu: bool | None = None) -> list:
+    """VideoSkip aralıklarından atlanacak olanlar. Düşenler:
+    - kullanıcı istisnasıyla örtüşenler (WORK/disref_haric.json [[bas_sn, son_sn, "neden"], ...]; BB 21:17 Walt'ın kasık
+      hareketi, VideoSkip "sex 2", 3 Ara kararı "atlanmasın"),
+    - yalnız sözlü işaretler ("sex 2 (verbal)"): görüntüde bir şey yok, sözlü içerik kendi hattında (sozlu.py, yalnız
+      saf_erotik atlanır). BB 32:43 Walt/Jesse bahçe diyaloğu 101 sn atlanıyordu (v13 29:09). KS_DISREF_SOZLU=1 eski davranış."""
+    sozlu = DISREF_SOZLU if sozlu is None else sozlu
+    return [(a, b, k) for a, b, k in araliklar
+            if not any(a < h[1] and b > h[0] for h in haric) and (sozlu or "verbal" not in str(k).lower())]
+
+
 def _ortu_onbellek(analysis: dict, flagged: dict, work: Path, fill: dict) -> dict:
     """_ortu_tamamla WORK/ortu.pkl'de önbelleklenir (BB 83 sn; odak render her parçada yeniden hesaplıyordu). Anahtar:
     kadın işaretli izler + aralıkları + analysis.json/maske klasörü mtime."""
@@ -1390,17 +1401,8 @@ def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, wor
     if getattr(_mod.of(analysis), "name", "") == "gercek" and work is not None:
         from .gercek import disref as _disref
         dr_, disref_bilgi = _disref.araliklar(work, analysis.get("source"))
-        # Kullanıcı kararıyla atlanmayacak aralıklar (WORK/disref_haric.json [[bas_sn, son_sn, "neden"], ...]):
-        # BB 21:17 Walt'ın kasık hareketi, VideoSkip "sex 2", 3 Ara kararı "atlanmasın"
         hp_ = Path(work) / "disref_haric.json"
-        haric_ = json.loads(hp_.read_text()) if hp_.exists() else []
-        for a_s, b_s, k_ in dr_:
-            if any(a_s < h_[1] and b_s > h_[0] for h_ in haric_):
-                continue
-            if not DISREF_SOZLU and "verbal" in str(k_).lower():
-                # Yalnız sözlü işaret (VideoSkip "sex 2 (verbal)"): görüntüde bir şey yok; sözlü içerik kendi hattında
-                # (sozlu.py, yalnız saf_erotik atlanır). BB 32:43 Walt/Jesse bahçe diyaloğu 101 sn atlanıyordu (v13 29:09)
-                continue
+        for a_s, b_s, k_ in disref_suz(dr_, json.loads(hp_.read_text()) if hp_.exists() else []):
             scenes.append({
                 "shot": None, "start_frame": int(a_s * fps), "end_frame": int(b_s * fps),
                 "start": round(a_s, 3), "end": round(b_s, 3), "action": "skip", "mute": False,

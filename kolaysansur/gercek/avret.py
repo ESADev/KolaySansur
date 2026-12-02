@@ -310,6 +310,14 @@ def kol_maskesi(kp: np.ndarray, shape: tuple) -> np.ndarray:
     return m.astype(bool)
 
 
+def _giyinik(tr: dict) -> bool:
+    """İzin JoyTag ortancalarında giyinik imzası: yelek / kot / kırmızı gömlek / pantolon. Denim değil: kot önlük
+    (BB 2881 Walt önlük + külot, denim 0.16)."""
+    m_ = lambda ks: float(np.median([max(x["tags"].get(k, 0) for k in ks) for x in tr["samples"]]))
+    return (m_(("vest", "red_vest")) >= KIYAFET_YELEK or m_(("jeans",)) >= KIYAFET_KOT
+            or m_(("red_shirt",)) >= KIYAFET_KIRMIZI or m_(("pants",)) >= KIYAFET_PANTOLON)
+
+
 def _kaydir(m: np.ndarray, dx: int, dy: int) -> np.ndarray:
     """Maskeyi (dx, dy) kaydır, dışarı taşan kısım düşer."""
     h, w = m.shape
@@ -762,10 +770,6 @@ class Serit:
                         continue
                     for x in self.iz[t]:
                         iz_acik[(t, x[3])] = True
-        def _giyinik(tr):
-            m_ = lambda ks: float(np.median([max(x["tags"].get(k, 0) for k in ks) for x in tr["samples"]]))
-            return (m_(("vest", "red_vest")) >= KIYAFET_YELEK or m_(("jeans",)) >= KIYAFET_KOT   # denim değil: kot önlük (BB 2881 Walt önlük + külot, denim 0.16)
-                    or m_(("red_shirt",)) >= KIYAFET_KIRMIZI or m_(("pants",)) >= KIYAFET_PANTOLON)
         if KIYAFET_SN > 0:
             # Kıyafet durumu karaktere × sahneye ait, çekime değil (kullanıcı v13 44:44-49:06: çölde iç çamaşırlı Walt
             # 50:01-57:12 boyunca; VLM ic çekimlerin çoğunda 0 — 714 sürerken uyluklar açık 0.05, 753 uzaktan 0.0005;

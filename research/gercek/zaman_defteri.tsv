@@ -221,3 +221,5 @@
 2026-12-03 00:09	2026-12-03 00:32	yöntem	örtülü kişi maskeli kırpım VLM deneyi (red), ateş sahnesi kayıp iz taşıma
 2026-12-03 00:32	2026-12-03 00:35	yöntem	gerçek mod hız profili altyapısı (model zamanlayıcı, fp16 anahtarları, A/B kuyruğu)
 2026-12-03 00:35	2026-12-03 00:41	yöntem	arkadan erkek: PAR araştırması + VLM pozitif kontrol (586 0.91 kadın, kapatıldı)
+2026-12-03 00:41	2026-12-03 00:52	ilerleme	avret belgesi, atlama ızgarası aracı, saatlik commit
+2026-12-03 00:52	2026-12-03 01:03	ilerleme	mantık testleri, disref_suz/_giyinik modül düzeyine (davranış aynı)
