@@ -186,3 +186,5 @@
 2026-12-02 03:41	2026-12-02 03:41	ilerleme	altyazı süzgeci akış kontrolü (BB altyazısız: kullanıcı isteği, -sn doğru)
 2026-12-02 04:00	2026-12-02 04:41	ilerleme	v11 kadın kaçağı (bulanık ön plan sırt), ters çekim boru hattı boşluğu (renk)
 2026-12-02 04:41	2026-12-02 04:53	ilerleme	v11 tarama 42/42, ön plan sırt kuralı (KS_ONPLAN_H, A/B'de), parça izi ölçüm hatası düzeltmesi
+2026-12-02 04:53	2026-12-02 05:15	ilerleme	ön plan sırt kuralı korpus A/B (RED, ~%10 kesinlik)
+2026-12-02 05:15	2026-12-02 05:25	ilerleme	omuz üstü çıkarımı (KS_OMUZ), fizibilite + --only render, korpus A/B sürüyor

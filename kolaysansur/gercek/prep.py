@@ -70,6 +70,8 @@ KAFALI_YUZSUZ_ESIK = 0.005
 KISI_ESIK = 0.0
 SIRT_ESIK = float(__import__("os").environ.get("KS_SIRT_ESIK", "-0.005"))
 HEADLESS_WOMAN = 0.02
+# Omuz üstü çekim (_omuz_ustu): kadrajı boydan kaplayan yüzsüz sırt, karşı çekimdeki yüzün cinsiyetini alır.
+OMUZ = __import__("os").environ.get("KS_OMUZ", "0") == "1"
 ONPLAN_H = float(__import__("os").environ.get("KS_ONPLAN_H", "0"))       # 0 = kapalı; aday 0.95 (A/B)
 ONPLAN_SIRT = -0.015
 SIRT_KAFALI = 0.01   # kafalı-yüzsüz izde sırt skoru bunun üstündeyse kadın (genel skor eşiğin altında kalsa da)
@@ -299,6 +301,39 @@ def _identity_child(analysis: dict, ccip) -> dict:
             for t, l in zip(tids, lab) if len(scores[l]) >= KIMLIK_MIN_N}
 
 
+def _omuz_ustu(analysis: dict) -> set[str]:
+    """Omuz üstü (karşılıklı) çekimde ön plandaki odak dışı sırt → kadın. Yüzsüz, ≥ HEADLESS_MIN_SAMPLES örnekli, kişi,
+    sırt skoru belirsiz bantta [ONPLAN_SIRT, SIRT_ESIK), kadrajı boydan kaplayan (h ortancası ≥ 0.95) iz; cinsiyet
+    komşu çekimlerin yüzlerinden: (A) bu çekimde tek cins yüz, ±1 çekimde yalnız karşı cins; (B) bu çekimde yalnız erkek
+    yüz, ±2 çekimde kadın yüz; (C) bu çekimde yüz yok, ±2 çekimde yalnız kadın yüz. Yalnız kadın yönü.
+    BB 6:07-6:36 Skyler arkadan (186/200/204) ve 10:44 sarışın 946: sırt skoru ve renk (karanlık) ayırmıyordu. Korpus
+    (2 Ara): 181 aday, A/B/C ile ~41 iz kadın; kırpımda ~%40 kadın (çıplak bacak About Time, dansçı Flash Gordon, uzun saç),
+    geri kalanı 1-3 sn erkek ensesi. Yalnız sırt+boy kuralı (ONPLAN_H) 218 izde ~%10 kadındı (RED)."""
+    yuz: dict[int, set] = {}
+    for tr in analysis["tracks"].values():
+        if sum("yas" in x["tags"] for x in tr["samples"]) >= 3:
+            g = _face_gender(tr["samples"])
+            if g:
+                yuz.setdefault(tr["shot"], set()).add(g)
+    md = lambda ss, k: float(np.median([x["tags"][k] for x in ss if k in x["tags"]] or [np.nan]))
+    out = set()
+    for t, tr in analysis["tracks"].items():
+        ss = tr["samples"]
+        if len(ss) < HEADLESS_MIN_SAMPLES or any("yas" in x["tags"] for x in ss):
+            continue
+        if not (md(ss, "kisi_skor") >= KISI_ESIK and ONPLAN_SIRT <= md(ss, "sirt_skor") < SIRT_ESIK
+                and float(np.median([x.get("h", 0) for x in ss])) >= 0.95):
+            continue
+        s = tr["shot"]
+        bu = yuz.get(s, set())
+        k1 = yuz.get(s - 1, set()) | yuz.get(s + 1, set())
+        k2 = k1 | yuz.get(s - 2, set()) | yuz.get(s + 2, set())
+        if ((len(bu) == 1 and k1 == {"female"} and bu == {"male"}) or (bu == {"male"} and "female" in k2)
+                or (not bu and k2 == {"female"})):
+            out.add(t)
+    return out
+
+
 def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = None) -> None:
     """analysis içinde (yerinde, bir kez) örnek etiketlerini düzeltir. masks_: kare → etiket haritası (video._Masks);
     varsa kafasız gövde parçası üstündeki erkek kafasına bağlanır."""
@@ -310,10 +345,13 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
     id_child = _identity_child(analysis, ccip)
     rs = _reverse_shot(analysis) if RS_MIN <= 1 else {}
     rs_male = _reverse_shot_male(analysis, gomme) if RSM_MIN <= 1 else set()
+    omuz = _omuz_ustu(analysis) if OMUZ else set()
     male_face = {t for t, tr in analysis["tracks"].items() if _face_gender(tr["samples"]) == "male"
                  and float(np.median([x["tags"].get("kadin_skor", -1) for x in tr["samples"]])) < BODY_OVER_FACE}
     for tid, tr in analysis["tracks"].items():
         fg = _face_gender(tr["samples"])
+        if tid in omuz:
+            fg = "female"       # omuz üstü çekimde karşı çekimdeki kadının sırtı (_omuz_ustu)
         # Bedenden cinsiyet (gender.py, SigLIP2): izin yüzsüz örneklerinin ortancası; örnek tek tek gürültülü
         bs = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"] and "yas" not in x["tags"]]
         bs = bs or [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]

@@ -950,3 +950,16 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   +0.01; aynı sınıfın ters yönü), 36:04 giyinik pantolona bant, 16:43 araba üstü leke. Kural: KS_ONPLAN_H (kafasız ve
   kafalı-yüzsüz dalda, h ortancası ≥ 0.95 ve sırt [−0.015, eşik)) → korpus A/B koşuyor (onplan-ab).
   vlm "kafasiz" puanı prep'ten çıkarıldı (ayırmıyordu).
+- (05:15) RED: KS_ONPLAN_H=0.95 (ön plan sırt kuralı). Korpus+BB: 218 iz kadına döndü, atlama +33.3 sn (Annihilation
+  1139 +7.8, City of God 4579 +13.9, BB +11.6). Rastgele 32 izlik kırpım örneği (seed 7): kesin kadın 2, olası 2 (~%10); geri
+  kalanı erkek ensesi/sırtı (Blade Runner 2049, Crime 101, About Time), Coco çocuk, Flash Gordon jenerik kutusu. Sırt skoru
+  [−0.015, −0.005) + boydan kaplama erkek ön plan ensesinde de aynı → bu iki sinyal sınıfı ayırmıyor. Kod kaldı (varsayılan 0).
+  Skyler/946 için başka sinyal gerekli: ters çekim karanlık eleği (RS_DARK) yüzünden dışarıda; aday: karanlık izlerde V'nin
+  en düşük dilimini atıp kalan histogramla eşleme, ya da aynı kamera kurulumu (arka plan benzerliği) üzerinden çekim eşleme.
+- (05:20) Denendi/RED: ters çekim karanlık dilimsiz (V dilim 0 atılıp kalan normalize): Skyler'da kalan kütle %1-4,
+  en iyi eşler erkek (187/193) → çözmüyor. YENİ: omuz üstü çıkarımı (_omuz_ustu, KS_OMUZ): ön plan sırt adayı komşu çekim
+  yüzlerinin cinsiyetini alır (A/B/C dalları, docstring). Korpus fizibilite (181 aday): ~41 kadına döner, kırpımda ~%40
+  kadın — gerçek kaçaklar arasında About Time çıplak bacak, Flash Gordon dansçı, Argo/UK/About Time arkadan saç,
+  Annihilation asker. BB: 200, 204, 946 yakalanıyor (+1140/1155 fazla); 186 (6:07, 2 sn) dışarıda (çekimde yüz yok, ±2'de
+  iki cins). Atlama etkisi için korpus A/B koşuyor (omuz-ab).
+- (05:24) KS_OMUZ=1 --only render (6:05-6:10, 6:25-6:33, 10:43-10:47): 200/204/946 kapalı, el/yüz açık (doğru); 186 (6:07, ~2 sn) açık kalıyor. decision_kadin.json v11 olarak geri yüklendi (omuz hâli .omuz yedeğinde).
