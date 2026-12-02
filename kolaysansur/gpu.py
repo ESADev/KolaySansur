@@ -29,6 +29,15 @@ MODELS = {
     "booru": "yolov8s_aa11",
     "ccip": "ccip",
     "rating": "dbrating",
+    # Gerçek mod (3 Ara: TRT fp16 henüz ölçülmedi; yalnız KS_FP16 ile açık, A/B: tools/fp16_ab.py mantığı)
+    "joytag": "joytag.onnx",
+    "kisi": "rtmdet_ins_m_person",
+    "nudenet": "nudenet_640m",
+    "freepik": "freepik_nsfw",
+    "yuz": "isf_det_10g",
+    "arcface": "isf_w600k_r50",
+    "yuzparse": "faceparse_bisenet",
+    "siglip": "siglip2_so400m",
 }
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kolaysansur" / "trt"
 
@@ -85,6 +94,47 @@ def providers(model_path: str) -> list:
         })
         return [trt] + base
     return base
+
+
+_SURE: dict[str, list] = {}
+
+
+def _zaman_kur() -> None:
+    """KS_MODEL_ZAMAN=1: her ONNX oturumunun run() süresini model dosyası adına göre biriktirir, çıkışta stderr'e yazar
+    (gerçek mod analizinde hangi model ne kadar sürüyor; GPU çağrısı senkron döndüğü için duvar süresi GPU süresidir)."""
+    import atexit
+    import sys
+    import time
+    if getattr(ort.InferenceSession, "_ks_zaman", False):
+        return
+    asil_init, asil_run = ort.InferenceSession.__init__, ort.InferenceSession.run
+
+    def init(self, path_or_bytes, *a, **k):
+        self._ks_ad = Path(str(path_or_bytes)).name if isinstance(path_or_bytes, (str, Path)) else "bellek"
+        asil_init(self, path_or_bytes, *a, **k)
+
+    def run(self, *a, **k):
+        t = time.perf_counter()
+        try:
+            return asil_run(self, *a, **k)
+        finally:
+            x = _SURE.setdefault(getattr(self, "_ks_ad", "?"), [0, 0.0])
+            x[0] += 1
+            x[1] += time.perf_counter() - t
+
+    def yaz():
+        top = sum(v[1] for v in _SURE.values()) or 1.0
+        for ad, (n, sn) in sorted(_SURE.items(), key=lambda kv: -kv[1][1]):
+            print(f"MODEL_ZAMAN {ad:40s} {n:7d} çağrı {sn:8.1f} sn  {1000 * sn / max(n, 1):7.1f} ms/çağrı  %{100 * sn / top:4.1f}",
+                  file=sys.stderr)
+
+    ort.InferenceSession.__init__, ort.InferenceSession.run = init, run
+    ort.InferenceSession._ks_zaman = True
+    atexit.register(yaz)
+
+
+if os.environ.get("KS_MODEL_ZAMAN") == "1":
+    _zaman_kur()
 
 
 def install() -> None:

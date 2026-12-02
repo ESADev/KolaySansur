@@ -1129,3 +1129,8 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   bant_regresyon +1 kare (3065.23), pozitif kontrol: KS_AVRET_SERIT_KAYIP=0 → 0.00. Bedeli: 68 (Jesse, 2 örnek) bantlı.
   I/1387 için örtülü kişi + maskeli kırpım VLM denendi → ayırt edici değil, geri alındı (hafıza ortulu-kisi). H/586
   (arkadan uzun saçlı erkek öğrenci) kendi beden etiketleriyle kadın (kadin 0.62, pantyhose) — fazla tarafı, açık.
+- (3 Ara 00:50) HIZ (yöntem): S01E02 analizi ~3.9-7 kare/sn, GPU kullanımı %44-95 dalgalı (S01E01 analizi 11297 sn).
+  Gerçek mod modelleri gpu.MODELS'te yoktu → hepsi CUDA, TRT fp16 hiç denenmedi. Eklendi: gerçek mod anahtarları
+  (joytag, kisi, nudenet, freepik, yuz, arcface, yuzparse, siglip; varsayılan kapalı) + KS_MODEL_ZAMAN=1 model başına
+  run() süresi. fp16_ab.py KS_AB_MOD=gercek. Kuyruk out/zincir/sabah_3ara.sh (systemd sabah3, S01E02 bitince): odak v15
+  → out/hiz/bb_3_7.mkv (BB 3:00-7:00) eski profil + fp16 A/B (hafif grup, joytag). SigLIP2 TRT derlemesi 7 GB'ta OOM riski.

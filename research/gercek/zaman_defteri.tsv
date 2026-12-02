@@ -219,3 +219,4 @@
 2026-12-02 23:40	2026-12-02 23:42	ilerleme	kafes örtü tamamlama, pantolon imzası, verbal disref, yuzlu VLM hattı, geri bildirim klibi render
 2026-12-02 23:56	2026-12-03 00:09	ilerleme	yuzlu/pantolon VLM denetimi, J istisnası, bolum_izle GPU hattı, e02 zinciri
 2026-12-03 00:09	2026-12-03 00:32	yöntem	örtülü kişi maskeli kırpım VLM deneyi (red), ateş sahnesi kayıp iz taşıma
+2026-12-03 00:32	2026-12-03 00:35	yöntem	gerçek mod hız profili altyapısı (model zamanlayıcı, fp16 anahtarları, A/B kuyruğu)

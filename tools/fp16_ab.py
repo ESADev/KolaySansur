@@ -6,18 +6,23 @@ from pathlib import Path
 import numpy as np, cv2
 
 clip, root, fp, tag = sys.argv[1], Path(sys.argv[2]), sys.argv[3], (sys.argv[4] if len(sys.argv) > 4 else sys.argv[3])
+# Gerçek mod (3 Ara): KS_AB_MOD=gercek → analiz --mod gercek, render -l kadin; model süreleri KS_MODEL_ZAMAN ile
+# <iş>.zaman dosyasına (gpu._zaman_kur). Analizden önce tara (TransNet/disref sinyali) gerekiyorsa çağıran yapar.
+MOD = os.environ.get("KS_AB_MOD", "anime")
+SEVIYE = "kadin" if MOD == "gercek" else "orta"
 
 def run(name, val):
     w = root / name
     out = root / f"{name}.mp4"
     if out.exists():
         return out, 0.0
-    env = dict(os.environ, KS_FP16=val)
+    env = dict(os.environ, KS_FP16=val, KS_MODEL_ZAMAN="1")
     t = time.time()
-    subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w)], env=env, check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with open(root / f"{name}.zaman", "w") as zf:
+        subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w), "--mod", MOD], env=env,
+                       check=True, stdout=subprocess.DEVNULL, stderr=zf)
     ta = time.time() - t
-    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", "orta", "-o", str(out), "--altyazi", "off"],
+    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", SEVIYE, "-o", str(out), "--altyazi", "off"],
                    env=dict(os.environ, KS_FP16=""), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return out, ta
 
