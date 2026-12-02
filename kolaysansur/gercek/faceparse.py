@@ -24,6 +24,19 @@ from .. import gpu
 from .models import fetch
 
 SIZE = 512
+
+
+def _argmax_kanal(a: np.ndarray) -> np.ndarray:
+    """a.argmax(1) ile birebir (eşitlikte ilk sınıf), uint8. (N, 19, 512, 512) float'ta numpy argmax eksen 1 boyunca
+    adımlı okuyor: render'da yüz başına ~4 ms, modelin kendisinin yarısı (BB 2000 kare profil 2 Ara: 21.6 / 38.8 sn).
+    Sınıf sınıf ardışık karşılaştırma bitişik bellekte."""
+    best = a[:, 0].copy()
+    idx = np.zeros(best.shape, np.uint8)
+    for c in range(1, a.shape[1]):
+        m = a[:, c] > best
+        idx[m] = c
+        np.maximum(best, a[:, c], out=best)
+    return idx
 PARSE_BATCH = 4      # tek çağrıdaki en çok yüz (GPU arena sınırı)
 SCALE = 1.8         # kırpım kenarı / SCRFD kutusunun uzun kenarı (CelebA-HQ kırpımlarına yakın oran)
 FACE_CLASSES = (1, 2, 3, 4, 5, 6, 10, 11, 12, 13)
@@ -72,12 +85,41 @@ def _main_only(path: Path) -> Path:
         return path
 
 
+def _argmax_model(path: Path) -> Path:
+    """Çıktıya ArgMax(eksen 1) düğümü eklenmiş kopya: etiket GPU'da çıkar, CPU'ya yüz başına 19x512x512 float (20 MB)
+    yerine 512x512 int64 taşınır ve numpy argmax kalkar (2 Ara profil: render döngüsünün en büyük kalemi). ArgMax
+    eşitlikte ilk indeksi seçer (select_last_index=0) = numpy argmax. onnx yoksa asıl dosya."""
+    out = path.with_name(path.stem + "_argmax.onnx")
+    if out.exists() or path.name.endswith("_argmax.onnx"):
+        return out if out.exists() else path
+    try:
+        import onnx
+        from onnx import helper, TensorProto
+        m = onnx.load(str(path))
+        g = m.graph
+        y = g.output[0].name
+        g.node.append(helper.make_node("ArgMax", [y], ["etiket"], axis=1, keepdims=0, select_last_index=0))
+        del g.output[:]
+        g.output.append(helper.make_tensor_value_info("etiket", TensorProto.INT64, ["n", "y", "x"]))
+        onnx.checker.check_model(m)
+        tmp = out.with_suffix(".part")
+        onnx.save(m, str(tmp))
+        tmp.replace(out)
+        return out
+    except Exception:
+        return path
+
+
+ARGMAX_GPU = __import__("os").environ.get("KS_PARSE_ARGMAX_GPU", "1") == "1"
+
+
 class FaceParser:
     def __init__(self, clahe: bool = True):
         # CLAHE (kırpımın parlaklık kanalında): karanlık film sahnesinde model yüzü arka plan sanıyor;
         # açınca yüz sınıfı payı belirgin artıyor (ölçüm: kutu içi yüz payı %44→%67, %32→%38)
         self._clahe = cv2.createCLAHE(2.0, (8, 8)) if clahe else None
-        path = str(_main_only(fetch("faceparse")))
+        path = _main_only(fetch("faceparse"))
+        path = str(_argmax_model(path) if ARGMAX_GPU else path)
         so = ort.SessionOptions()
         so.log_severity_level = 3
         self.sess = ort.InferenceSession(path, so, providers=gpu.providers(path))
@@ -87,6 +129,11 @@ class FaceParser:
         self._lut[list(FACE_CLASSES)] = True
         self._never = np.zeros(19, bool)
         self._never[list(NEVER_CLASSES)] = True
+
+    @staticmethod
+    def _etiket(y: np.ndarray) -> np.ndarray:
+        """Model çıktısı: ArgMax'lı modelde (N, 512, 512) etiket, asıl modelde (N, 19, 512, 512) logit."""
+        return y.astype(np.uint8) if y.ndim == 3 else _argmax_kanal(y)
 
     # ------------------------------------------------------------------ yardımcılar
     @staticmethod
@@ -162,7 +209,7 @@ class FaceParser:
         x = ((x - MEAN) / STD).transpose(0, 3, 1, 2)
         # Parça parça: kalabalıkta (Amadeus saray, ~17 yüz) tek toplu çağrı Resize'da 338 MB isteyip GPU arenasını
         # aşıyordu (2026-11-29). Yüz başına çıktı 19×512×512 float.
-        labs = [self.sess.run([self.out], {self.inp: np.ascontiguousarray(x[i:i + PARSE_BATCH])})[0].argmax(1)
+        labs = [self._etiket(self.sess.run([self.out], {self.inp: np.ascontiguousarray(x[i:i + PARSE_BATCH])})[0])
                 for i in range(0, len(x), PARSE_BATCH)]
         return np.concatenate(labs).astype(np.uint8), Ms
 

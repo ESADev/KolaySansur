@@ -207,3 +207,6 @@
 2026-12-02 17:07	2026-12-02 17:32	ilerleme	render_regresyon yeni stabilize; 521 yanlış alarm (erkek başı)
 2026-12-02 17:14	2026-12-02 17:49	ilerleme	denetim kafa düşümü + aralık sıralama, pozitif kontrol 729; korpus ic_gor GPU
 2026-12-02 17:35	2026-12-02 18:15	ilerleme	fill_masks/groups_per_shot paralel, init 13→2 dk; set poz önbelleği + kural farkları
+2026-12-02 18:05	2026-12-02 18:20	ilerleme	yeni bant kuralları set A/B: kaçan 0, fazla 2 klip
+2026-12-02 17:46	2026-12-02 18:31	ilerleme	--only render profili; _frame_plan paralel 46→11 sn; feet önbelleği red
+2026-12-02 18:15	2026-12-02 19:05	ilerleme	render döngüsü profili; faceparse ArgMax GPU, döngü −%18 bit-eşit

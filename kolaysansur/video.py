@@ -1799,15 +1799,19 @@ class _Masks:
     """Küçük etiket haritaları, önbellekli."""
     def __init__(self, work: Path):
         self.work, self.cache = work, {}
+        self._kilit = threading.Lock()
 
     def __call__(self, f: int) -> np.ndarray:
         v = self.cache.get(f)
         if v is None:
-            # Yerel değişkenle döner: stabilize.fill_masks thread'lerle çağırıyor, başka thread clear() edebilir
-            if len(self.cache) > 256:          # ~0.5 MB/kare
-                self.cache.clear()
+            # Okuma kilitsiz (imread GIL bırakır, stabilize thread'lerle çağırıyor), önbelleğe yazma kilitli.
+            # Eskiden 256'yı aşınca önbellek TAMAMEN siliniyordu: render döngüsünde komşu kare maskeleri tekrar tekrar
+            # okunuyordu (BB 2000 kare: imread 22 sn, 2 Ara profil) → en eski kayıt çıkar (ekleme sırası).
             v = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
-            self.cache[f] = v
+            with self._kilit:
+                self.cache[f] = v
+                while len(self.cache) > 256:          # ~0.5 MB/kare
+                    self.cache.pop(next(iter(self.cache)))
         return v
 
 
@@ -1907,14 +1911,28 @@ def _frame_plan(analysis: dict, flagged: dict, work: Path) -> dict[int, list[tup
         for src, labs, _ in occ.values():
             allflag[src] = tuple(sorted(set(allflag.get(src, ())) | set(labs)))
     plan: dict[int, list] = defaultdict(list)
-    for occ in seen.values():
-        items = sorted(occ.items())
+    uniqs = {}
+    for g_, occ in seen.items():
         uniq: list[tuple[int, tuple]] = []
-        for _, (src, labs, _) in items:
+        for _, (src, labs, _) in sorted(occ.items()):
             if not uniq or uniq[-1][0] != src:
                 uniq.append((src, tuple(labs)))
+        uniqs[g_] = uniq
+    # Alanlar için bölümün tüm maske PNG'leri okunuyordu (BB tam bölüm ~45 sn, --only render'da da; 2 Ara profil):
+    # imread/isin GIL bırakır → thread'ler, kare sırasıyla 256'lık parçalar (_Masks önbelleği komşu kareleri tutsun)
+    from concurrent.futures import ThreadPoolExecutor
+    hepsi_ = sorted({u for uq in uniqs.values() for u in uq})
+    area_hep: dict = {}
+    with ThreadPoolExecutor(8) as ex_:
+        for p0 in range(0, len(hepsi_), 256):
+            parca = hepsi_[p0:p0 + 256]
+            for u, v in zip(parca, ex_.map(lambda u: int(np.isin(masks(u[0]), u[1]).sum()), parca)):
+                area_hep[u] = v
+    for g_, occ in seen.items():
+        items = sorted(occ.items())
+        uniq = uniqs[g_]
         pos = {u[0]: n for n, u in enumerate(uniq)}
-        area = {u: int(np.isin(masks(u[0]), u[1]).sum()) for u in uniq}
+        area = area_hep
         for j, (i, (src, labs, heads)) in enumerate(items):
             cur = (src, tuple(labs))
             n = pos[src]
@@ -2483,6 +2501,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     work, out = Path(work), Path(out)
     # Aynı süreçte aynı bölümün ikinci render'ı (odak: bölüm başına birçok sahne) kararı, parça birleştirmeyi
     # ve kare planını yeniden hesaplamaz: sahne başına ~15 sn saf Python tekrarlanıyordu
+    _zam = (lambda ad, _t=[time.time()]: print(f"  [zaman] {ad}: {time.time() - _t[0]:.1f} sn", file=sys.stderr)) \
+        if __import__("os").environ.get("KS_ZAMANLA") == "1" else (lambda ad: None)  # KS_ZAMANLA=1: adım süreleri (render başından birikimli)
     memo_key = (str(work.resolve()), level_name, (work / "analysis.json").stat().st_mtime)
     memo = _RENDER_MEMO.get(memo_key)
     if memo is None:
@@ -2496,6 +2516,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     (work / f"censors_{level_name}.json").write_text(
         json.dumps(to_guvenli_izle(decision), ensure_ascii=False, indent=1))
 
+    _zam("analiz+karar+plan")
     src, fps = analysis["source"], analysis["fps"]
     w, h = analysis["width"], analysis["height"]
     skip = np.zeros(analysis["frames_total"], bool)
@@ -2534,6 +2555,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         from .stabilize import cached_fill
         fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet, shots_keep)
 
+    _zam("yayma")
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):
         out_, start = [], None
@@ -2583,8 +2605,6 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
 
     cap = cv2.VideoCapture(src)
     masks = _Masks(work)
-    _zam = (lambda ad, _t=[time.time()]: print(f"  [zaman] {ad}: {time.time() - _t[0]:.1f} sn", file=sys.stderr)) \
-        if __import__("os").environ.get("KS_ZAMANLA") == "1" else (lambda ad: None)  # init evresi ölçümü (BB tam render 13 dk sessiz)
     frames_ = analysis["frames"]
 
     def heads_at(i):
@@ -3109,6 +3129,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     cap.release()
     _progress("video", len(skip), len(skip), t0)
     print(file=sys.stderr)
+    _zam(f"döngü ({written} kare)")
     proc.stdin.close()
     if proc.wait() != 0 and written:   # hiç kare yoksa ffmpeg boş çıktıda hata verir; çağıran frames_out=0'a bakar
         raise RuntimeError("ffmpeg hata verdi")

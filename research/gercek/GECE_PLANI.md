@@ -1033,3 +1033,22 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   + _Masks thread güvenli dönüş. Eşitlik: BB 1/6 çekim fark 0. TAM BÖLÜM cached_fill 148 sn (önce ~13 dk). Kalan: groups_per_shot
   imread ~80 sn, propagate önbellek okuma ~54 sn.
   (18:15) groups_per_shot maske okuma thread'li (256'lık parçalar): eşitlik fark 0; tam bölüm cached_fill 123 sn (paralel bant_fark yükü altında). Toplam: render init ~13 dk → ~2 dk.
+  (18:30) YENİ KURALLAR SET A/B (bant_fark, set poz önbelleği GPU'da yenilendi out/ab/bant/): UYLUK_DIKEY 0 fark; OMUZ #6 (yeni bant
+  zaten karartılmış kadın bölgesinde, görünür etki yok), #22 1 örnek gürültü; IC_GOR #10 BTTF 84 sn uzak küçük figür (ic_gor 0.2548,
+  eşik sınırı), #27 Endgame 103 sn giyinik Tony + pijamalı oturan ÇOCUĞA bel bandı (ic_gor 0.385) = fazla. Kaçan açan yok.
+  Fazla kabul (kaçan > fazla). Çocuk muafiyeti YANLIŞ olur (video.py:1385 kullanıcı: çocukta çıplaklık sansürlenir); sorun
+  giyinik kişiye yayılma. ic_gor çekim düzeyi: çekimdeki TÜM erkek izlerini açıyor; ileride yalnız bel bölgesi görünen/ten oranı olan izler.
+  (18:45) İTERASYON HIZI — --only render profili (BB 40000-43000, cProfile): toplam 130 sn; kare döngüsü hafif (avret.at 6 sn,
+  regions 2.5 sn), hazırlık ağır: _frame_plan 47 sn (bölümün tüm maske PNG'leri, alan için) + decide 42 sn (_decide ×2: erkek
+  kapı koruması, tasarım gereği; içinde _feet_in_frame imread 10 sn, _link_continuation 10 sn). _frame_plan alanları thread'li
+  (256'lık parçalar): BB plan BİREBİR eşit (21731 kare), 46 → 11 sn (eski önce koştu, disk önbelleği yeniye yarar sağlamış olabilir).
+  Sıradaki aday: _decide içindeki maske okuma (feet/link), ikisi ×2 çağrı.
+  (19:05) _feet_in_frame satır önbelleği denendi: karar birebir ama süre 37→43 sn (tüm etiketleri hesaplamak pahalı) → GERİ ALINDI.
+  render_regresyon (_frame_plan paralel): 200 bantlı kare, düşük örtü 7 (521 bilinen yanlış alarm) = önceki ile aynı; tüm test 201 sn.
+  (19:35) RENDER DÖNGÜSÜ (BB 8500-10500, Skyler, KS_ZAMANLA): hazırlık 63 sn (karar+plan 38, yayma 24), döngü 139 sn = 70 ms/kare
+  → tam bölüm 1.5 sa'nin sebebi. cProfile çağıranlar: yüz bölütleme onnx run 38.8 sn, numpy argmax(1) 21.6 sn (19x512x512 logit,
+  adımlı okuma), imread 22, dilate 32 (dağınık: _cekirdek 6.9). py-spy kurulumu izinle reddedildi (denenmedi tekrar).
+  DÜZELTME: faceparse modeline ArgMax düğümü (models/gercek/faceparse_bisenet_r18_main_argmax.onnx, KS_PARSE_ARGMAX_GPU=1;
+  GPU'da etiket, 20 MB/yüz kopya yok) + yedek _argmax_kanal (CPU sınıf sınıf). Parse kare başına 42 → 29.5 ms, etiket farkı 0/6.3M.
+  Döngü 139 → 114 sn (−%18), çıktı 2001 karede BİT BİT AYNI. _Masks tam-silme → FIFO+kilit: etki yok (imread thrash değilmiş),
+  zararsız bırakıldı, çıktı aynı. Kalan: onnx run, dilate dağınık; --only yayma 24 sn (prop_groups.pkl tamamı unpickle).
