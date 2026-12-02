@@ -1105,3 +1105,14 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
 - L teşhis (2 Ara): genderage karanlık Jesse'ye kadın (0.05); normalizasyon/bıyık etiketi reddedildi (hafıza
   genderage-karanlik). Kalan yol: kadın işaretli yüzlü izlere VLM cinsiyet doğrulaması (GPU).
 - 2. bölüm: kaynak s01e02.mkv 0 bayt (seçmeli torrent). İndirme VPN ister → kullanıcıya soruldu.
+### v13 geri bildirimi durum (2 Ara gece)
+- A Jesse 1:10: DÜZELDİ (giyinik vetosu, red_shirt). C 1:25: 65 düzeldi, 62 (kırmızı ceketli Jesse, red_shirt ortanca 0)
+  kıyafet aralığında hâlâ bantlı — AÇIK.
+- B 1:18: tam beden (kıyafet aralığı → tam_yedek). E/F: beden bölmesi + UZUV_KADIN. G kafes: _ortu_tamamla.
+- H 7:27 arkadan uzun saçlı erkek öğrenci (586, yüz yok): AÇIK. I 12:15 parti: 1384'ün dizi adamın (1379) maskesinde
+  — segmentasyon sorunu, AÇIK. J 21:17 kasık hareketi atlaması: KULLANICI KARARI.
+- K kaçan adam: kıyafet aralığı 301-316. L bıyıklı Jesse: vlm_iz "yuzlu" ters yön (GPU iz_puanla bekliyor).
+- M/O pantolonlu Walt: pantolon ≥ 0.4 giyinik. N 32:43 101 sn atlama: disref "verbal" artık atlatmıyor.
+- P 41:38: aralık ucu +15 sn. Q/R/S çöl: kıyafet aralığı 621-758. 72797'de birkaç karelik karışık iz açıklığı AÇIK.
+- Geri bildirim klibi: ~/Videos/izle/Breaking.Bad.S01E01.geribildirim.v14.mp4 (odak, 23 sahne; N ve L değişikliği
+  render başladıktan sonra yazıldı → klipte yok).

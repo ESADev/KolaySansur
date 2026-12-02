@@ -354,7 +354,7 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti") == 7:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
+    if out.get("_bitti") == 8:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
         return out_p                    # 6: KADIN_ADAY_YUZ −0.9 (yeni kadın adayları; eksikler sorulur), 7: + kafasiz
     if out.get("_bitti") == 4:
         # 5: eksik kırpımlı (< 3) puanlar düzeltilmiş kırpım seçimiyle yeniden sorulur
@@ -378,7 +378,10 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     out_p.write_text(json.dumps(out))
     _iz_sor(work, a, out, out_p, [("erkek", t, KADIN_SORU, 5, 0.15) for t in erkek_adaylari(work)
                                   if t not in out["erkek"]], gpu)
-    out["_bitti"] = 7
+    out.setdefault("yuzlu", {})          # 8: yüzle kadın, beden erkek tarafı (karanlık yüz genderage hatası)
+    _iz_sor(work, a, out, out_p, [("yuzlu", t, KADIN_SORU, 5, 0.15) for t in yuzlu_adaylari(work)
+                                  if t not in out["yuzlu"]], gpu)
+    out["_bitti"] = 8
     out_p.write_text(json.dumps(out))
     return out_p
 
@@ -422,6 +425,29 @@ def erkek_adaylari(work: Path, en_cok: int = ERKEK_EN_COK) -> list[str]:
         if len(ss) >= 5 and not any("yas" in x["tags"] for x in ss) and (not b or float(np.median(b)) < BODY_OVER_FACE):
             out.append(t)
     return sorted(out, key=lambda t: -len(an["tracks"][t]["samples"]))[:en_cok]
+
+
+def yuzlu_adaylari(work: Path) -> list[str]:
+    """Ters yön, yüzlü: decide'ın yüzle kadın kararı verdiği ama beden skoru erkek tarafında (< 0) olan iz. genderage
+    karanlık yüzde erkeğe "kadın" diyor (BB 30:02 Jesse 2122: 0.05, normalize edince 0.99; normalizasyon kadınları da
+    bozduğu için reddedildi, hafıza genderage-karanlik). BB'de 17 aday (2 Ara)."""
+    import contextlib
+    import io
+    import numpy as np
+    from ..video import decide
+    an = json.loads((work / "analysis.json").read_text())
+    cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
+    with contextlib.redirect_stderr(io.StringIO()):
+        fl = decide(json.loads((work / "analysis.json").read_text()), "kadin", cc, work)["flagged_tracks"]
+    out = []
+    for t, v in fl.items():
+        ss = an["tracks"].get(t, {}).get("samples", [])
+        if len(ss) < 3 or not any("yas" in x["tags"] for x in ss) or not str(v["reasons"][0]).startswith("kadin"):
+            continue
+        b = [x["tags"]["kadin_skor"] for x in ss if "kadin_skor" in x["tags"]]
+        if b and float(np.median(b)) < 0:
+            out.append(t)
+    return out
 
 
 # 2026-12-02: giyinirken/soyunurken görünen iç çamaşırı (BB 37:11 Walt Jr. kabinde kot giyiyor, kucağında boxer). "ic"

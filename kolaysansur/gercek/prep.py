@@ -471,6 +471,9 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
         ez = vlm_iz.get("erkek", {}).get(tid)
         if fg is None and bodyg != "male" and ez and len(ez) >= 3 and sum(p_ <= ERKEK_VLM for p_ in ez) >= 0.75 * len(ez):
             bodyg = "male"      # kırpımda "kadın mı" ≤ 0.25: A United Kingdom adam 472, GoT 7051/7647 (2026-11-29)
+        yz = vlm_iz.get("yuzlu", {}).get(tid)
+        if fg == "female" and yz and len(yz) >= 3 and sum(p_ <= ERKEK_VLM for p_ in yz) >= 0.75 * len(yz):
+            fg = "male"         # genderage karanlık yüzde erkeğe kadın diyor (BB 30:02 Jesse 2122, 0.05; v13 26:28 "bıyığı var")
         cs = [x["tags"]["cocuk_skor"] for x in tr["samples"] if "cocuk_skor" in x["tags"] and "yas" in x["tags"]]
         child = id_child[tid] if tid in id_child else (len(cs) >= COCUK_MIN_N and float(np.median(cs)) >= COCUK_ESIK)
         if not child and not cs and tid not in id_child:

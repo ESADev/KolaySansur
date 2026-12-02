@@ -611,6 +611,7 @@ GOVDE_BOL_N, GOVDE_BOL_KADIN, GOVDE_BOL_ERKEK = 3, 0.015, -0.01
 GOVDE_BOL_SAC, GOVDE_BOL_GUCLU = 0.08, 0.03
 
 
+DISREF_SOZLU = __import__("os").environ.get("KS_DISREF_SOZLU", "0") == "1"
 ORTU_TAMAMLA = __import__("os").environ.get("KS_ORTU_TAMAMLA", "1") == "1"
 ORTU_DAR, ORTU_MIN_KARE, ORTU_DAR_KARE = 0.5, 8, 5
 
@@ -680,6 +681,35 @@ def _ortu_tamamla(analysis: dict, flagged: dict, masks_, fill: dict) -> dict:
             m[max(0, min(y1, y1_)):max(y2, y2_) + 1, max(0, a_):min(shp[1], b_ + 1)] = True
             fu = frames[f].get("dup", f)
             out[fu] = (out[fu] | m) if fu in out else m
+    return out
+
+
+def _ortu_onbellek(analysis: dict, flagged: dict, work: Path, fill: dict) -> dict:
+    """_ortu_tamamla WORK/ortu.pkl'de önbelleklenir (BB 83 sn; odak render her parçada yeniden hesaplıyordu). Anahtar:
+    kadın işaretli izler + aralıkları + analysis.json/maske klasörü mtime."""
+    import hashlib
+    import pickle
+    work = Path(work)
+    kad = sorted((t, analysis["tracks"][t]["first"], analysis["tracks"][t]["last"]) for t, v in flagged.items()
+                 if t in analysis["tracks"] and str(v.get("reasons", [""])[0]).startswith("kadin"))
+    st = [(work / n).stat().st_mtime_ns for n in ("analysis.json", "masks") if (work / n).exists()]
+    key = hashlib.sha1(json.dumps([kad, st, ORTU_DAR, ORTU_MIN_KARE, ORTU_DAR_KARE]).encode()).hexdigest()
+    p_ = work / "ortu.pkl"
+    ek = None
+    if p_.exists():
+        try:
+            k_, ek = pickle.loads(p_.read_bytes())
+            ek = ek if k_ == key else None
+        except Exception:
+            ek = None
+    if ek is None:
+        ek = _ortu_tamamla(analysis, flagged, _Masks(work), {})
+        tmp = p_.with_suffix(".tmp")
+        tmp.write_bytes(pickle.dumps((key, ek)))
+        tmp.replace(p_)
+    out = dict(fill)
+    for f, m in ek.items():
+        out[f] = (out[f] | m) if f in out else m
     return out
 
 
@@ -1362,6 +1392,10 @@ def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, wor
         from .gercek import disref as _disref
         dr_, disref_bilgi = _disref.araliklar(work, analysis.get("source"))
         for a_s, b_s, k_ in dr_:
+            if not DISREF_SOZLU and "verbal" in str(k_).lower():
+                # Yalnız sözlü işaret (VideoSkip "sex 2 (verbal)"): görüntüde bir şey yok; sözlü içerik kendi hattında
+                # (sozlu.py, yalnız saf_erotik atlanır). BB 32:43 Walt/Jesse bahçe diyaloğu 101 sn atlanıyordu (v13 29:09)
+                continue
             scenes.append({
                 "shot": None, "start_frame": int(a_s * fps), "end_frame": int(b_s * fps),
                 "start": round(a_s, 3), "end": round(b_s, 3), "action": "skip", "mute": False,
@@ -2724,7 +2758,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet, shots_keep)
 
     if ORTU_TAMAMLA:
-        fill = _ortu_tamamla(analysis, flagged, _Masks(work), fill)
+        fill = _ortu_onbellek(analysis, flagged, work, fill)
     _zam("yayma")
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):
