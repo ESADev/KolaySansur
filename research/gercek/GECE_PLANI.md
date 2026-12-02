@@ -1116,3 +1116,10 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
 - P 41:38: aralık ucu +15 sn. Q/R/S çöl: kıyafet aralığı 621-758. 72797'de birkaç karelik karışık iz açıklığı AÇIK.
 - Geri bildirim klibi: ~/Videos/izle/Breaking.Bad.S01E01.geribildirim.v14.mp4 (odak, 23 sahne; N ve L değişikliği
   render başladıktan sonra yazıldı → klipte yok).
+- (3 Ara 00:30) KARARLAR: J atlanmasın → WORK/disref_haric.json (kullanıcı istisnası, video.py). Geçmiş temizliği yok.
+  L: vlm_iz "yuzlu" 17 aday; 6 iz erkek oldu (587/669/687/697 uzun saçlı erkek öğrenci, 2071/2122 Jesse) — kare
+  denetimi: hepsi erkek. C/62: vlm_pantolon (619 iz) → 16 yeni giyinik; 15'i denetimde giyinik/nesne, 3383/3384
+  karanlık RV ön camı (Walt iç çamaşırıyla sürüyor) → pantolon için iz ≥ 3 örnek şartı. bant_regresyon 15/15 OK.
+  Örtü önbelleği hatası (Packed dict() kopyası uint8 → |= TypeError) odak14b'yi çökertti; yerinde birleştirme.
+  bolum_izle: VLM GPU, --iz/--ic-gor/--pantolon adımları, kaynak bölüm koduyla seçilir (e02 klasöründe e04/e07 var).
+  Zincir out/zincir/gece_3ara.sh (systemd gece3): odak v14 → S01E02 tam bölüm → ks-gpu.

@@ -796,7 +796,10 @@ class Serit:
                 if vlm and vlm.get(str(tr["shot"]), {}).get("ic_gor", 0) >= IC_GOR_ESIK > 0:
                     continue    # giyinirken görünen iç çamaşırı (BB 466 kabinde kot + elde boxer): VLM kanıtı imzadan güçlü
                 pv_ = (vlm or {}).get("_pantolon_iz", {}).get(t) if PANTOLON_VLM > 0 else None
-                vlm_pant = bool(pv_) and len(pv_) >= 3 and sum(p_ >= PANTOLON_VLM for p_ in pv_) >= 0.75 * len(pv_)
+                # ≥ 3 örnek: 1-2 örnekli izde kırpım çoğu kez karanlık (BB 3383/3384 uzaktaki RV'nin ön camı, Walt
+                # iç çamaşırıyla sürüyor; VLM karanlığa 0.8 "pantolon" diyordu)
+                vlm_pant = (bool(pv_) and len(pv_) >= 3 and len(tr.get("samples", [])) >= 3
+                            and sum(p_ >= PANTOLON_VLM for p_ in pv_) >= 0.75 * len(pv_))
                 if tr.get("samples") and (_giyinik(tr) or vlm_pant):
                     # Hiç bant yok: pantolonlu/yelekli kişide avret görünmüyor (çekim bağlamı ve _alt_govde yolu da kapalı)
                     self.tam_yedek.discard(t); self.vlm_ac.discard(t); self._ten.discard(t); self.genis.discard(t)

@@ -34,8 +34,11 @@ def adim(ad, cmd, logf):
 def main(dizi, sezon, bolum, imdb):
     slug = re.sub(r"\W+", "_", dizi.lower()).strip("_") + f"_s{sezon:02d}e{bolum:02d}"
     D = KAYNAK / slug; W = D / "is"; W.mkdir(parents=True, exist_ok=True)
-    src = next((p for p in D.rglob("*") if p.suffix.lower() in (".mkv", ".mp4") and "is" not in p.parts
-                and p.stat().st_size > 100e6), None)
+    # Bölüm koduyla eşleşen dosya: sezon paketinden parça sınırı yüzünden başka bölümler de iniyor (BB e02 klasöründe
+    # e04/e07 tam boy; ilk büyük mkv seçilince yanlış bölüm analiz edilirdi)
+    kod = re.compile(rf"(?i)s{sezon:02d}e{bolum:02d}(?!\d)")
+    src = next((p for p in sorted(D.rglob("*")) if p.suffix.lower() in (".mkv", ".mp4") and "is" not in p.parts
+                and p.stat().st_size > 100e6 and kod.search(p.name)), None)
     if src is None:
         if not vpn_bagli():
             raise SystemExit("VPN bağlı değil — torrent indirilmez")
@@ -52,7 +55,7 @@ def main(dizi, sezon, bolum, imdb):
         if rx:
             cmd[3:3] = ["-r", rx]
         subprocess.run(["timeout", "3h"] + cmd, stdout=open(D / "dl.log", "w"), stderr=subprocess.STDOUT)
-        src = max((p for p in (D / "kaynak").rglob("*") if p.suffix.lower() in (".mkv", ".mp4")),
+        src = max((p for p in (D / "kaynak").rglob("*") if p.suffix.lower() in (".mkv", ".mp4") and kod.search(p.name)),
                   key=lambda p: p.stat().st_size, default=None)
         if src is None:
             raise SystemExit("indirme başarısız")
@@ -70,12 +73,18 @@ def main(dizi, sezon, bolum, imdb):
     if '"renk"' not in (W / "analysis.json").read_text():
         # İz renk histogramı (ters çekim kuralı); eski analizlerde yok (2 Ara: BB'de ve korpusta hiç yoktu)
         adim("renk", [PY, "tools/gercek_renk.py", str(W)], W / "renk.log")
+    # VLM GPU'da (çağıran ks-gpu'yu durdurmuş olmalı; KS_BOLUM_CPU=1 eski CPU yolu). CPU'da bölüm başı saatler sürüyordu.
+    import os
+    cpu = ["--cpu"] if os.environ.get("KS_BOLUM_CPU") == "1" else []
     if not (W / "vlm.json").exists():
-        adim("vlm", [PY, "-m", "kolaysansur.gercek.vlm", str(W), "--cpu"], W / "vlm.out")
-    if not (W / "vlm_iz.json").exists():
-        log("vlm iz")
-        from kolaysansur.gercek import vlm
-        vlm.iz_puanla(W, gpu=False)
+        adim("vlm", [PY, "-m", "kolaysansur.gercek.vlm", str(W)] + cpu, W / "vlm.out")
+    # İz soruları (iki/kadin/kafali/kisa/kafasiz/erkek/yuzlu; kendi _bitti sürümüyle eksikleri sorar)
+    adim("vlm iz", [PY, "-m", "kolaysansur.gercek.vlm", str(W), "--iz"] + cpu, W / "vlm_iz.out")
+    # Görünen iç çamaşırı (çekim + iz) ve son çare bantlı izlere pantolon sorusu (avret giyinik vetosu)
+    if not (W / "vlm_icgor.json").exists():
+        adim("vlm ic_gor", [PY, "-m", "kolaysansur.gercek.vlm", str(W), "--ic-gor"] + cpu, W / "vlm_icgor.out")
+    if not (W / "vlm_pantolon.json").exists():
+        adim("vlm pantolon", [PY, "-m", "kolaysansur.gercek.vlm", str(W), "--pantolon"] + cpu, W / "vlm_pantolon.out")
     if not (W / "asr.json").exists() and not (W / "klip.srt").exists():
         log("asr (yalnız analiz için, videoya girmez)")
         from kolaysansur import anlatim

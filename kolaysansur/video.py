@@ -707,10 +707,9 @@ def _ortu_onbellek(analysis: dict, flagged: dict, work: Path, fill: dict) -> dic
         tmp = p_.with_suffix(".tmp")
         tmp.write_bytes(pickle.dumps((key, ek)))
         tmp.replace(p_)
-    out = dict(fill)
-    for f, m in ek.items():
-        out[f] = (out[f] | m) if f in out else m
-    return out
+    for f, m in ek.items():         # yerinde: fill stabilize.Packed olabilir (dict() kopyası paketli baytları verir)
+        fill[f] = (fill[f] | m) if f in fill else m
+    return fill
 
 
 def _govde_kesim(ss: list) -> int | None:
@@ -1391,7 +1390,13 @@ def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, wor
     if getattr(_mod.of(analysis), "name", "") == "gercek" and work is not None:
         from .gercek import disref as _disref
         dr_, disref_bilgi = _disref.araliklar(work, analysis.get("source"))
+        # Kullanıcı kararıyla atlanmayacak aralıklar (WORK/disref_haric.json [[bas_sn, son_sn, "neden"], ...]):
+        # BB 21:17 Walt'ın kasık hareketi, VideoSkip "sex 2", 3 Ara kararı "atlanmasın"
+        hp_ = Path(work) / "disref_haric.json"
+        haric_ = json.loads(hp_.read_text()) if hp_.exists() else []
         for a_s, b_s, k_ in dr_:
+            if any(a_s < h_[1] and b_s > h_[0] for h_ in haric_):
+                continue
             if not DISREF_SOZLU and "verbal" in str(k_).lower():
                 # Yalnız sözlü işaret (VideoSkip "sex 2 (verbal)"): görüntüde bir şey yok; sözlü içerik kendi hattında
                 # (sozlu.py, yalnız saf_erotik atlanır). BB 32:43 Walt/Jesse bahçe diyaloğu 101 sn atlanıyordu (v13 29:09)
