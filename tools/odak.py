@@ -24,6 +24,8 @@ p.add_argument("--reuse", help="Atlama içermeyen sahnelerin hazır parçası bu
 args = p.parse_args()
 
 scenes = json.loads(Path(args.list).read_text())
+for s_ in scenes:
+    s_["work"] = str(Path(s_["work"]).expanduser())   # listede ~/... (depoya kişisel yol girmesin)
 by_work = defaultdict(list)
 cache = {}
 for n, s in enumerate(scenes):
