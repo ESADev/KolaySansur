@@ -70,6 +70,8 @@ KAFALI_YUZSUZ_ESIK = 0.005
 KISI_ESIK = 0.0
 SIRT_ESIK = float(__import__("os").environ.get("KS_SIRT_ESIK", "-0.005"))
 HEADLESS_WOMAN = 0.02
+ONPLAN_H = float(__import__("os").environ.get("KS_ONPLAN_H", "0"))       # 0 = kapalı; aday 0.95 (A/B)
+ONPLAN_SIRT = -0.015
 SIRT_KAFALI = 0.01   # kafalı-yüzsüz izde sırt skoru bunun üstündeyse kadın (genel skor eşiğin altında kalsa da)
 # Skorlar kafasız izde iyi/kötüyü tek başına ayırmıyor (Mentalist'te elle bakılan 48 iz: kişi/sırt skorları
 # örtüşüyor). Ayıran iz uzunluğu: yanlışların çoğu 1-3 örneklik (<1 sn) bulanık bacak/yürüyüş/kâğıt parçası,
@@ -326,6 +328,11 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             _m = lambda k: float(np.median([x["tags"][k] for x in tr["samples"] if k in x["tags"]] or [np.nan]))
             if _m("sirt_skor") >= SIRT_KAFALI and _m("kisi_skor") >= KISI_ESIK:
                 bodyg = "female"
+            # Odak dışı ön plan sırt (aşağıdaki kafasız dalla aynı kural): BB 10:44 sarışın kadın 946 (bir karede kafa
+            # kutusu, yüz yok, sırt −0.0125, h 0.99) arkadan saçı açıktı (2 Ara)
+            elif (ONPLAN_H and _m("kisi_skor") >= KISI_ESIK and _m("sirt_skor") >= ONPLAN_SIRT
+                  and float(np.median([x.get("h", 0) for x in tr["samples"]])) >= ONPLAN_H):
+                bodyg = "female"
         kf = vlm_iz.get("kafali", {}).get(tid)
         if bodyg == "male" and kf and len(kf) >= 3 and sum(p_ >= KAFALI_VLM for p_ in kf) >= KAFALI_PAY * len(kf):
             bodyg = "female"    # kırpımda "kadın mı": arkası dönük kadın saçı (Annihilation #6 14 sn, 2026-11-30)
@@ -372,9 +379,13 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             kk = vlm_iz.get("kisa", {}).get(tid)
             if not woman and kk and len(kk) >= 3 and sum(p_ >= KADIN_VLM for p_ in kk) >= 0.75 * len(kk):
                 woman = True    # kısa yüzsüz iz, kırpımda "kadın mı" (About Time #3 0 sn, 2026-11-30)
-            kz_ = vlm_iz.get("kafasiz", {}).get(tid)
-            if not woman and kz_ and len(kz_) >= 3 and sum(p_ >= KADIN_VLM for p_ in kz_) >= 0.75 * len(kz_):
-                woman = True    # belirsiz sırtlı kafasız iz, kırpımda "kadın mı" (BB 6:07 Skyler arkadan, 2026-12-02)
+            # (vlm_iz "kafasiz" puanları bu sınıfı ayırmadı: BB Skyler 0.65 ortanca, koltuk/bacak 0.74-0.76 → kullanılmıyor)
+            # Odak dışı ön plan sırt: omuz üstü çekimde kadrajı boydan kaplayan kafasız/yüzsüz iz, sırt belirsiz bantta.
+            # BB 6:07-6:36 Skyler (186/200/204, sırt −0.008/−0.0055, h 0.99) saç+omuz açıktı. Kaçan > fazla (2 Ara).
+            if (not woman and ONPLAN_H and len(tr["samples"]) >= HEADLESS_MIN_SAMPLES and not np.isnan(kisi)
+                    and kisi >= KISI_ESIK and ONPLAN_SIRT <= sirt < SIRT_ESIK
+                    and float(np.median([x.get("h", 0) for x in tr["samples"]])) >= ONPLAN_H):
+                woman = True
             uzuv, uzk = med("uzuv_skor"), med("uzuv_kadin")
             el = med("el_skor")
             if (not woman and not np.isnan(uzk) and uzuv >= UZUV_MIN and uzk >= UZUV_KADIN

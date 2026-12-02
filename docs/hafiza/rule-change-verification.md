@@ -34,3 +34,8 @@ Karar (decide) ya da render kuralı değişince "klipte çalıştı" yetmez:
 30 sn'lik ızgara örneklemesi ~20 sn'lik erkek avret açığını (karavan çekimi) kaçırdı; v1 "hazır" denmişti.
 Yeni bir avret kuralı eklerken etkisini "yeni açık iz" kare tablosuyla da gör: ilk etek denemesi giyinik parti
 kalabalığının beline bant düşürüyordu, ancak tabloda göründü. Bkz. [[erkek-ic-camasiri-ayirt]], [[erkek-bant-son-care]].
+
+**Ek (2 Ara 2026):** decision_<lv>.json render sırasında yazılır ve `_absorb_fragments` parça izlerini (`parca:F`, fragment: true)
+içerir; `decide()` çıktısında bunlar yoktur. Kural etkisini ölçerken eski karar dosyasıyla değil, aynı kodda decide↔decide
+(kural kapalı/açık) karşılaştır. BB'de dosya↔decide farkı 7 "düşen kadın izi" gösterdi (hepsi parça, regresyon değildi)
+ve 671/672/703'ü "yeni yakalanan" sanıp nota yanlış "açık kalıyordu" yazdım.

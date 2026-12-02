@@ -938,8 +938,15 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   beden −0.005) saç+omuz açık; 10:44 sağ ön planda sarışın kadın sırtı; 8:48 alt köşe baş. Sınıf: "bulanık ön plan sırt".
   Denenen: (1) VLM "kadın mı" kafasiz adayları (vlm._bitti 7, 42 aday): Skyler 0.4-0.75 ortanca ~0.65 < 0.70, geçen 2 iz
   yanlış (koltuk/bacak) → VLM bu sınıfı ayırmıyor (kod kaldı, prep'te ≥%75 ≥ KADIN_VLM). (2) ters çekim (_reverse_shot):
-  BB'de VE KORPUSUN 127 KLİBİNDE renk histogramı YOK — kural yalnız Mentalist'te çalışmış. BB'ye eklendi: 6 iz kadın,
-  671/672/703 sınıftaki kızlar (gerçek kaçak, açık kalıyordu), 1272/2145 muhtemel kadın, 809 eğilen adam (fazla).
+  BB'de VE KORPUSUN 127 KLİBİNDE renk histogramı YOK — kural yalnız Mentalist'te çalışmış. BB'ye eklendi: 6 iz kadın;
+  DÜZELTME (04:50): 671/672/703 v11'de ZATEN işaretliydi (başka kurallarla), yeni eklenen yalnız 1272 (muhtemel kadın)
+  ve 809 (eğilen adam, fazla). "Açık kalıyordu" yanlıştı — decide farkını eski karar dosyasıyla değil decide↔decide ölçmeliydim.
   Skyler izleri karanlık eleğinde (V payı 0.97 > RS_DARK 0.6) → çözmüyor. renk adımı __main__ analyze + bolum_izle'ye
   eklendi; korpusa ekleniyor (korpus-renk, CPU). Sıradaki: korpus A/B (renk), sonra Skyler sınıfı için SIRT_ESIK A/B
   (KS_SIRT_ESIK; BB'de 44 aday, çoğu nesne/erkek → fazla), BB v12.
+- (04:53) v11 ic_sahne_tarama 42/42 sayfa görüldü. Erkek bandı: yeni kaçak yok (40:43 geniş plan yakından kontrol: bant
+  göbek-diz). Kadın kaçağı: 6:07-6:36 Skyler (186/200/204), 10:44 sarışın 946 (kafa kutusu var, yüzsüz, sırt −0.0125,
+  h 0.99) — ikisi de "odak dışı ön plan sırt". Fazla: 16:58/17:24 ambulans Walt'ın bulanık ensesi kadın (1496/1531, sırt
+  +0.01; aynı sınıfın ters yönü), 36:04 giyinik pantolona bant, 16:43 araba üstü leke. Kural: KS_ONPLAN_H (kafasız ve
+  kafalı-yüzsüz dalda, h ortancası ≥ 0.95 ve sırt [−0.015, eşik)) → korpus A/B koşuyor (onplan-ab).
+  vlm "kafasiz" puanı prep'ten çıkarıldı (ayırmıyordu).
