@@ -1801,11 +1801,14 @@ class _Masks:
         self.work, self.cache = work, {}
 
     def __call__(self, f: int) -> np.ndarray:
-        if f not in self.cache:
+        v = self.cache.get(f)
+        if v is None:
+            # Yerel değişkenle döner: stabilize.fill_masks thread'lerle çağırıyor, başka thread clear() edebilir
             if len(self.cache) > 256:          # ~0.5 MB/kare
                 self.cache.clear()
-            self.cache[f] = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
-        return self.cache[f]
+            v = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
+            self.cache[f] = v
+        return v
 
 
 def _absorb_fragments(analysis: dict, flagged: dict, work: Path) -> None:

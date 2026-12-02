@@ -1028,3 +1028,8 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   → 729 44 kare yakalandı (en düşük 0.0), kafa düşümüyle de. HATA (benim): bu kısa render korpus VLM GPU işiyle aynı anda koştu.
   Kullanıcı (17:3x): "aktif çalışıyor musun? fanlar sessiz. full kullanabilirsin (dondurmayacak şekilde). ben gittim" →
   GPU boştaydı (ks-gpu kuyruğu 05:39'da bitmiş): korpus ic_gor (out/gercek/korpus/ic_gor_tara.py, 113 klip, kaldığı yerden).
+  (18:20) DÜZELTME: a5b8d49 başlığı "11 dk → saniyeler" ABARTI — o anda tam bölümde ölçülmemişti; ölçüm 853 → 401 sn (zone önbelleği
+  az tutuyor, 47k→33k dilate). Sonra fill_masks grup başına ThreadPool (KS_FILL_IS=8; cv2.dilate GIL bırakır; sonuçlar packbits)
+  + _Masks thread güvenli dönüş. Eşitlik: BB 1/6 çekim fark 0. TAM BÖLÜM cached_fill 148 sn (önce ~13 dk). Kalan: groups_per_shot
+  imread ~80 sn, propagate önbellek okuma ~54 sn.
+  (18:15) groups_per_shot maske okuma thread'li (256'lık parçalar): eşitlik fark 0; tam bölüm cached_fill 123 sn (paralel bant_fark yükü altında). Toplam: render init ~13 dk → ~2 dk.
