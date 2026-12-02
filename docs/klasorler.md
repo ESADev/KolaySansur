@@ -1,12 +1,16 @@
 # Klasör düzeni (2 Ara 2026)
 
-**İzlenecek çıktılar `~/Videos/izle/` altında** (`out/izle` aynı yere bağlantı):
+**Videolar `~/Videos/` altında, kökte üç klasör:**
 
 | Yol | Ne |
 |---|---|
-| `~/Videos/izle/<Dizi>.SxxEyy.kolaysansur.vN.mp4` | Bölümün **son hazır** sürümü (yalnız bu üstte durur) |
-| `~/Videos/izle/eski/` | Önceki sürümler (karşılaştırma için; silinmez, yer gerekirse buradan) |
-| `~/Videos/izle/<slug>/is/` | Bölümün çalışma klasörü: analiz, önbellek, render logları, denetim raporları |
+| `~/Videos/izle/<Dizi>.SxxEyy.kolaysansur.vN.mp4` | **İzlenecek** sansürlü bölümün son hazır sürümü (yalnız bu üstte durur) |
+| `~/Videos/izle/eski/` | Önceki sürümler (silinmez; yer gerekirse buradan) |
+| `~/Videos/gercek/<dizi>/` | Canlı aksiyon kaynağı + çalışma klasörü `is/` (analiz, önbellek, render logu, denetim). BB, GoT, The Boys, Mentalist, Spartacus |
+| `~/Videos/gercek/korpus/` | Korpus klipleri (ks-indir yazar, canlı) |
+| `~/Videos/anime/` | Anime kaynakları (Kasım dönemi) |
+
+`out/izle` → `~/Videos/izle` kısayoludur.
 
 **`out/` — üretilen her şey (git dışında):**
 
@@ -22,6 +26,7 @@
 | `out/arsiv/anime_2026-11/` | Anime dönemi (13-26 Kas): cg, mha, kny, haikyu, checkpoints, eski `data/` ve `runs/` | hayır |
 
 Kurallar:
-- Yeni bölüm render'ı: betik `out/bb/`, çıktı `~/Videos/izle/` üstü; bir önceki sürüm aynı anda `eski/`'ye.
+- Yeni bölüm: kaynak/çalışma `~/Videos/gercek/<dizi>/` (tools/bolum_izle.py), betik `out/bb/`, çıktı `~/Videos/izle/` üstü;
+  bir önceki sürüm aynı anda `eski/`'ye. `izle/` içine kaynak ya da çalışma klasörü konmaz.
 - Tek seferlik log `out/log/`'a; `out/` köküne dosya bırakılmaz.
 - `out/gercek/karartma` ve `out/gercek/korpus` taşınmaz (systemd servisleri yolu sabit kullanıyor).

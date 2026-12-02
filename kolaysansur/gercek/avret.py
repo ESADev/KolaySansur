@@ -7,7 +7,7 @@ ister kadın olsun": tamamen karartılmamış her kişiye uygulanır (tanınmaya
 Akış
   1. hazirla(work, araliklar): her çekimde ADIM karede bir (yalnız kişi içeren kaynak kareler) poz çıkarılır
      (RTMO-m, CPU), kişiler etiket haritasındaki izlere bağlanır, iz başına anahtar noktalar ve şeritteki ten oranı
-     work/avret.json'a yazılır (artımlı önbellek; analysis.json değişince sıfırlanır).
+     work/avret.json'a yazılır (artımlı önbellek; çekim/iz içeriği değişince sıfırlanır — _imza, mtime tek başına yetmez).
   2. Serit(work, analysis).at(i): render her karede çağırır. İzin aynı çekimdeki örneklerinden ten kararı
      (kayan ortanca: tek kare titremesin) ve anahtar noktalar (iki yandaki örnekten doğrusal ara değer) alınır,
      şerit poligonu o karedeki iz maskesiyle kesiştirilir. Maske çözünürlüğünde (analysis mask_size) döner.
@@ -52,6 +52,8 @@ DIZ_ALT, DIZ_ALT_UYLUK = 0.15, 0.15
 # Diz görünmezken gövde ekseninin dikey bileşeni bunun altındaysa (eğik/yatay gövde) uyluk dikey aşağı da çizilir. 0: kapalı
 UYLUK_DIKEY = float(os.environ.get("KS_AVRET_UYLUK_DIKEY", "0.8"))
 IC_GOR_ESIK = float(os.environ.get("KS_AVRET_IC_GOR", "0.25"))   # VLM "iç çamaşırı görünüyor mu" (vlm.IC_GOR_SORU); 0: kapalı. KABUL 2 Ara: BB 466 yakalanıyor, +12 çekim; korpus 14 klip %7 eşik üstü, fazla yalnız erkek bel bandı (tayt kostüm)
+OMUZ_GOVDE = float(os.environ.get("KS_AVRET_OMUZ_GOVDE", "1.3"))   # kalçasız açık iz: omuzdan kalça (×omuz genişliği); 0 kapalı
+OMUZ_ALT = 0.9   # tahmini kalça y ≥ bu × kare yüksekliği
 UYLUK_DIZ_ZAYIF = 0.5   # bu güvenin altındaki diz de şüpheli (BB 2:00.8: gömlek üstünde diz 0.30)
 # Uyluk dörtgeninin yarı genişliği (kalça-diz boyuna oranla): kalçada geniş, dizde dar. Poligon iz maskesiyle
 # kesiştirildiği için cömert tutulur; dar tutulunca uyluğun dış kenarı açık kalıyordu.
@@ -233,6 +235,27 @@ def serit_poligonlari(kp: np.ndarray) -> list[np.ndarray]:
     return polys
 
 
+def _omuzdan_kalca(kp: np.ndarray) -> np.ndarray | None:
+    """İki omuz görünür, kalça görünmez → kalça omuzlardan OMUZ_GOVDE × omuz genişliği aşağıda (omuz çizgisine dik).
+    Sentetik kalça noktaları tam güvenle yazılır; dizler olduğu gibi kalır (yoksa uyluk gövde ekseninde uzatılır)."""
+    if not (_gor(kp, 5) and _gor(kp, 6)) or _gor(kp, 11) or _gor(kp, 12):
+        return None
+    S5, S6 = kp[5, :2].astype(float), kp[6, :2].astype(float)
+    w = float(np.linalg.norm(S6 - S5))
+    if w < 8:
+        return None
+    u = (S6 - S5) / w
+    down = np.array([-u[1], u[0]])
+    if down[1] < 0:
+        down = -down
+    Sc = (S5 + S6) / 2
+    Hc = Sc + down * OMUZ_GOVDE * w
+    k2 = kp.astype(float).copy()
+    k2[11, :2], k2[12, :2] = Hc + (S5 - Sc) * 0.8, Hc + (S6 - Sc) * 0.8
+    k2[11, 2] = k2[12, 2] = 1.0
+    return k2
+
+
 def _yalniz_diz(kp: np.ndarray) -> list[np.ndarray]:
     """Kalça kadraj dışı (bacak yakın planı): dizden yukarı, baldır doğrultusunun tersine kare kenarına kadar uyluk.
     Diz de bilek de görünmüyorsa şerit yok."""
@@ -349,13 +372,36 @@ def _anahtar(work: Path) -> list:
             GIYSI_BOY, GIYSI_ADIM, GIYSI_EMIN, KOL_KALIN, KOL_EL] + (["etek2"] if ETEK else [])
 
 
-def oku(work: Path) -> dict:
+def _imza(analysis: dict) -> str:
+    """Önbelleğin gerçekten bağlı olduğu içerik: çekimler + kare başına (kopya, iz kimlikleri). analysis.json'a renk
+    histogramı gibi ek alan yazılınca mtime değişiyor ama poz/iz eşleşmesi aynı kalıyor (2 Ara: renk adımı BB ve 127
+    korpus önbelleğini boşuna sildi)."""
+    import hashlib
+    h = hashlib.sha1(json.dumps(analysis["shots"]).encode())
+    for f in analysis["frames"]:
+        h.update(("d" if "dup" in f else "") .encode())
+        h.update(",".join(str(c["track"]) for c in f.get("chars") or []).encode() + b";")
+    return h.hexdigest()
+
+
+def oku(work: Path, analysis: dict | None = None) -> dict:
+    """Önbellek: anahtar (sürüm + ayarlar + analysis.json mtime) eşitse doğrudan; yalnız mtime farklıysa içerik imzası
+    (_imza) eşitse korunur ve anahtar güncellenir."""
     p = _yol(work)
+    k = json.loads(json.dumps(_anahtar(work)))
     if p.exists():
         d = json.loads(p.read_text())
-        if d.get("anahtar") == json.loads(json.dumps(_anahtar(work))):
+        a = d.get("anahtar") or []
+        if a == k:
             return d
-    return {"anahtar": _anahtar(work), "kareler": {}}
+        if len(a) == len(k) and a[:1] + a[2:] == k[:1] + k[2:] and d.get("imza"):
+            if analysis is None:
+                analysis = json.loads((work / "analysis.json").read_text())
+            if d["imza"] == _imza(analysis):
+                d["anahtar"] = k
+                d["_tazelendi"] = True   # _yaz diske işler; dosyaya girmez
+                return d
+    return {"anahtar": k, "kareler": {}}
 
 
 def ornek_kareler(analysis: dict, araliklar: list | None = None) -> list[int]:
@@ -383,10 +429,10 @@ def hazirla(work: str | Path, analysis: dict | None = None, araliklar: list | No
     work = Path(work)
     if analysis is None:
         analysis = json.loads((work / "analysis.json").read_text())
-    d = oku(work)
+    d = oku(work, analysis)
     hedef = [i for i in ornek_kareler(analysis, araliklar) if str(i) not in d["kareler"]]
     if not hedef:
-        return d
+        return _yaz(work, d, analysis)
     fps = analysis["fps"]
     poz, giysi = Poz(), Giysi()
     son_giysi: dict[str, int] = {}
@@ -428,9 +474,17 @@ def hazirla(work: str | Path, analysis: dict | None = None, araliklar: list | No
         p.wait()
     if not quiet:
         print(f"\r  avret pozu {yapilan}/{len(hedef)} ({time.time() - t0:.0f} sn)", file=sys.stderr)
-    tmp = _yol(work).with_suffix(".part")
-    tmp.write_text(json.dumps(d, separators=(",", ":")))
-    tmp.replace(_yol(work))
+    return _yaz(work, d, analysis, zorla=True)
+
+
+def _yaz(work: Path, d: dict, analysis: dict, zorla: bool = False) -> dict:
+    """İmzayı ekleyip yaz: yeni kare eklendiyse, oku anahtarı tazelediyse ya da eski önbellekte imza yoksa."""
+    tazelendi = d.pop("_tazelendi", False)
+    if zorla or tazelendi or not d.get("imza"):
+        d["imza"] = _imza(analysis)
+        tmp = _yol(work).with_suffix(".part")
+        tmp.write_text(json.dumps(d, separators=(",", ":")))
+        tmp.replace(_yol(work))
     return d
 
 
@@ -876,6 +930,14 @@ class Serit:
                 kp2 = self._kalcali(t, src, _kutu(m))
                 if kp2 is not None:
                     sm = serit_maskesi(kp2, self.shape) & m
+            if not sm.any() and OMUZ_GOVDE:
+                # Çekimin hiçbir karesinde kalça yok (bel hizasında kadraj): kalça omuzlardan tahmin edilir. BB 52:00 (çekim
+                # 729) gömlek + külot, gömleğin alt açıklığından göbek altı görünüyor; KALCA_TASI'nın ödünç alacağı poz yok.
+                kp3 = _omuzdan_kalca(kp)
+                # Yalnız kalça kadrajın alt kenarına yakın/dışındaysa (kadraj belden kesiyor). Kalça kadraj içinde ama
+                # görünmüyorsa (koltuk, masa, ön plandaki kişi arkası) tahmin giyinik kişiye bant koyuyordu (BB 164/207/301/302/675)
+                if kp3 is not None and float(np.mean(kp3[[11, 12], 1])) >= OMUZ_ALT * self.shape[0]:
+                    sm = serit_maskesi(kp3, self.shape) & m
             if not sm.any() and self._alt_govde(t, src):
                 # Poz hiç yok ama en yakın JoyTag örneği kalça/iç çamaşırı görüyor (arkadan külot yakın planı,
                 # BB 2496 sn): izin tüm maskesi (yakın planda kadrajın çoğu zaten avret bölgesi).

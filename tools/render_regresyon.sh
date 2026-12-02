@@ -4,7 +4,7 @@
 # kafa kutusu (3:17) yalnız render çıktısında yakalandı (1-2 Ara). Tek GPU işi: ks-gpu'yu durdurur, sonunda başlatır.
 # Kullanım: tools/render_regresyon.sh [WORK]   (varsayılan BB S01E01)   Çıkış kodu: 0 temiz, 1 düşük örtü var.
 cd "$(dirname "$0")/.."
-W=${1:-$HOME/Videos/izle/breaking_bad_s01e01/is}
+W=${1:-$HOME/Videos/gercek/breaking_bad_s01e01/is}
 # kaynak kare aralıkları: 0:30 kokpit, 3:17 dev kafa kutusu, 41:30 karavan, 54:12 gömlek+külot, 54:55 kimlik bölmesi
 # (50:27 yakın plan yok: kadrajda yalnız kafa+göğüs, tam siluet maskesindeki göğüs açık kalıyor → yanlış alarm)
 ONLY=${KS_REG_ONLY:-"723-763,4725-4760,59660-59700,77980-78020,78960-79000"}

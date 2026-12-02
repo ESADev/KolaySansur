@@ -194,3 +194,5 @@
 2026-12-02 07:21	2026-12-02 07:29	ilerleme	36:04 kök neden (ALT_IZ ass etiketi), ALT_PANTS A/B BB+korpus 36 iz kırpım denetimi → RED
 2026-12-02 07:41	2026-12-02 08:22	ilerleme	v12 bitti; çekim 34 uyluk kaçağı düzeltildi (UYLUK_DIKEY); tarama 0-43, yeni kaçak çekim 466 (boxer, sinyal yok)
 2026-12-02 08:22	2026-12-02 08:36	ilerleme	IC_GOR (466 boxer) kabul; tarama 80/80 bitti; v13 odak doğrulandı, tam render başladı; out/ klasör düzeni
+2026-12-02 08:36	2026-12-02 08:45	ilerleme	avret önbelleği içerik imzası (mtime değişimi önbelleği silmiyor); bant regresyonuna 34+466 eklendi (14 vaka)
+2026-12-02 08:45	2026-12-02 09:24	ilerleme	729 kaçağı bulundu (tarama kapsamı ic_gor'suzdu) + OMUZ_GOVDE düzeltmesi, fazla daraltma, regresyon 15; v13 yeniden

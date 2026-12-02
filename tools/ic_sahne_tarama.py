@@ -41,9 +41,12 @@ def main():
                        max(max(x["tags"].get(k, 0) for k in A.ALT_ETIKET) for x in sm) >= 0.5):
                 cek0.add(tr["shot"])
         for sh_, r_ in (vl or {}).items():
-            if isinstance(r_, dict) and r_.get("ic", 0) >= 0.5:
-                cek0.add(int(sh_))
+            if isinstance(r_, dict) and (r_.get("ic", 0) >= 0.5 or r_.get("ic_gor", 0) >= A.IC_GOR_ESIK > 0):
+                cek0.add(int(sh_))   # ic_gor (2 Ara): BB 729 gömlek+külot, "yalnız iç çamaşırı" 0.0 → taramada yoktu
     cek = sorted({c + d for c in cek0 for d in (-1, 0, 1) if 0 <= c + d < len(an["shots"])})
+    if os.environ.get("KS_TARAMA_CEKIM"):   # yalnız bu çekimler (kapsam genişleyince yeni girenleri taramak için)
+        sec_ = {int(x) for x in os.environ["KS_TARAMA_CEKIM"].split(",")}
+        cek = [c for c in cek if c in sec_]
     kaynak = cikti == "--kaynak"
     anlar = []
     for sh in cek:

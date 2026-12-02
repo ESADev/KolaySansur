@@ -2,7 +2,8 @@
 için) → kadın seviyesi tam render (altyazısız, faststart). Kullanıcı 30 Kas 23:50: "breaking bad ilk sezon ilk bölümü indir,
 renderla... altyazısız olsun... analiz için altyazı indir de". Torrent yalnız VPN bağlıyken (windscribe-cli status).
   python tools/bolum_izle.py "Breaking Bad" 1 1 tt0903747
-Çıktı: ~/Videos/izle/<slug>/ (kaynak + çalışma), ~/Videos/izle/<Ad>.S01E01.kolaysansur.mp4"""
+Kaynak + çalışma: ~/Videos/gercek/<slug>/ (is/ alt klasörü). İzlenecek çıktı: ~/Videos/izle/<Ad>.S01E01.kolaysansur.mp4
+(docs/klasorler.md)"""
 import json, re, subprocess, sys, time
 from pathlib import Path
 
@@ -10,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tools"))
 PY = sys.executable
 IZLE = Path.home() / "Videos" / "izle"
+KAYNAK = Path.home() / "Videos" / "gercek"
 MAG = None
 
 
@@ -31,7 +33,7 @@ def adim(ad, cmd, logf):
 
 def main(dizi, sezon, bolum, imdb):
     slug = re.sub(r"\W+", "_", dizi.lower()).strip("_") + f"_s{sezon:02d}e{bolum:02d}"
-    D = IZLE / slug; W = D / "is"; W.mkdir(parents=True, exist_ok=True)
+    D = KAYNAK / slug; W = D / "is"; W.mkdir(parents=True, exist_ok=True)
     src = next((p for p in D.rglob("*") if p.suffix.lower() in (".mkv", ".mp4") and "is" not in p.parts
                 and p.stat().st_size > 100e6), None)
     if src is None:

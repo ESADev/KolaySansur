@@ -1002,3 +1002,12 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Korpusun tamamına sormak ~3 sa sürecekti, durduruldu (örneklem yeterli; kalan klipler vlm.ic_gor_puanla ile sonra).
   v13 odak render (34 + 466) DOĞRULANDI; tam v13 sürüyor (out/bb/bb_v13.sh). Bitince: denetim_v13 + v12 → ~/Videos/izle/eski/.
   Klasör düzeni: docs/klasorler.md (out/ yeniden düzenlendi, anime dönemi out/arsiv/anime_2026-11/).
+  (09:11) YENİ KAÇAK çekim 729 (52:00-52:02): gömlek+külot, gömleğin alt açıklığından göbek altı; bant YOK. Tarama kapsamı
+  ic_gor'u içermediği için 80 sayfada da yoktu (ic=0.0). Kalça hiçbir karede yok → KALCA_TASI işlemiyor. Düzeltme: OMUZ_GOVDE
+  (kalçasız açık izde kalça = omuz ortası + 1.3×omuz genişliği, omuz çizgisine dik). Kaynak taramada 729 17/17 kare kapalı.
+  ic_sahne_tarama kapsamına ic_gor eklendi (+KS_TARAMA_CEKIM filtresi); yeni giren 25 çekim tarandı, başka kaçak yok.
+  Tam v13 (UYLUK+IC_GOR) %20'de DURDURULDU, 729'suz hazır olamazdı; OMUZ fark sayımından sonra üçüyle yeniden.
+  (09:24) OMUZ_GOVDE KABUL + OMUZ_ALT=0.9 (tahmini kalça kare altına yakın/dışında olmalı). İlk sürüm 21 çekime bant ekledi,
+  kadraj-içi örtülü kalçalarda (164 parti, 207, 301, 302, 675) giyinik kişiye; daraltınca 12 çekim / ~514 kare. Kalan fazla:
+  164/207/302 yakın plan giyinik sırt (çekim düzeyi açık yayılımı), kabul (kaçan > fazla). Doğru: 44, 729, 738.
+  Bant regresyonu 15 vaka (729 eklendi), OMUZ=0'da 729 düşüyor. v13 09:21'de 3 düzeltmeyle yeniden başladı (odak 34/466/729 DOĞRULANDI).

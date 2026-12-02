@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-Harita: docs/klasorler.md (out/README.md kopyası). Özet: izlenecek son sürüm ~/Videos/izle üstünde, öncekiler
+Harita: docs/klasorler.md (out/README.md kopyası). Özet: kaynak+çalışma ~/Videos/gercek/<dizi>/ (anime: ~/Videos/anime), izlenecek son sürüm ~/Videos/izle üstünde (izle/ içine kaynak konmaz), öncekiler
 ~/Videos/izle/eski/; render betiği out/bb/, A/B out/ab/, tek seferlik log out/log/; out/ köküne dosya bırakılmaz;
 anime dönemi out/arsiv/anime_2026-11/ (eski data/ ve runs/ dahil). out/gercek/karartma ve korpus canlı, taşınmaz.
 
