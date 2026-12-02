@@ -354,7 +354,7 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti") == 8:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
+    if out.get("_bitti", 0) >= 8:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
         return out_p                    # 6: KADIN_ADAY_YUZ −0.9 (yeni kadın adayları; eksikler sorulur), 7: + kafasiz
     if out.get("_bitti") == 4:
         # 5: eksik kırpımlı (< 3) puanlar düzeltilmiş kırpım seçimiyle yeniden sorulur

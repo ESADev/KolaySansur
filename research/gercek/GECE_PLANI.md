@@ -1123,3 +1123,9 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   Örtü önbelleği hatası (Packed dict() kopyası uint8 → |= TypeError) odak14b'yi çökertti; yerinde birleştirme.
   bolum_izle: VLM GPU, --iz/--ic-gor/--pantolon adımları, kaynak bölüm koduyla seçilir (e02 klasöründe e04/e07 var).
   Zincir out/zincir/gece_3ara.sh (systemd gece3): odak v14 → S01E02 tam bölüm → ks-gpu.
+- (3 Ara 01:30) Geri bildirim klibi v14 denetimi: R (51:07, çekim 703) alevde dedektör Walt'ı 73488-73498'de kaybediyor,
+  külot alevlerin arasından açık. Düzeltme: avret SERIT_KAYIP=16 — son çare izi (≥3 örnek) çekim içinde kaybolunca son bant
+  son hızla taşınır (+büyüme). Giyinik vetosu da ≥3 örnek (alevden red_shirt 0.14-0.37 alan 1 örnekli parçalar bantsızdı).
+  bant_regresyon +1 kare (3065.23), pozitif kontrol: KS_AVRET_SERIT_KAYIP=0 → 0.00. Bedeli: 68 (Jesse, 2 örnek) bantlı.
+  I/1387 için örtülü kişi + maskeli kırpım VLM denendi → ayırt edici değil, geri alındı (hafıza ortulu-kisi). H/586
+  (arkadan uzun saçlı erkek öğrenci) kendi beden etiketleriyle kadın (kadin 0.62, pantyhose) — fazla tarafı, açık.

@@ -35,3 +35,4 @@
 - [Zincir işler ve kapanış](zincir-kapanis.md) — render arkası denetim/taşıma kapanışta kaybolur; HAZIR/DENETIM_BITTI/TASINDI işaretlerini oturum başında kontrol et
 - [Genderage karanlıkta](genderage-karanlik.md) — karanlık erkek yüzüne kadın diyor; normalizasyon/bıyık etiketi çözüm değil, VLM doğrulaması
 - [Commit sır kapısı](commit-sir-kapisi.md) — grep bulursa commit DURMALI; 2 Ara kişisel yol push edildi (e2708f4)
+- [Örtülü kişi](ortulu-kisi.md) — başkasının arkasındaki yüzsüz kadın; maskeli kırpım+VLM ayırt etmiyor (reddedildi)

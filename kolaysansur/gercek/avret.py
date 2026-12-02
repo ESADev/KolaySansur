@@ -100,6 +100,7 @@ ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 KIYAFET_SN = float(os.environ.get("KS_AVRET_KIYAFET_SN", "90"))   # iç çamaşırı sahnesi: tohumlar arası boşluk
 KIYAFET_VLM, KIYAFET_IZ, KIYAFET_YELEK, KIYAFET_KOT = 0.5, 0.3, 0.2, 0.2   # yelek/kot gürültüsü 0.15 (BB 126 yeşil gömlek + çıplak bacak Walt), Jesse 0.22-0.32
 KIYAFET_UC = 15.0
+GIYINIK_MIN_ORNEK = 3
 PANTOLON_VLM = float(os.environ.get("KS_AVRET_PANTOLON_VLM", "0.8"))   # vlm_pantolon.json kırpım eşiği
 KIYAFET_PANTOLON = 0.4   # BB 2155 pantolonlu Walt 0.43 (v13 28:10); iç çamaşırlı Walt izleri ≤ 0.29
 KIYAFET_KIRMIZI = 0.105   # Jesse 51 ortanca 0.1095, Walt parçası 92 0.102
@@ -107,6 +108,7 @@ GIYINIK_VETO = os.environ.get("KS_AVRET_GIYINIK_VETO", "1") == "1"
 CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
+SERIT_KAYIP = int(os.environ.get("KS_AVRET_SERIT_KAYIP", "16"))   # kare: son çare izi çekim içinde kaybolunca bant taşınır
 SERIT_TUT = int(os.environ.get("KS_AVRET_SERIT_TUT", "6"))   # boş şerit karesinde son şeridi tutma (kare)
 KAFA_TUT = int(os.environ.get("KS_AVRET_KAFA_TUT", "0"))   # RED (2 Ara): tutulan kutu kişi hareket edince külota düşüyor (41:27, 50:02)
 KAFA_MAKS_PAY = 0.6   # bundan büyük kafa kutusu sahte sayılır (kare alanı payı)
@@ -306,6 +308,17 @@ def kol_maskesi(kp: np.ndarray, shape: tuple) -> np.ndarray:
         if _gor(kp, s_):
             cv2.line(m, tuple(np.round(kp[s_, :2]).astype(int)), tuple(np.round(E).astype(int)), 1, t)
     return m.astype(bool)
+
+
+def _kaydir(m: np.ndarray, dx: int, dy: int) -> np.ndarray:
+    """Maskeyi (dx, dy) kaydır, dışarı taşan kısım düşer."""
+    h, w = m.shape
+    out = np.zeros_like(m)
+    xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+    ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+    if abs(dx) < w and abs(dy) < h:
+        out[yd, xd] = m[ys, xs]
+    return out
 
 
 def serit_maskesi(kp: np.ndarray, shape: tuple) -> np.ndarray:
@@ -796,11 +809,12 @@ class Serit:
                 if vlm and vlm.get(str(tr["shot"]), {}).get("ic_gor", 0) >= IC_GOR_ESIK > 0:
                     continue    # giyinirken görünen iç çamaşırı (BB 466 kabinde kot + elde boxer): VLM kanıtı imzadan güçlü
                 pv_ = (vlm or {}).get("_pantolon_iz", {}).get(t) if PANTOLON_VLM > 0 else None
-                # ≥ 3 örnek: 1-2 örnekli izde kırpım çoğu kez karanlık (BB 3383/3384 uzaktaki RV'nin ön camı, Walt
-                # iç çamaşırıyla sürüyor; VLM karanlığa 0.8 "pantolon" diyordu)
-                vlm_pant = (bool(pv_) and len(pv_) >= 3 and len(tr.get("samples", [])) >= 3
+                vlm_pant = (bool(pv_) and len(pv_) >= 3
                             and sum(p_ >= PANTOLON_VLM for p_ in pv_) >= 0.75 * len(pv_))
-                if tr.get("samples") and (_giyinik(tr) or vlm_pant):
+                # ≥ GIYINIK_MIN_ORNEK örnek: 1-2 örnekli izde imza gürültü. BB 51:07 ateşte koşan Walt (3344/3345/3347,
+                # 1-2 örnek) alevden red_shirt 0.14-0.37 alıp bantsız kaldı; 3383/3384 karanlık RV ön camında VLM
+                # 0.8 "pantolon" diyordu (Walt iç çamaşırıyla sürüyor). Kaçan > fazla.
+                if len(tr.get("samples", [])) >= GIYINIK_MIN_ORNEK and (_giyinik(tr) or vlm_pant):
                     # Hiç bant yok: pantolonlu/yelekli kişide avret görünmüyor (çekim bağlamı ve _alt_govde yolu da kapalı)
                     self.tam_yedek.discard(t); self.vlm_ac.discard(t); self._ten.discard(t); self.genis.discard(t)
                     self.giyinik.add(t)
@@ -829,6 +843,8 @@ class Serit:
         self.odak: dict[str, set] = {}       # iz → kalça odağı çekimleri
         self._serit_son: dict[str, tuple] = {}  # iz → (kare, çekim, son boş olmayan şerit)
         self._odak_son: dict[str, tuple] = {}  # iz → (kare, sağlam maske, çekim)
+        self.iz_ornek = {t: tr.get("samples", []) for t, tr in analysis["tracks"].items()}
+        self._kayip: dict[str, list] = {}      # son çare izi → [(kare, çekim, bant, cx, cy)] son birkaç kare (taşıma)
         self._odak_gec: dict[str, list] = {}   # iz → [(kare, çekim, ham maske)] son ODAK_TUT kare
         for t, tr in analysis["tracks"].items():
             ss = sorted(tr["samples"], key=lambda x: x["frame"])
@@ -946,6 +962,16 @@ class Serit:
         kp[:, 1] = kutu_i[1] + (kp[:, 1] - k0[1]) * sy
         return kp
 
+    def _kayit(self, t: str, src: int, m: np.ndarray) -> None:
+        """Taşıma için son bantlar (en çok 6 kare geçmiş; hız ilk-son ağırlık merkezinden)."""
+        # Yalnız sağlam iz (≥ GIYINIK_MIN_ORNEK örnek): 1 örnekli alev/merdiven parçaları da tam_yedek'teydi,
+        # taşınınca büyüyen siyah lekeler bırakıyordu (BB 3339/3340)
+        if not m.any() or len(self.iz_ornek.get(t, ())) < GIYINIK_MIN_ORNEK:
+            return
+        ys, xs = np.nonzero(m)
+        g = [x for x in self._kayip.get(t, []) if 0 < src - x[0] <= 6 and x[1] == int(self.shot[src])]
+        self._kayip[t] = g + [(src, int(self.shot[src]), m, float(xs.mean()), float(ys.mean()))]
+
     def at(self, i: int) -> np.ndarray | None:
         src = self.frames[i].get("dup", i)
         chars = self.frames[src].get("chars", [])
@@ -986,6 +1012,7 @@ class Serit:
                         if labels is None:
                             return None
                     m = self._bassiz(labels == k + 1, chars, t, src)
+                    self._kayit(t, src, m)
                     out = m if out is None else out | m
                 continue
             if labels is None:
@@ -1047,9 +1074,28 @@ class Serit:
                 if son_ is not None and son_[1] == int(self.shot[src]) and 0 < src - son_[0] <= SERIT_TUT:
                     sm = son_[2]
             if sm.any():
+                if t in self.tam_yedek or t in self.vlm_ac:
+                    self._kayit(t, src, sm)
                 out = sm if out is None else out | sm
-        # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_KAYIP karedeki maskesi kullanılır
+        # Son çare izi (kıyafet aralığı / VLM iç çamaşırı) çekim içinde kayboldu: dedektör kişiyi kaybetti ama kişi hâlâ
+        # kadrajda olabilir. BB 51:07 (çekim 703) Walt alevlerin içinde koşuyor, 73488-73498 karede hiç tespit yok,
+        # alevlerin arasından külot görünüyordu. Son bant son hızla kaydırılıp kayıp süresiyle büyüyerek taşınır.
         var_ = {str(c["track"]) for c in chars}
+        sh_n = int(self.shot[src])
+        for t_, gec_ in self._kayip.items():
+            f_, s_, b_, cx_, cy_ = gec_[-1]
+            d_ = src - f_
+            if s_ != sh_n or not 0 < d_ <= SERIT_KAYIP or t_ in var_:
+                continue
+            vx = vy = 0.0
+            if len(gec_) >= 2 and gec_[-1][0] > gec_[0][0]:
+                vx = (cx_ - gec_[0][3]) / (gec_[-1][0] - gec_[0][0])
+                vy = (cy_ - gec_[0][4]) / (gec_[-1][0] - gec_[0][0])
+            m_ = _kaydir(b_, int(round(vx * d_)), int(round(vy * d_)))
+            r_ = 1 + 2 * int(0.004 * self.shape[1] * d_)
+            m_ = cv2.dilate(m_.astype(np.uint8), np.ones((r_, r_), np.uint8)).astype(bool)
+            out = m_ if out is None else out | m_
+        # Odak izi bu karede hiç bulunmadıysa (segmentasyon kaçırdı) aynı çekimde son ODAK_KAYIP karedeki maskesi kullanılır
         for t_, (f_, m_, sh_) in self._odak_son.items():
             if sh_ == int(self.shot[src]) and 0 <= src - f_ <= ODAK_KAYIP:
                 if t_ not in var_ and f_ != src:
