@@ -1134,3 +1134,10 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   (joytag, kisi, nudenet, freepik, yuz, arcface, yuzparse, siglip; varsayılan kapalı) + KS_MODEL_ZAMAN=1 model başına
   run() süresi. fp16_ab.py KS_AB_MOD=gercek. Kuyruk out/zincir/sabah_3ara.sh (systemd sabah3, S01E02 bitince): odak v15
   → out/hiz/bb_3_7.mkv (BB 3:00-7:00) eski profil + fp16 A/B (hafif grup, joytag). SigLIP2 TRT derlemesi 7 GB'ta OOM riski.
+- (3 Ara 01:00) H/586 yöntem: VLM bağlamlı kırpım 586 → 0.91 "kadın" (arkadan kadınlar 0.4-0.75). Çözülemez, fazla tarafı,
+  kapatıldı (hafıza arkadan-uzun-sac-erkek). İpucu: PAR modelleri (PP-Human öznitelik, Paddle → ONNX dönüşüm kurulum ister).
+- (3 Ara 01:15) Q/72797: bu geceki değişikliklerle bel her karede kapalı — KAPANDI. C/62: pantolon VLM ile giyinik — KAPANDI.
+  K yan etkisi (302-304 koltuk başlıkları bantlı): başlıklar 1999/2000/2006 kişi skoru ~0, gerçek kişiler 0.013-0.039;
+  ama aralıktaki 299 son çare izinin 80+'ı < 0.008 ve çoğu Walt'ın çıplak kol/bacak parçası (79, 3211) → eşik kaçan
+  yaratır, REDDEDİLDİ. Arabadaki giyinik Walt (2004/2015) da bantlı: tohum iz 2001 (kaçan adam) yüzsüz, kimlikle ayırma yok.
+  Fazla tarafı, kabul.

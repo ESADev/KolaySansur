@@ -36,3 +36,4 @@
 - [Genderage karanlıkta](genderage-karanlik.md) — karanlık erkek yüzüne kadın diyor; normalizasyon/bıyık etiketi çözüm değil, VLM doğrulaması
 - [Commit sır kapısı](commit-sir-kapisi.md) — grep bulursa commit DURMALI; 2 Ara kişisel yol push edildi (e2708f4)
 - [Örtülü kişi](ortulu-kisi.md) — başkasının arkasındaki yüzsüz kadın; maskeli kırpım+VLM ayırt etmiyor (reddedildi)
+- [Arkadan uzun saçlı erkek](arkadan-uzun-sac-erkek.md) — 586 VLM bile 0.91 kadın; fazla tarafı, PAR modeli ipucu
