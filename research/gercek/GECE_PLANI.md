@@ -1141,3 +1141,6 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   ama aralıktaki 299 son çare izinin 80+'ı < 0.008 ve çoğu Walt'ın çıplak kol/bacak parçası (79, 3211) → eşik kaçan
   yaratır, REDDEDİLDİ. Arabadaki giyinik Walt (2004/2015) da bantlı: tohum iz 2001 (kaçan adam) yüzsüz, kimlikle ayırma yok.
   Fazla tarafı, kabul.
+- (3 Ara 01:25) HIZ ölçümü: S01E02 analizi yanımda CPU işi yokken 6.9 kare/sn, varken 3.9 (CPU'ya duyarlı). segment.detect
+  son işlemi (tam boy maske resize + örtüşme) 26 ms/kare (2.1 tespit; üretici iş parçacığında, GPU ile paralel) → darboğaz
+  değil, dokunulmadı. Sıradaki: sabah3 profili (KS_MODEL_ZAMAN) ile ana döngü GPU/CPU payını ayır, sonra hedef seç.
