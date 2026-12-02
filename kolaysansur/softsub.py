@@ -198,6 +198,8 @@ def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tm
         cmd += ["-map", f"{n + 1}:0"]
     # mp4 yalnız mov_text taşır (ASS biçimlendirmesi düşer); mkv'de ASS olduğu gibi kalır
     cmd += ["-c:v", "copy", "-c:a", "copy", "-c:s", "copy" if mkv else "mov_text"]
+    if not mkv:
+        cmd += ["-movflags", "+faststart"]   # yeniden paketleme render'ın faststart'ını bozmasın (telefonda akış)
     for n, (_, lang) in enumerate(files):
         cmd += [f"-metadata:s:s:{n}", f"language={lang}"]
     subprocess.run(cmd + [str(out)], check=True)

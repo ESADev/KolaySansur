@@ -1043,12 +1043,14 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   kapı koruması, tasarım gereği; içinde _feet_in_frame imread 10 sn, _link_continuation 10 sn). _frame_plan alanları thread'li
   (256'lık parçalar): BB plan BİREBİR eşit (21731 kare), 46 → 11 sn (eski önce koştu, disk önbelleği yeniye yarar sağlamış olabilir).
   Sıradaki aday: _decide içindeki maske okuma (feet/link), ikisi ×2 çağrı.
-  (19:05) _feet_in_frame satır önbelleği denendi: karar birebir ama süre 37→43 sn (tüm etiketleri hesaplamak pahalı) → GERİ ALINDI.
+  (~18:50) _feet_in_frame satır önbelleği denendi: karar birebir ama süre 37→43 sn (tüm etiketleri hesaplamak pahalı) → GERİ ALINDI.
   render_regresyon (_frame_plan paralel): 200 bantlı kare, düşük örtü 7 (521 bilinen yanlış alarm) = önceki ile aynı; tüm test 201 sn.
-  (19:35) RENDER DÖNGÜSÜ (BB 8500-10500, Skyler, KS_ZAMANLA): hazırlık 63 sn (karar+plan 38, yayma 24), döngü 139 sn = 70 ms/kare
+  (~19:05) RENDER DÖNGÜSÜ (BB 8500-10500, Skyler, KS_ZAMANLA): hazırlık 63 sn (karar+plan 38, yayma 24), döngü 139 sn = 70 ms/kare
   → tam bölüm 1.5 sa'nin sebebi. cProfile çağıranlar: yüz bölütleme onnx run 38.8 sn, numpy argmax(1) 21.6 sn (19x512x512 logit,
   adımlı okuma), imread 22, dilate 32 (dağınık: _cekirdek 6.9). py-spy kurulumu izinle reddedildi (denenmedi tekrar).
   DÜZELTME: faceparse modeline ArgMax düğümü (models/gercek/faceparse_bisenet_r18_main_argmax.onnx, KS_PARSE_ARGMAX_GPU=1;
   GPU'da etiket, 20 MB/yüz kopya yok) + yedek _argmax_kanal (CPU sınıf sınıf). Parse kare başına 42 → 29.5 ms, etiket farkı 0/6.3M.
   Döngü 139 → 114 sn (−%18), çıktı 2001 karede BİT BİT AYNI. _Masks tam-silme → FIFO+kilit: etki yok (imread thrash değilmiş),
   zararsız bırakıldı, çıktı aynı. Kalan: onnx run, dilate dağınık; --only yayma 24 sn (prop_groups.pkl tamamı unpickle).
+  (19:10) --only yayma 24 sn incelendi: ayrı süreçte gps 1.3 + propagate 1.5 + fill 5.8 sn (sıcak disk), kartlar 0.9, unpickle 0.1 → fark soğuk disk okuması; bırakıldı. Hafıza render-performance güncellendi.
+  (19:24) FASTSTART KÖKTEN: render_video mp4 çıktısında -movflags +faststart + softsub.mux yeniden paketlemede (mux faststart'ı bozuyordu: moov sonda) + odak.py concat. Doğrulandı: --only mp4'te moov 36 < mdat 5650. Araçlardaki ayrı faststart adımları artık gereksiz ama zararsız.

@@ -2600,7 +2600,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         for n, i in enumerate(order):
             cmd += [f"-metadata:s:a:{n}", f"language={langs[i]}"]
         cmd += ["-disposition:a:0", "default", "-c:a", "aac", "-b:a", "192k"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", str(out)]
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+    if Path(out).suffix.lower() in (".mp4", ".mov", ".m4v"):
+        # moov başta: telefonda/sayfada akış (Range) için. Her araç ayrı faststart yapmak zorundaydı, unutulunca klip
+        # açılmıyordu (inceleme-telefon; 2 Ara odak.py yapmıyordu)
+        cmd += ["-movflags", "+faststart"]
+    cmd += [str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     cap = cv2.VideoCapture(src)

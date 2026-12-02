@@ -150,5 +150,7 @@ for n in sorted(parts):
                     f"drawtext=text='{lab}':x=12:y=92:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=6",
                     "-c:v", "libx264", "-crf", "20", "-c:a", "aac", "-ar", "48000", "-ac", "2", str(seg)], check=True)
 lst.write_text("".join(f"file '{s.resolve()}'\n" for s in segs))
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", args.out], check=True)
+# faststart: sayfada/telefonda akış için moov başta (2 Ara: set/bölüm render'ları yapıyordu, odak yapmıyordu)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
+                "-movflags", "+faststart", args.out], check=True)
 print(args.out)
