@@ -224,3 +224,4 @@
 2026-12-03 00:41	2026-12-03 00:52	ilerleme	avret belgesi, atlama ızgarası aracı, saatlik commit
 2026-12-03 00:52	2026-12-03 01:03	ilerleme	mantık testleri, disref_suz/_giyinik modül düzeyine (davranış aynı)
 2026-12-03 01:03	2026-12-03 01:21	ilerleme	S01E02 VideoSkip listesi ve anlatım kartı durumu incelemesi
+2026-12-03 01:21	2026-12-03 01:43	yöntem	ORT TensorRT EP belgesi: dinamik şekil yeniden derleme, ısınma, LN fp32

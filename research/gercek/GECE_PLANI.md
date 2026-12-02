@@ -1146,3 +1146,7 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   değil, dokunulmadı. Sıradaki: sabah3 profili (KS_MODEL_ZAMAN) ile ana döngü GPU/CPU payını ayır, sonra hedef seç.
 - (3 Ara 01:10) S01E02 VideoSkip (1797.skp): tek giriş 0:01.9-0:42.6 'sex 2' (muhtemelen 'önceki bölümde' özeti); sabah ızgarada doğrula.
   Not: BB S01E01/E02 hattında görsel atlama anlatım kartı (anlatim.hazirla/kareler/calistir) yok; yalnız sözlü kart. Kullanıcı isterse bolum_izle'ye adım eklenir.
+- (3 Ara 01:40) YÖNTEM, ORT TRT EP belgesi: açık profil yoksa profil gelen şekilden kurulur, aralık dışı yeni şekilde motor
+  yeniden derlenir (run_bucketed 1/4/8 → ilk koşuda birkaç derleme). fp16_ab: fp16 koşusundan önce 60 sn ısınma (ölçülmez),
+  MODEL_ZAMAN'a "en uzun tek çağrı" (kalan derlemeler görünür). trt_layer_norm_fp32_fallback yalnız gerçek mod anahtarlarına
+  (ViT LayerNorm); anime etiket motoru dokunulmadı. Anahtar ORT 1.31.1 TRT kütüphanesinde var (strings).

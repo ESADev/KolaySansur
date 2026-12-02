@@ -17,6 +17,15 @@ def run(name, val):
     if out.exists():
         return out, 0.0
     env = dict(os.environ, KS_FP16=val, KS_MODEL_ZAMAN="1")
+    if val:
+        # Isınma (ölçülmez): TRT EP açık profil yoksa yeni toplu boyutta motoru yeniden derliyor (run_bucketed 1/4/8);
+        # derleme süresi analiz süresine karışmasın diye motorlar önce aynı ayarla kısa kesitte önbelleğe alınır.
+        isi = root / f"{name}_isinma"
+        kes = root / "isinma.mkv"
+        if not kes.exists():
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", clip, "-t", "60", "-c", "copy", str(kes)], check=True)
+        subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", str(kes), "-w", str(isi), "--mod", MOD], env=env,
+                       check=True, stdout=subprocess.DEVNULL, stderr=open(root / f"{name}_isinma.log", "w"))
     t = time.time()
     with open(root / f"{name}.zaman", "w") as zf:
         subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w), "--mod", MOD], env=env,

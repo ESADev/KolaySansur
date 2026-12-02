@@ -39,6 +39,7 @@ MODELS = {
     "yuzparse": "faceparse_bisenet",
     "siglip": "siglip2_so400m",
 }
+GERCEK = {"joytag", "kisi", "nudenet", "freepik", "yuz", "arcface", "yuzparse", "siglip"}
 CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "kolaysansur" / "trt"
 
 
@@ -92,6 +93,10 @@ def providers(model_path: str) -> list:
             "trt_engine_cache_enable": True, "trt_engine_cache_path": str(CACHE),
             "trt_timing_cache_enable": True, "trt_timing_cache_path": str(CACHE),
         })
+        if key in GERCEK:
+            # LayerNorm Pow/Reduce fp32'de (ViT tabanlı JoyTag/SigLIP fp16 doğruluğu; ORT TRT EP belgesi). Anime
+            # anahtarlarına uygulanmaz: doğrulanmış etiket motoru (MHA/CSM A/B) ve önbelleği değişmesin.
+            trt[1]["trt_layer_norm_fp32_fallback"] = True
         return [trt] + base
     return base
 
@@ -118,15 +123,17 @@ def _zaman_kur() -> None:
         try:
             return asil_run(self, *a, **k)
         finally:
-            x = _SURE.setdefault(getattr(self, "_ks_ad", "?"), [0, 0.0])
+            d = time.perf_counter() - t
+            x = _SURE.setdefault(getattr(self, "_ks_ad", "?"), [0, 0.0, 0.0])
             x[0] += 1
-            x[1] += time.perf_counter() - t
+            x[1] += d
+            x[2] = max(x[2], d)     # en uzun tek çağrı: TRT profil dışı şekilde motoru yeniden derler, burada görünür
 
     def yaz():
         top = sum(v[1] for v in _SURE.values()) or 1.0
-        for ad, (n, sn) in sorted(_SURE.items(), key=lambda kv: -kv[1][1]):
-            print(f"MODEL_ZAMAN {ad:40s} {n:7d} çağrı {sn:8.1f} sn  {1000 * sn / max(n, 1):7.1f} ms/çağrı  %{100 * sn / top:4.1f}",
-                  file=sys.stderr)
+        for ad, (n, sn, mx) in sorted(_SURE.items(), key=lambda kv: -kv[1][1]):
+            print(f"MODEL_ZAMAN {ad:40s} {n:7d} çağrı {sn:8.1f} sn  {1000 * sn / max(n, 1):7.1f} ms/çağrı  "
+                  f"en uzun {mx:6.2f} sn  %{100 * sn / top:4.1f}", file=sys.stderr)
 
     ort.InferenceSession.__init__, ort.InferenceSession.run = init, run
     ort.InferenceSession._ks_zaman = True
