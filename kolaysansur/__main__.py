@@ -59,6 +59,12 @@ def main() -> None:
             # Analiz modelleri (GPU oturumları) burada serbest; VLM CPU'da ayrı llama-server süreciyle (gercek/vlm.py)
             import gc
             gc.collect()
+            # İz renk histogramı (prep._reverse_shot: omuz üstü çekimde arkadan görünen kadın ters çekimdeki yüzüne bağlanır).
+            # Yalnız tools/gercek_renk.py ile elle ekleniyordu; korpusun 127 klibinde ve BB'de hiç yoktu, kural ölüydü
+            # (BB 8:12 sınıftaki kızlar 671/672/703 açık kalıyordu, 2 Ara).
+            import subprocess
+            from pathlib import Path as _P
+            subprocess.run([sys.executable, str(_P(__file__).resolve().parents[1] / "tools/gercek_renk.py"), str(args.work)])
             from .gercek import vlm
             print("  VLM puanı (öpüşme / iç çamaşırı)…", file=sys.stderr)
             vlm.puanla(args.work, gpu=False)

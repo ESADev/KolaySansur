@@ -68,7 +68,7 @@ KAFALI_YUZSUZ_ESIK = 0.005
 #   Genel kadın skoru yalnız saç görünen kırpımda yanılıyor (arkadan uzun sarı saç −0.016); sırt cümleleri
 #   uçlarda net, ortada (−0.005..+0.006) karışık: tesettürde kaçırmamak için alt uç.
 KISI_ESIK = 0.0
-SIRT_ESIK = -0.005
+SIRT_ESIK = float(__import__("os").environ.get("KS_SIRT_ESIK", "-0.005"))
 HEADLESS_WOMAN = 0.02
 SIRT_KAFALI = 0.01   # kafalı-yüzsüz izde sırt skoru bunun üstündeyse kadın (genel skor eşiğin altında kalsa da)
 # Skorlar kafasız izde iyi/kötüyü tek başına ayırmıyor (Mentalist'te elle bakılan 48 iz: kişi/sırt skorları
@@ -372,6 +372,9 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             kk = vlm_iz.get("kisa", {}).get(tid)
             if not woman and kk and len(kk) >= 3 and sum(p_ >= KADIN_VLM for p_ in kk) >= 0.75 * len(kk):
                 woman = True    # kısa yüzsüz iz, kırpımda "kadın mı" (About Time #3 0 sn, 2026-11-30)
+            kz_ = vlm_iz.get("kafasiz", {}).get(tid)
+            if not woman and kz_ and len(kz_) >= 3 and sum(p_ >= KADIN_VLM for p_ in kz_) >= 0.75 * len(kz_):
+                woman = True    # belirsiz sırtlı kafasız iz, kırpımda "kadın mı" (BB 6:07 Skyler arkadan, 2026-12-02)
             uzuv, uzk = med("uzuv_skor"), med("uzuv_kadin")
             el = med("el_skor")
             if (not woman and not np.isnan(uzk) and uzuv >= UZUV_MIN and uzk >= UZUV_KADIN

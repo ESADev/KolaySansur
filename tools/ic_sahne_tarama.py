@@ -111,6 +111,9 @@ def main():
         cap.set(cv2.CAP_PROP_POS_MSEC, o * 1000); ok, im = cap.read()
         if not ok:
             continue
+        if im.mean() < 50:
+            # Karanlık sahne (BB kokpit, karavan içi): bant/açıklık karede seçilmiyordu
+            im = cv2.convertScaleAbs(im, alpha=1.7, beta=30)
         im = cv2.resize(im, (240, 135))
         cv2.putText(im, f"{sh} {int(t // 60)}:{t % 60:04.1f}", (3, 12), 0, 0.4, (0, 255, 255), 1); ims.append(im)
     _yaz(ims, onek)

@@ -65,6 +65,9 @@ def main(dizi, sezon, bolum, imdb):
         adim("tara", [PY, "tools/gercek_tara.py", str(W), "--src", str(v)], W / "tara.log")
     if not (W / "analysis.json").exists():
         adim("analiz", [PY, "-m", "kolaysansur", "analyze", str(v), "-w", str(W), "--mod", "gercek"], W / "analiz.log")
+    if '"renk"' not in (W / "analysis.json").read_text():
+        # İz renk histogramı (ters çekim kuralı); eski analizlerde yok (2 Ara: BB'de ve korpusta hiç yoktu)
+        adim("renk", [PY, "tools/gercek_renk.py", str(W)], W / "renk.log")
     if not (W / "vlm.json").exists():
         adim("vlm", [PY, "-m", "kolaysansur.gercek.vlm", str(W), "--cpu"], W / "vlm.out")
     if not (W / "vlm_iz.json").exists():

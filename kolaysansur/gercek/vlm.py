@@ -168,6 +168,7 @@ KADIN_SORU = "Is the person in the center of this image a woman or a girl? Answe
 
 
 KADIN_ADAY_YUZ = -0.9   # -0.7 → -0.9: BTTF #10 garson 146 yüz −0.78 (bulanık yaşlı kadın, genderage + JoyTag 'erkek'),
+KAFASIZ_SIRT_ALT = -0.015   # kafasiz adayı sırt skoru alt sınırı (altı net erkek/nesne)
 # kırpımda VLM 0.88-0.98 kadın. Korpusta +158 aday; karar yine kırpımların %75'i ≥ KADIN_VLM (Marty 1/5) ile korunuyor.
 
 
@@ -269,6 +270,25 @@ def kisa_adaylari(analysis: dict) -> list[str]:
     return out
 
 
+def kafasiz_adaylari(analysis: dict) -> list[str]:
+    """Kafası ve yüzü hiç görülmeyen, ≥ HEADLESS_MIN_SAMPLES örnekli, sırt skoru belirsiz bantta (prep erkek sayar)
+    iz. BB 6:07-6:36 Skyler arkadan odak dışı ön planda (sırt −0.008/−0.0055, beden −0.005): saçı ve omzu açıktı.
+    Eşik gevşetmek BB'de araba koltuğu/başlık ve erkekleri de kadın yapıyordu (44 adayın ~3-4'ü kadın) → VLM (2 Ara)."""
+    import numpy as np
+    from .prep import HEADLESS_MIN_SAMPLES, MIN_CHAR_H, SIRT_ESIK
+    headed = {str(c["track"]) for f in analysis["frames"] for c in f.get("chars", []) if c["heads"]}
+    md = lambda ss, k: float(np.median([x["tags"][k] for x in ss if k in x["tags"]] or [np.nan]))
+    out = []
+    for t, tr in analysis["tracks"].items():
+        ss = tr["samples"]
+        if len(ss) < HEADLESS_MIN_SAMPLES or t in headed or any("yas" in x["tags"] for x in ss):
+            continue
+        if (md(ss, "kisi_skor") >= 0 and KAFASIZ_SIRT_ALT <= md(ss, "sirt_skor") < SIRT_ESIK
+                and max(x.get("h", 1) for x in ss) >= MIN_CHAR_H):
+            out.append(t)
+    return out
+
+
 def kafali_adaylari(analysis: dict) -> list[str]:
     """Kafası görülen, yüzü hiç görülmeyen, beden 0..KAFALI_YUZSUZ_ESIK bandında (prep bunu erkek sayar) iz. Annihilation
     #6 14 sn arkası dönük kadın (beden 0.0049, sırt −0.001) burada. GoT 60, Boys 17 aday (2026-11-30)."""
@@ -334,8 +354,8 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     if "iki" not in out:            # eski düz biçim {iz: [...]}: çift puanları
         out = {"iki": {k: v for k, v in out.items() if not k.startswith("_")}, "kadin": {}}
     out.setdefault("kadin", {})
-    if out.get("_bitti") == 6:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
-        return out_p                    # 6: KADIN_ADAY_YUZ −0.9 (yeni kadın adayları; eksikler sorulur)
+    if out.get("_bitti") == 7:          # 1: iki+kadin (eski), 2: + erkek (ters yön), 3: + kafali, 4: + kisa, 5: kırpım onarımı,
+        return out_p                    # 6: KADIN_ADAY_YUZ −0.9 (yeni kadın adayları; eksikler sorulur), 7: + kafasiz
     if out.get("_bitti") == 4:
         # 5: eksik kırpımlı (< 3) puanlar düzeltilmiş kırpım seçimiyle yeniden sorulur
         for k_ in ("kadin", "kafali", "kisa", "erkek"):
@@ -347,16 +367,18 @@ def iz_puanla(work: str | Path, gpu: bool = False) -> Path:
     _split_identity_switch(a, cc)
     out.setdefault("kafali", {})
     out.setdefault("kisa", {})
+    out.setdefault("kafasiz", {})
     isler = ([("iki", t, IKI_SORU, IZ_KIRPIM, 0.0) for t in iz_adaylari(a) if t not in out["iki"]]
              + [("kadin", t, KADIN_SORU, 5, 0.15) for t in kadin_adaylari(a) if t not in out["kadin"]]
              + [("kafali", t, KADIN_SORU, 5, 0.15) for t in kafali_adaylari(a) if t not in out["kafali"]]
-             + [("kisa", t, KADIN_SORU, 5, 0.15) for t in kisa_adaylari(a) if t not in out["kisa"]])
+             + [("kisa", t, KADIN_SORU, 5, 0.15) for t in kisa_adaylari(a) if t not in out["kisa"]]
+             + [("kafasiz", t, KADIN_SORU, 5, 0.15) for t in kafasiz_adaylari(a) if t not in out["kafasiz"]])
     _iz_sor(work, a, out, out_p, isler, gpu)
     out.setdefault("erkek", {})          # 2. aşama: decide iki/kadin puanlarını görerek ters yön adaylarını seçer
     out_p.write_text(json.dumps(out))
     _iz_sor(work, a, out, out_p, [("erkek", t, KADIN_SORU, 5, 0.15) for t in erkek_adaylari(work)
                                   if t not in out["erkek"]], gpu)
-    out["_bitti"] = 6
+    out["_bitti"] = 7
     out_p.write_text(json.dumps(out))
     return out_p
 

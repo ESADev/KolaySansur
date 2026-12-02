@@ -932,3 +932,14 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   külot). Kaçan > fazla → varsayılan 0. KAFA_MAKS_PAY (dev sahte kutu yok sayma) kalıyor: yalnız daha çok örter.
   Ense kalıntısı (50:29, ~1 sn kafa kapalı) kabul edilen fazla olarak kalıyor. Ders: "kafa açma" türü her kural için tüm bölüm
   farkını maskenin ALT yarısında ölç ve en büyük kaybı kaynakta gör — üst yarı değişimi zararsız, alt yarı kaçak adayı.
+- (04:41) v11 denetimi: render_fark (erkek bandı) temiz — 521 külot yakın planları kapalı, kalan düşük örtü üst gövde/yüz/kıyafet.
+  ic_sahne_tarama çıktı modu (2 Hz, karanlık kare aydınlatılarak; s_00-11 görüldü) KADIN KAÇAĞI buldu:
+  6:07-6:36 Skyler arkadan odak dışı ön planda (iz 186/200/204, kafasız+yüzsüz, sırt −0.008/−0.0055 < SIRT_ESIK −0.005,
+  beden −0.005) saç+omuz açık; 10:44 sağ ön planda sarışın kadın sırtı; 8:48 alt köşe baş. Sınıf: "bulanık ön plan sırt".
+  Denenen: (1) VLM "kadın mı" kafasiz adayları (vlm._bitti 7, 42 aday): Skyler 0.4-0.75 ortanca ~0.65 < 0.70, geçen 2 iz
+  yanlış (koltuk/bacak) → VLM bu sınıfı ayırmıyor (kod kaldı, prep'te ≥%75 ≥ KADIN_VLM). (2) ters çekim (_reverse_shot):
+  BB'de VE KORPUSUN 127 KLİBİNDE renk histogramı YOK — kural yalnız Mentalist'te çalışmış. BB'ye eklendi: 6 iz kadın,
+  671/672/703 sınıftaki kızlar (gerçek kaçak, açık kalıyordu), 1272/2145 muhtemel kadın, 809 eğilen adam (fazla).
+  Skyler izleri karanlık eleğinde (V payı 0.97 > RS_DARK 0.6) → çözmüyor. renk adımı __main__ analyze + bolum_izle'ye
+  eklendi; korpusa ekleniyor (korpus-renk, CPU). Sıradaki: korpus A/B (renk), sonra Skyler sınıfı için SIRT_ESIK A/B
+  (KS_SIRT_ESIK; BB'de 44 aday, çoğu nesne/erkek → fazla), BB v12.
