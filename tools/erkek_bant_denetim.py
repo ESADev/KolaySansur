@@ -27,7 +27,7 @@ def main():
     esik = float(sys.argv[3]) if len(sys.argv) > 3 else 0.08
     vesik = float(sys.argv[4]) if len(sys.argv) > 4 else 0.2
     an = json.loads((w / "analysis.json").read_text()); f = an["fps"]
-    vl = json.loads((w / "vlm.json").read_text()) if (w / "vlm.json").exists() else {}
+    vl = A.vlm_oku(w) or {}
     s = A.Serit(an, A.oku(w), _Masks(w), vl)
     d = json.loads((w / "decision_kadin.json").read_text())
     sk = [(x["start_frame"], x["end_frame"]) for x in d["scenes"] if x["action"] == "skip"]

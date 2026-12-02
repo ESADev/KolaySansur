@@ -37,7 +37,7 @@ if os.environ.get("KS_ANLATIM") == "1":
         a_, b_ = max(0, int(ka * f)), min(N, int(np.ceil(kb * f)))
         if b_ > a_ and skip[a_:b_].all():
             kart[a_:b_] = True; skip[a_:b_] = False
-vl = json.loads((w / "vlm.json").read_text()) if (w / "vlm.json").exists() else {}
+vl = A.vlm_oku(w) or {}
 s = A.Serit(an, A.oku(w), _Masks(w), vl)
 src = sorted({i for a, b in only for i in range(a, b + 1)}) if only else list(range(N))  # render çıktısı zaman sırasında (ters --only kayıyordu)
 src = [i for i in src if not skip[i]]

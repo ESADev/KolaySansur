@@ -25,7 +25,7 @@ def main():
     w = Path(sys.argv[1]); karar, cikti, onek = sys.argv[2:5]
     hz = float(sys.argv[5]) if len(sys.argv) > 5 else 4.0
     an, _ = render_analizi(w); f = an["fps"]   # render'ın gördüğü analiz (kimlik bölmesi dahil, 1 Ara 21:55)
-    vl = json.loads((w / "vlm.json").read_text()) if (w / "vlm.json").exists() else None
+    vl = A.vlm_oku(w)
     s = A.Serit(an, A.oku(w), _Masks(w), vl)
     Y = atlamalar(karar)
     cek0 = {an["tracks"][t]["shot"] for t in s.tam_yedek | s.tam}

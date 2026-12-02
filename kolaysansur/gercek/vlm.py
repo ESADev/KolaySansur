@@ -424,17 +424,6 @@ def erkek_adaylari(work: Path, en_cok: int = ERKEK_EN_COK) -> list[str]:
     return sorted(out, key=lambda t: -len(an["tracks"][t]["samples"]))[:en_cok]
 
 
-if __name__ == "__main__":
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument("work")
-    ap.add_argument("--cpu", action="store_true")
-    ap.add_argument("--iz", action="store_true", help="yalnız iz kırpımı (çift) puanı")
-    ap.add_argument("--ic-kadin", action="store_true", help="yalnız iç çamaşırı cinsiyet sorusu")
-    x = ap.parse_args()
-    print((ic_kadin_puanla if x.ic_kadin else iz_puanla if x.iz else puanla)(x.work, gpu=not x.cpu), file=sys.stderr)
-
-
 # 2026-12-02: giyinirken/soyunurken görünen iç çamaşırı (BB 37:11 Walt Jr. kabinde kot giyiyor, kucağında boxer). "ic"
 # sorusu "YALNIZ iç çamaşırı" dediği için tişörtlüye hayır (0.006). Tüm çekimlere sorulur (~3 dk/bölüm GPU).
 # BB: 466 → 0.27; bilinen külot çekimleri 0.6-1.0; giyinik 302/729/234 0.3-0.99 (fazla: yalnız bel-diz bandı).
@@ -445,3 +434,54 @@ IC_GOR_SORU = ("Is any person's underwear (boxers, briefs or panties) visible in
 def ic_gor_puanla(work: str | Path, gpu: bool = False) -> Path:
     """Tüm çekimlere IC_GOR_SORU → r["ic_gor"] (avret.IC_GOR_ESIK kullanır)."""
     return ek_soru(work, "ic_gor", IC_GOR_SORU, lambda r: True, gpu)
+
+
+# İz düzeyi (2 Ara): çekim sorusu (ic_gor) evet derse çekimin TÜM izleri bel-diz bandı alıyordu. Endgame #27'de giyinik
+# Tony + pijamalı çocuk, BB hastane/SWAT/Jesse çekimleri yalnız bu yüzden bantlıydı. Eşiği geçen çekimlerde her ize kişi
+# kırpımıyla (5 kırpım, pay 0.15) aynı soru; avret.IC_GOR_IZ_ESIK altındaki iz bant almaz. BB+korpus 37 iz ölçümü:
+# gerçekler 466 Walt Jr. 0.93, 729 gömlek+külot 0.67, 553 çıplak sırt 0.42, BTTF uzak figür 0.73; fazlalar ≤0.08
+# (Endgame, hastane, SWAT, 675/749/751), 583 köpek+yerdeki giysi 0.06-0.48.
+IC_GOR_CEKIM_ESIK = 0.25     # avret.IC_GOR_ESIK ile aynı (döngüsel içe aktarma olmasın diye burada)
+
+
+def ic_gor_iz_puanla(work: str | Path, gpu: bool = False, esik: float = IC_GOR_CEKIM_ESIK) -> Path:
+    """ic_gor ≥ esik çekimlerin izlerine kişi kırpımıyla IC_GOR_SORU → WORK/vlm_icgor.json {iz: [P]}. Eksikleri sorar."""
+    import numpy as np
+    from ..video import _split_identity_switch
+    work = Path(work)
+    out_p = work / "vlm_icgor.json"
+    v_p = work / "vlm.json"
+    if not v_p.exists():
+        return out_p
+    ara_p = out_p.with_suffix(".part")      # yarıda kalırsa kaldığı yerden ({"ic_gor": {iz: [P]}})
+    out = json.loads(out_p.read_text()) if out_p.exists() else \
+        json.loads(ara_p.read_text())["ic_gor"] if ara_p.exists() else {}
+    cek = {int(k) for k, r in json.loads(v_p.read_text()).items()
+           if k.isdigit() and isinstance(r, dict) and r.get("ic_gor", 0) >= esik}
+    a = json.loads((work / "analysis.json").read_text())
+    cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
+    _split_identity_switch(a, cc)
+    isler = [t for t, tr in a["tracks"].items() if tr["shot"] in cek and t not in out]
+    if not isler:
+        out_p.write_text(json.dumps(out))
+        return out_p
+    _iz_sor(work, a, {"ic_gor": out}, ara_p, [("ic_gor", t, IC_GOR_SORU, 5, 0.15) for t in isler], gpu)
+    out_p.write_text(json.dumps(out))
+    ara_p.unlink(missing_ok=True)
+    return out_p
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work")
+    ap.add_argument("--cpu", action="store_true")
+    ap.add_argument("--iz", action="store_true", help="yalnız iz kırpımı (çift) puanı")
+    ap.add_argument("--ic-kadin", action="store_true", help="yalnız iç çamaşırı cinsiyet sorusu")
+    ap.add_argument("--ic-gor", action="store_true", help="görünen iç çamaşırı: çekim + iz düzeyi")
+    x = ap.parse_args()
+    if x.ic_gor:
+        ic_gor_puanla(x.work, gpu=not x.cpu)
+        print(ic_gor_iz_puanla(x.work, gpu=not x.cpu), file=sys.stderr)
+    else:
+        print((ic_kadin_puanla if x.ic_kadin else iz_puanla if x.iz else puanla)(x.work, gpu=not x.cpu), file=sys.stderr)

@@ -24,7 +24,7 @@ ESIK = 0.95
 
 def maskeler():
     an, _ = render_analizi(W); f = an["fps"]   # render'ın gördüğü analiz (kimlik bölmesi dahil)
-    vl = json.loads((W / "vlm.json").read_text()) if (W / "vlm.json").exists() else None
+    vl = A.vlm_oku(W)
     s = A.Serit(an, A.oku(W), _Masks(W), vl); out = {}
     for t, _ in KARELER:
         i = int(round(t * f))

@@ -43,7 +43,7 @@ for c in SET:
     if not (W / "analysis.json").exists():
         print(f"#{c['no']:>2} yok"); continue
     an = json.loads((W / "analysis.json").read_text()); f = an["fps"]
-    vp = W / "vlm.json"; vl = json.loads(vp.read_text()) if vp.exists() else None
+    vl = A.vlm_oku(W)
     a, b = int(c["t0"] * f), int(c["t1"] * f)
     CUR = f"{c['no']:>2} {c['film']}"
     e, y = maskeler(W, an, vl, eski_env, a, b), maskeler(W, an, vl, {}, a, b)

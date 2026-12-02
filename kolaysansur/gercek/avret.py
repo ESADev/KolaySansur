@@ -52,6 +52,10 @@ DIZ_ALT, DIZ_ALT_UYLUK = 0.15, 0.15
 # Diz görünmezken gövde ekseninin dikey bileşeni bunun altındaysa (eğik/yatay gövde) uyluk dikey aşağı da çizilir. 0: kapalı
 UYLUK_DIKEY = float(os.environ.get("KS_AVRET_UYLUK_DIKEY", "0.8"))
 IC_GOR_ESIK = float(os.environ.get("KS_AVRET_IC_GOR", "0.25"))   # VLM "iç çamaşırı görünüyor mu" (vlm.IC_GOR_SORU); 0: kapalı. KABUL 2 Ara: BB 466 yakalanıyor, +12 çekim; korpus 14 klip %7 eşik üstü, fazla yalnız erkek bel bandı (tayt kostüm)
+# İz düzeyi (vlm.ic_gor_iz_puanla, vlm_icgor.json): çekim eşiği geçince yalnız kişi kırpımı da "evet" diyen iz bant alır
+# (5 kırpım maks). Kırpımı olmayan / sorulmamış iz çekim kararıyla kalır. 2 Ara ölçüm: 466/729/553 korunur (0.42-0.93),
+# Endgame, hastane, SWAT, Jesse fazlaları düşer (≤0.08). 0: kapalı (eski davranış). Kaçan fazladan kötü: 0.4 değil 0.3.
+IC_GOR_IZ_ESIK = float(os.environ.get("KS_AVRET_IC_GOR_IZ", "0.3"))
 OMUZ_GOVDE = float(os.environ.get("KS_AVRET_OMUZ_GOVDE", "1.3"))   # kalçasız açık iz: omuzdan kalça (×omuz genişliği); 0 kapalı
 OMUZ_ALT = 0.9   # tahmini kalça y ≥ bu × kare yüksekliği
 UYLUK_DIZ_ZAYIF = 0.5   # bu güvenin altındaki diz de şüpheli (BB 2:00.8: gömlek üstünde diz 0.30)
@@ -382,6 +386,17 @@ def _imza(analysis: dict) -> str:
         h.update(("d" if "dup" in f else "") .encode())
         h.update(",".join(str(c["track"]) for c in f.get("chars") or []).encode() + b";")
     return h.hexdigest()
+
+
+def vlm_oku(work: str | Path) -> dict | None:
+    """Serit'e verilecek VLM sözlüğü: vlm.json (çekim → cevaplar) + "_ic_gor_iz" (vlm_icgor.json, iz → [P])."""
+    work = Path(work)
+    if not (work / "vlm.json").exists():
+        return None
+    v = json.loads((work / "vlm.json").read_text())
+    if (work / "vlm_icgor.json").exists():
+        v["_ic_gor_iz"] = json.loads((work / "vlm_icgor.json").read_text())
+    return v
 
 
 def oku(work: Path, analysis: dict | None = None) -> dict:
@@ -718,8 +733,11 @@ class Serit:
             # Giyinirken/soyunurken görünen iç çamaşırı (BB 37:11 Walt Jr. kabinde kot giyiyor, kucağında boxer): JoyTag
             # ≤0.14, ten oranı 0 (boxer ten değil), "yalnız iç çamaşırı" sorusu tişörtlüye hayır. Çekimin VLM ic_gor
             # cevabı (1-3 kare maks) eşiği geçerse çekimin izleri bel-diz şeridi alır (giyinikte fazla: bel bandı).
+            iz_p = vlm.get("_ic_gor_iz", {}) if IC_GOR_IZ_ESIK > 0 else {}
             for t, tr in analysis["tracks"].items():
                 if t in self.iz and vlm.get(str(tr["shot"]), {}).get("ic_gor", 0) >= IC_GOR_ESIK:
+                    if iz_p.get(t) and max(iz_p[t]) < IC_GOR_IZ_ESIK:
+                        continue
                     for x in self.iz[t]:
                         iz_acik[(t, x[3])] = True
         cekim: dict[int, list] = {}

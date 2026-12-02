@@ -72,6 +72,9 @@ def main() -> None:
             vlm.kulup_puanla(args.work, gpu=False)
             vlm.samimi_puanla(args.work, gpu=False)
             vlm.ic_kadin_puanla(args.work, gpu=False)
+            # Görünen iç çamaşırı (avret.IC_GOR_ESIK): yalnız elle çalıştırılıyordu, yeni bölümde kural ölüydü (2 Ara)
+            vlm.ic_gor_puanla(args.work, gpu=False)
+            vlm.ic_gor_iz_puanla(args.work, gpu=False)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video

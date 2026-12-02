@@ -1054,3 +1054,12 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   zararsız bırakıldı, çıktı aynı. Kalan: onnx run, dilate dağınık; --only yayma 24 sn (prop_groups.pkl tamamı unpickle).
   (19:10) --only yayma 24 sn incelendi: ayrı süreçte gps 1.3 + propagate 1.5 + fill 5.8 sn (sıcak disk), kartlar 0.9, unpickle 0.1 → fark soğuk disk okuması; bırakıldı. Hafıza render-performance güncellendi.
   (19:24) FASTSTART KÖKTEN: render_video mp4 çıktısında -movflags +faststart + softsub.mux yeniden paketlemede (mux faststart'ı bozuyordu: moov sonda) + odak.py concat. Doğrulandı: --only mp4'te moov 36 < mdat 5650. Araçlardaki ayrı faststart adımları artık gereksiz ama zararsız.
+  (20:35) IC_GOR İZ DÜZEYİ (KABUL): çekim sorusu evet deyince çekimin TÜM izleri bel bandı alıyordu. Yalnız bu kuralla açılan
+  37 iz (BB 33, Endgame 3, BTTF 1) kişi kırpımıyla aynı soruya soruldu, ızgarada bakıldı. Gerçekler: 466 Walt Jr. 0.93 + ayna
+  yansıması 0.32, 729 gömlek+külot 0.67, 553 çıplak sırt 0.42, 751 Walt 0.99, BTTF uzak figür 0.73 (iç çamaşırlı; fazla
+  DEĞİLmiş). Fazlalar ≤0.24: hastane 200/207, SWAT 295, 234, 675, Jesse 749/751, askıdaki kot 2376, Endgame Tony+çocuk;
+  583 köpek+yerdeki giysi kısmen (0.21-0.48, kalanlar fazla ama zararsız). IC_GOR_IZ_ESIK 0.3 (kaçan korkusu: 0.4 değil).
+  Kırpımı olmayan iz çekim kararıyla kalır. vlm.ic_gor_iz_puanla → vlm_icgor.json; avret.vlm_oku (render + 5 araç).
+  BOŞLUK KAPANDI: ic_gor_puanla ana analiz akışında hiç yoktu (BB/korpusta elle) → __main__ analizine eklendi (+iz).
+  bant_regresyon: 466/751 "geri açıldı" = altın maskedeki fazla (kot, Jesse) kalktı; görsel doğrulandı, altın yenilendi.
+  render_regresyon 200/7 aynı. Set #27 yeniden render: yalnız 105-107 sn farklı (çocuk siluetinde baş da kapalı, güvenli).
