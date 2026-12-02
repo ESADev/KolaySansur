@@ -7,7 +7,7 @@
 - [Yayma görünürlük kuralı](propagation-visibility.md) — taşınan sebep o sahnede bölge görünmüyorsa geçmez; büyük yayılmış karartmaları denetle
 - [Analiz hızı ve fp16](analysis-speed-fp16.md) — GPU-bound; TRT yükleme sırası; fp16 ölçümleri; A/B yarım (out/prof/ab.sh)
 - [Süre tahmini](time-estimates.md) — ilk yüzdelerden ETA verme; bölüm başı 1.5-2.5 sa, geçmiş loglardan hesapla
-- [Render performansı](render-performance.md) — önce profille; Cutie içerik adresli önbellek + tek oturum; karar 3-4 sn
+- [Render performansı](render-performance.md) — önce profille; 2 Ara: init dilate paralel 13→2 dk, faceparse ArgMax GPU; her hızlandırmada çıktıyı birebir karşılaştır
 - [Gerçek mod](gercek-mod.md) — canlı çekim modu mimarisi, JoyTag (danbooru sözlüklü foto etiketleyici), apibay+rqbit
 - [Toplu atlama raporu](batch-atlama-raporu.md) — kuyrukta her atlamanın kare ızgarası; yanlış atlamayı kullanıcıdan önce gör
 - [Araştırma oranı](arastirma-orani.md) — %80 mevcut yöntemle ilerleme, %20 yöntem araştırması/retro/danışma/deep research

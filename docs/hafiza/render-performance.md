@@ -16,3 +16,11 @@ yavaş" deyip yanılmıştım, profil gerçeği bir turda gösterdi.
 **How to apply:** Süre şikâyetinde önce cProfile ile tek sahne ölç, sonra konuş. Cutie kalitesi kullanıcı için
 önemli: önbellek yalnız birebir aynı girdide kullanılmalı. Bekleme komutu öldürülebilir; systemd biriminin
 durumunu (is-active, journalctl) kendin kontrol et. Bkz. [[analysis-speed-fp16]], [[process-kill-and-gpu-jobs]].
+
+2 Ara 2026 ölçümleri (BB S01E01, KS_ZAMANLA=1 adım damgaları):
+- Tam render init 13 dk = stabilize.fill_masks içinde tam boy cv2.dilate (47k çağrı). Zone önbelleği + sınır kutusu + grup başına
+  ThreadPool → cached_fill ~2 dk. cv2.dilate/imread GIL bırakır: bağımsız gruplarda thread havuzu kesin ve ucuz kazanç.
+- Kare döngüsü ~70 ms/kare: yüz bölütleme (onnx) + numpy argmax(1) (19x512x512). ArgMax ONNX grafiğine eklendi → −%18, bit bit aynı.
+- --only hazırlığı ~60 sn: decide ×2 (erkek kapı koruması, tasarım) + _frame_plan (paralel yapıldı) + yayma (soğuk disk).
+Yöntem: her optimizasyonda eski/yeni çıktıyı birebir karşılaştır (maske raw / plan dict / video kare kare); kazanç yoksa geri al
+(_feet_in_frame önbelleği daha yavaştı). cProfile thread'leri görmez — çağıran tablosu (pstats callers) + adım damgası kullan.
