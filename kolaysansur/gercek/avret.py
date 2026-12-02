@@ -95,6 +95,9 @@ KAFA_TUT = int(os.environ.get("KS_AVRET_KAFA_TUT", "0"))   # RED (2 Ara): tutula
 KAFA_MAKS_PAY = 0.6   # bundan büyük kafa kutusu sahte sayılır (kare alanı payı)
 KOMSU_ADIM = int(os.environ.get("KS_AVRET_KOMSU_ADIM", "4"))
 ALT_IZ_ESIK = float(os.environ.get("KS_AVRET_ALT_IZ", "0.4"))
+# RED 2 Ara: BB'de 7 giyinik izi (36:04 Walt) temizliyor ama korpusta City of God 6449 iz 140 (pantolon düşük, bel/kalça
+# çizgisi açık, pants 0.51) kaçana dönüyor; şerit ten oranı da ayırmıyor (külot ten sayılmıyor, hedef 3463 de 0). Kaçan > fazla.
+ALT_PANTS = float(os.environ.get("KS_AVRET_ALT_PANTS", "0"))   # 0: kapalı; pants ortancası ≥ bu → 'ass' sayılmaz
 CEKIM_YAY = os.environ.get("KS_AVRET_CEKIM", "1") == "1"
 VLM_BANT = os.environ.get("KS_AVRET_VLM", "1") == "1"
 ETEK = os.environ.get("KS_AVRET_ETEK", "1") == "1"
@@ -637,7 +640,11 @@ class Serit:
                 sm_ = tr.get("samples") or []
                 if t not in self.iz or len(sm_) < 3:
                     continue
-                if float(np.percentile([max(x["tags"].get(k, 0) for k in ALT_ETIKET) for x in sm_], 75)) >= ALT_IZ_ESIK:
+                # 'ass' etiketi pantolonlu erkeğe arkadan da çıkıyor (BB 36:04 Walt 2341: ass 0.77, pants 0.63 → giyinik
+                # bel-diz bandı, v11 taraması 2 Ara). Pantolon ortancası ALT_PANTS altındaysa sayılır.
+                ek_ = ALT_ETIKET if (not ALT_PANTS or float(np.median([x["tags"].get("pants", 0) for x in sm_])) < ALT_PANTS) \
+                    else tuple(k for k in ALT_ETIKET if k != "ass")
+                if float(np.percentile([max(x["tags"].get(k, 0) for k in ek_) for x in sm_], 75)) >= ALT_IZ_ESIK:
                     for x in self.iz[t]:
                         iz_acik[(t, x[3])] = True
         cekim: dict[int, list] = {}

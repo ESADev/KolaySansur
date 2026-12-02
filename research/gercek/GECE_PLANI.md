@@ -974,3 +974,11 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   yok, v11 kararında o saniyeyi kapsayan işaretli iz/parça yok, SAHIPSIZ kapalı. Sıradaki: v12'de var mı bak; varsa --only
   51880-52080 render + katman ölçümü (yayma/propagate, kalca_tasi, regions). NOT: hata ayıklamada A.hazirla çağırma (poz
   önbelleğine yazar, koşan render'la çakışır) — A.oku kullan.
+- (07:01) 36:04 düzeltme: önceki 'Serit bant üretmiyor' ölçümü GEÇERSİZ olabilir — v12 avret poz önbelleğini baştan hesapladı (18272 kare), yani A.oku o sırada v11'in gördüğü önbelleği vermiyordu (s.iz 45 iz). regions.at yalnız işaretli iz planından → bant Serit'ten olmalı. v12 sonrası taze önbellekle yeniden ölç.
+  DOĞRULANDI: avret._anahtar analysis.json mtime içeriyor → renk adımı (gercek_renk.py analysis.json'u yeniden yazar) BB'nin ve korpusun 127 klibinin avret poz önbelleğini geçersiz kıldı; sonraki render'lar pozu yeniden hesaplar (doğru, yavaş). İyileştirme adayı: anahtar mtime yerine iz/kare yapısının özeti (renk alanı hariç).
+- (07:29) 36:04 KÖK NEDEN BULUNDU: avret ALT_IZ_ESIK kuralı (alt gövde etiketlerinin %75'lik dilimi ≥0.4). JoyTag 'ass'
+  pantolonlu erkeğe arkadan da 0.4-0.77 veriyor (Walt 2338/2341). KS_AVRET_ALT_IZ=0 bandı kaldırıyor (ölçüldü).
+  Deneme KS_AVRET_ALT_PANTS (pants ortancası ≥0.3 ise 'ass' sayılmaz): BB'de 7 iz bantsız (hepsi giyinik, kırpımla doğrulandı),
+  korpusta 36 iz; 35'i giyinik ama City of God 6449 iz 140 pantolonu düşük, bel/kalça çizgisi açık → kaçan. Şerit ten oranı da
+  ayırmıyor (hedef 3463 gömlek+külot da 0). RED (varsayılan 0). 36:04 kabul edilen fazla listesine; ileride ayırıcı: ATR giysi
+  modelinde şerit içi 'pants' piksel payı (külot/düşük bel: şerit üst kenarında pantolon yok).
