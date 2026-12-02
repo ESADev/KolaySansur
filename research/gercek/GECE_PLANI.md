@@ -963,3 +963,14 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   Annihilation asker. BB: 200, 204, 946 yakalanıyor (+1140/1155 fazla); 186 (6:07, 2 sn) dışarıda (çekimde yüz yok, ±2'de
   iki cins). Atlama etkisi için korpus A/B koşuyor (omuz-ab).
 - (05:24) KS_OMUZ=1 --only render (6:05-6:10, 6:25-6:33, 10:43-10:47): 200/204/946 kapalı, el/yüz açık (doğru); 186 (6:07, ~2 sn) açık kalıyor. decision_kadin.json v11 olarak geri yüklendi (omuz hâli .omuz yedeğinde).
+- (05:42) _omuz_ustu (D) aynı kamera kurulumu dalı: çözülmemiş aday ↔ ±10 çekimde kadın aday, renk ≥0.75 ve |Δx| ≤0.15. BB 186 (6:07) yakalandı (200/204 ile renk 0.85, x 0.18/0.16). A/B'nin kural kolu D'yi içeriyor (modül her kolda yeniden yükleniyor). Ayrıca düzeltme: fg ataması FEW_FACES bloğundan sonraya (boş min() çökmesi).
+- (06:05) KABUL: KS_OMUZ varsayılan açık. Korpus A/B: 39 iz kadına döndü (BB 6), atlama farkı 0.0 sn; kırpım
+  örneğinde ~%40 kadın (gerçek kaçaklar dahil), fazla 1-3 sn erkek ensesi. Set etkisi: yalnız #9 (Argo 1460, iz 135 15-17 sn)
+  → yeniden render, faststart, sızıntı maks 0.303 temiz, ızgara temiz (135 küt saçlı kadın kararıyor), denetim.json notu.
+  (gercek_karartma_set render çıktısı faststart DEĞİL — elle düzeltildi; araç düzeltilecek.) render_regresyon: 82 bantlı kare,
+  düşük örtü 0. BB v12 tam render başladı (bb-v12, KS_ANLATIM=1, -sn, faststart, sonra render_fark_denetim).
+- (06:20) AÇIK SORU: v11 36:04-36:12 (kaynak 2164-2172 sn, çekim 449-450) giyinik Walt'ın bel-diz arasına dikdörtgen
+  kara bant (çıktıda doğrulandı, kaynak eşleme farkı 2.0). Kaynak bulunamadı: Serit.at None, izler (2338/2341/2342/2343) Serit'te
+  yok, v11 kararında o saniyeyi kapsayan işaretli iz/parça yok, SAHIPSIZ kapalı. Sıradaki: v12'de var mı bak; varsa --only
+  51880-52080 render + katman ölçümü (yayma/propagate, kalca_tasi, regions). NOT: hata ayıklamada A.hazirla çağırma (poz
+  önbelleğine yazar, koşan render'la çakışır) — A.oku kullan.

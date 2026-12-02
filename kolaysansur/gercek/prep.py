@@ -71,7 +71,8 @@ KISI_ESIK = 0.0
 SIRT_ESIK = float(__import__("os").environ.get("KS_SIRT_ESIK", "-0.005"))
 HEADLESS_WOMAN = 0.02
 # Omuz üstü çekim (_omuz_ustu): kadrajı boydan kaplayan yüzsüz sırt, karşı çekimdeki yüzün cinsiyetini alır.
-OMUZ = __import__("os").environ.get("KS_OMUZ", "0") == "1"
+OMUZ = __import__("os").environ.get("KS_OMUZ", "1") == "1"   # KABUL 2 Ara 05:5x: korpus 39 iz, atlama 0
+OMUZ_KURULUM, OMUZ_RENK, OMUZ_DX = 10, 0.75, 0.15
 ONPLAN_H = float(__import__("os").environ.get("KS_ONPLAN_H", "0"))       # 0 = kapalı; aday 0.95 (A/B)
 ONPLAN_SIRT = -0.015
 SIRT_KAFALI = 0.01   # kafalı-yüzsüz izde sırt skoru bunun üstündeyse kadın (genel skor eşiğin altında kalsa da)
@@ -301,7 +302,7 @@ def _identity_child(analysis: dict, ccip) -> dict:
             for t, l in zip(tids, lab) if len(scores[l]) >= KIMLIK_MIN_N}
 
 
-def _omuz_ustu(analysis: dict) -> set[str]:
+def _omuz_ustu(analysis: dict, masks_=None) -> set[str]:
     """Omuz üstü (karşılıklı) çekimde ön plandaki odak dışı sırt → kadın. Yüzsüz, ≥ HEADLESS_MIN_SAMPLES örnekli, kişi,
     sırt skoru belirsiz bantta [ONPLAN_SIRT, SIRT_ESIK), kadrajı boydan kaplayan (h ortancası ≥ 0.95) iz; cinsiyet
     komşu çekimlerin yüzlerinden: (A) bu çekimde tek cins yüz, ±1 çekimde yalnız karşı cins; (B) bu çekimde yalnız erkek
@@ -316,7 +317,7 @@ def _omuz_ustu(analysis: dict) -> set[str]:
             if g:
                 yuz.setdefault(tr["shot"], set()).add(g)
     md = lambda ss, k: float(np.median([x["tags"][k] for x in ss if k in x["tags"]] or [np.nan]))
-    out = set()
+    out, aday = set(), []
     for t, tr in analysis["tracks"].items():
         ss = tr["samples"]
         if len(ss) < HEADLESS_MIN_SAMPLES or any("yas" in x["tags"] for x in ss):
@@ -324,6 +325,7 @@ def _omuz_ustu(analysis: dict) -> set[str]:
         if not (md(ss, "kisi_skor") >= KISI_ESIK and ONPLAN_SIRT <= md(ss, "sirt_skor") < SIRT_ESIK
                 and float(np.median([x.get("h", 0) for x in ss])) >= 0.95):
             continue
+        aday.append(t)
         s = tr["shot"]
         bu = yuz.get(s, set())
         k1 = yuz.get(s - 1, set()) | yuz.get(s + 1, set())
@@ -331,6 +333,32 @@ def _omuz_ustu(analysis: dict) -> set[str]:
         if ((len(bu) == 1 and k1 == {"female"} and bu == {"male"}) or (bu == {"male"} and "female" in k2)
                 or (not bu and k2 == {"female"})):
             out.add(t)
+    # (D) Aynı kamera kurulumu: çözülmemiş aday, ±OMUZ_KURULUM çekimdeki kadın adaya renk histogramı (≥ OMUZ_RENK) ve
+    # kadraj konumu (|Δx| ≤ OMUZ_DX) ile bağlanır. BB 6:07 Skyler 186 (çekim 73: yüz yok, komşularda iki cins) ↔ 200/204
+    # (çekim 81/83) renk 0.85, x 0.18/0.16; aynı sahnedeki erkek ense 1140/1155 renk 0.13-0.18, x 0.94.
+    T = analysis["tracks"]
+    if masks_ is not None and out and any("renk" in T[t] for t in aday):
+        def cx(t):
+            xs = []
+            for x in T[t]["samples"][::2]:
+                i = x["frame"]; ch = analysis["frames"][i].get("chars", [])
+                k = [n for n, c in enumerate(ch) if str(c["track"]) == t]
+                lab = masks_(i) if k else None
+                if lab is not None:
+                    xx = np.nonzero(lab == k[0] + 1)[1]
+                    if len(xx):
+                        xs.append(xx.mean() / lab.shape[1])
+            return float(np.median(xs)) if xs else None
+        X = {t: cx(t) for t in aday}
+        for t in aday:
+            if t in out or "renk" not in T[t] or X[t] is None:
+                continue
+            for f in list(out):
+                if ("renk" in T[f] and X.get(f) is not None and abs(T[f]["shot"] - T[t]["shot"]) <= OMUZ_KURULUM
+                        and float(np.minimum(np.asarray(T[t]["renk"]), np.asarray(T[f]["renk"])).sum()) >= OMUZ_RENK
+                        and abs(X[f] - X[t]) <= OMUZ_DX):
+                    out.add(t)
+                    break
     return out
 
 
@@ -345,13 +373,11 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
     id_child = _identity_child(analysis, ccip)
     rs = _reverse_shot(analysis) if RS_MIN <= 1 else {}
     rs_male = _reverse_shot_male(analysis, gomme) if RSM_MIN <= 1 else set()
-    omuz = _omuz_ustu(analysis) if OMUZ else set()
+    omuz = _omuz_ustu(analysis, masks_) if OMUZ else set()
     male_face = {t for t, tr in analysis["tracks"].items() if _face_gender(tr["samples"]) == "male"
                  and float(np.median([x["tags"].get("kadin_skor", -1) for x in tr["samples"]])) < BODY_OVER_FACE}
     for tid, tr in analysis["tracks"].items():
         fg = _face_gender(tr["samples"])
-        if tid in omuz:
-            fg = "female"       # omuz üstü çekimde karşı çekimdeki kadının sırtı (_omuz_ustu)
         # Bedenden cinsiyet (gender.py, SigLIP2): izin yüzsüz örneklerinin ortancası; örnek tek tek gürültülü
         bs = [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"] and "yas" not in x["tags"]]
         bs = bs or [x["tags"]["kadin_skor"] for x in tr["samples"] if "kadin_skor" in x["tags"]]
@@ -395,6 +421,8 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
             dd = [x["tags"].get("1girl", 0) - x["tags"].get("1boy", 0) for x in tr["samples"] if "yas" in x["tags"]]
             if min(dd) < FEW_FACES_DISAGREE:
                 fg = None
+        if tid in omuz:
+            fg = "female"       # omuz üstü çekimde karşı çekimdeki kadının sırtı (_omuz_ustu; yüzsüz iz, yukarıdaki yüz dalları boş)
         # Çift izi: takip sarılan/dans eden iki kişiyi tek iz yapmış (vlm.iz_puanla kırpım sorusu). İzin tamamı
         # karartılır — erkek de kararır (fazla) ama kadın açık kalmaz. After Hours 2026-11-29.
         iz_p = vlm_iz.get("iki", {}).get(tid)
