@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -66,15 +67,19 @@ def main() -> None:
             from pathlib import Path as _P
             subprocess.run([sys.executable, str(_P(__file__).resolve().parents[1] / "tools/gercek_renk.py"), str(args.work)])
             from .gercek import vlm
-            print("  VLM puanı (öpüşme / iç çamaşırı)…", file=sys.stderr)
-            vlm.puanla(args.work, gpu=False)
-            vlm.iz_puanla(args.work, gpu=False)
-            vlm.kulup_puanla(args.work, gpu=False)
-            vlm.samimi_puanla(args.work, gpu=False)
-            vlm.ic_kadin_puanla(args.work, gpu=False)
+            # VLM GPU'da: analiz modelleri burada bitti, ekran kartı boş (BB S01E02: analiz süreci 1.1 GB tutarken VLM CPU'da
+            # 8 iş parçacığıyla saatlerce koştu, GPU %0). Bu süreç zaten GPU işi; tek-GPU-işi kuralı bozulmaz.
+            # KS_ANALIZ_VLM_CPU=1 eski CPU yolu.
+            vg = os.environ.get("KS_ANALIZ_VLM_CPU") != "1"
+            print(f"  VLM puanı (öpüşme / iç çamaşırı, {'GPU' if vg else 'CPU'})…", file=sys.stderr)
+            vlm.puanla(args.work, gpu=vg)
+            vlm.iz_puanla(args.work, gpu=vg)
+            vlm.kulup_puanla(args.work, gpu=vg)
+            vlm.samimi_puanla(args.work, gpu=vg)
+            vlm.ic_kadin_puanla(args.work, gpu=vg)
             # Görünen iç çamaşırı (avret.IC_GOR_ESIK): yalnız elle çalıştırılıyordu, yeni bölümde kural ölüydü (2 Ara)
-            vlm.ic_gor_puanla(args.work, gpu=False)
-            vlm.ic_gor_iz_puanla(args.work, gpu=False)
+            vlm.ic_gor_puanla(args.work, gpu=vg)
+            vlm.ic_gor_iz_puanla(args.work, gpu=vg)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video

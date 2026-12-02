@@ -1150,3 +1150,6 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   yeniden derlenir (run_bucketed 1/4/8 → ilk koşuda birkaç derleme). fp16_ab: fp16 koşusundan önce 60 sn ısınma (ölçülmez),
   MODEL_ZAMAN'a "en uzun tek çağrı" (kalan derlemeler görünür). trt_layer_norm_fp32_fallback yalnız gerçek mod anahtarlarına
   (ViT LayerNorm); anime etiket motoru dokunulmadı. Anahtar ORT 1.31.1 TRT kütüphanesinde var (strings).
+- (3 Ara 03:00) BB S01E02 analizi 02:24'te bitti; analiz içindeki VLM puanları CPU'da (llama-server -ngl 0 -t 8) koşuyor,
+  GPU %0, analiz süreci 1.1 GB tutuyor. __main__: VLM artık GPU'da (KS_ANALIZ_VLM_CPU=1 eski yol). Çalışan süreç eski kodla
+  bitecek; ilk GPU'lu koşu sabah3 fp16 A/B (iki kol eşit etkilenir). VLM adım süresini e02 vlm.log'dan ölç, karşılaştır.
