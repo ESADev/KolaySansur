@@ -17,7 +17,7 @@ W = Path(os.environ.get("KS_BB_WORK", Path.home() / "Videos/izle/breaking_bad_s0
 # (saniye, açıklama) — kaynak zamanı
 KARELER = [(2484.06, "iz 2766/2760 bölünmüş Walt"), (2487.7, "iz 2767 pozsuz külot yakın planı"),
            (2495.08, "arkadan yakın plan, şerit kayıyordu"), (3053.01, "699 çalı arkası, bant genişletme"),
-           (3056.2, "701 ateşte koşan Walt"), (3175.3, "738 gömlek + külot"), (2789.2, "627 bel bandı"), (30.7, "çekim 7 kokpit sürücü, zincirleme komşu"), (3262.3, "749 gömlek önü açık + külot"), (3294.1, "751 kimlik bölmesi 3468→3517")]
+           (3056.2, "701 ateşte koşan Walt"), (3175.3, "738 gömlek + külot"), (2789.2, "627 bel bandı"), (30.7, "çekim 7 kokpit sürücü, zincirleme komşu"), (3262.3, "749 gömlek önü açık + külot"), (3294.1, "751 kimlik bölmesi 3468→3517"), (3002.5, "688 arkadan külot, kafa tutma kutusu düşüyordu"), (2487.9, "521 külot yakın planı, kafa tutma")]
 ESIK = 0.95
 
 
