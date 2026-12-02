@@ -497,6 +497,30 @@ def ic_gor_iz_puanla(work: str | Path, gpu: bool = False, esik: float = IC_GOR_C
     return out_p
 
 
+# 2026-12-02: son çare bandı alan izlerde pantolon sorusu (kıyafet aralığında giyinik kişi: BB 62 kırmızı ceketli Jesse,
+# JoyTag red_shirt ortancası 0; yelek/kot etiketleri 0.15'te gürültü). avret.GIYINIK_VETO bunu da kullanır.
+PANTOLON_SORU = "Is this person wearing long pants or jeans that cover the legs? Answer Yes or No."
+
+
+def pantolon_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """Serit'in son çare yoluna (tam_yedek / vlm_ac) giren izlere PANTOLON_SORU → WORK/vlm_pantolon.json {iz: [P]}."""
+    import contextlib
+    import io
+    from ..video import _Masks, render_analizi
+    from . import avret as A
+    work = Path(work)
+    out_p = work / "vlm_pantolon.json"
+    out = json.loads(out_p.read_text()) if out_p.exists() else {}
+    with contextlib.redirect_stderr(io.StringIO()):
+        a, _ = render_analizi(work)
+        s = A.Serit(a, A.oku(work, a), _Masks(work), A.vlm_oku(work))
+    isler = [t for t in sorted(s.tam_yedek | s.vlm_ac, key=int) if t not in out and a["tracks"].get(t, {}).get("samples")]
+    if isler:
+        _iz_sor(work, a, {"p": out}, out_p, [("p", t, PANTOLON_SORU, 4, 0.1) for t in isler], gpu)
+    out_p.write_text(json.dumps(out))
+    return out_p
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
@@ -505,8 +529,11 @@ if __name__ == "__main__":
     ap.add_argument("--iz", action="store_true", help="yalnız iz kırpımı (çift) puanı")
     ap.add_argument("--ic-kadin", action="store_true", help="yalnız iç çamaşırı cinsiyet sorusu")
     ap.add_argument("--ic-gor", action="store_true", help="görünen iç çamaşırı: çekim + iz düzeyi")
+    ap.add_argument("--pantolon", action="store_true", help="son çare bantlı izlere pantolon sorusu")
     x = ap.parse_args()
-    if x.ic_gor:
+    if x.pantolon:
+        print(pantolon_puanla(x.work, gpu=not x.cpu), file=sys.stderr)
+    elif x.ic_gor:
         ic_gor_puanla(x.work, gpu=not x.cpu)
         print(ic_gor_iz_puanla(x.work, gpu=not x.cpu), file=sys.stderr)
     else:

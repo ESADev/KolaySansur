@@ -100,6 +100,7 @@ ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
 KIYAFET_SN = float(os.environ.get("KS_AVRET_KIYAFET_SN", "90"))   # iç çamaşırı sahnesi: tohumlar arası boşluk
 KIYAFET_VLM, KIYAFET_IZ, KIYAFET_YELEK, KIYAFET_KOT = 0.5, 0.3, 0.2, 0.2   # yelek/kot gürültüsü 0.15 (BB 126 yeşil gömlek + çıplak bacak Walt), Jesse 0.22-0.32
 KIYAFET_UC = 15.0
+PANTOLON_VLM = float(os.environ.get("KS_AVRET_PANTOLON_VLM", "0.8"))   # vlm_pantolon.json kırpım eşiği
 KIYAFET_PANTOLON = 0.4   # BB 2155 pantolonlu Walt 0.43 (v13 28:10); iç çamaşırlı Walt izleri ≤ 0.29
 KIYAFET_KIRMIZI = 0.105   # Jesse 51 ortanca 0.1095, Walt parçası 92 0.102
 GIYINIK_VETO = os.environ.get("KS_AVRET_GIYINIK_VETO", "1") == "1"
@@ -402,6 +403,8 @@ def vlm_oku(work: str | Path) -> dict | None:
     v = json.loads((work / "vlm.json").read_text())
     if (work / "vlm_icgor.json").exists():
         v["_ic_gor_iz"] = json.loads((work / "vlm_icgor.json").read_text())
+    if (work / "vlm_pantolon.json").exists():
+        v["_pantolon_iz"] = json.loads((work / "vlm_pantolon.json").read_text())
     return v
 
 
@@ -792,7 +795,9 @@ class Serit:
             for t, tr in analysis["tracks"].items():
                 if vlm and vlm.get(str(tr["shot"]), {}).get("ic_gor", 0) >= IC_GOR_ESIK > 0:
                     continue    # giyinirken görünen iç çamaşırı (BB 466 kabinde kot + elde boxer): VLM kanıtı imzadan güçlü
-                if tr.get("samples") and _giyinik(tr):
+                pv_ = (vlm or {}).get("_pantolon_iz", {}).get(t) if PANTOLON_VLM > 0 else None
+                vlm_pant = bool(pv_) and len(pv_) >= 3 and sum(p_ >= PANTOLON_VLM for p_ in pv_) >= 0.75 * len(pv_)
+                if tr.get("samples") and (_giyinik(tr) or vlm_pant):
                     # Hiç bant yok: pantolonlu/yelekli kişide avret görünmüyor (çekim bağlamı ve _alt_govde yolu da kapalı)
                     self.tam_yedek.discard(t); self.vlm_ac.discard(t); self._ten.discard(t); self.genis.discard(t)
                     self.giyinik.add(t)
