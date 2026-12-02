@@ -84,7 +84,7 @@ HEADLESS_MIN_SAMPLES = 5
 # ayırt edemiyrosak sorun değil; bacak kesin sansürlenmeli". uzuv_kadin: Mentalist 5:04 kadının yüzüklü elleri
 # +0.041, polis/muhabir kolları −0.05..−0.01. Kadın+erkek eli tek parça (3:13 el tutma) −0.009: kaçar.
 UZUV_MIN = 0.09
-UZUV_KADIN = 0.015
+UZUV_KADIN = 0.009   # 0.015 → 0.009 (2 Ara, kullanıcı v13 4:34 Skyler saatli kolu 0.010): BB yalnız 155 eklendi
 UZUV_MIN_SAMPLES = 2
 # Kullanıcı: "kadının sadece eli gözüküyorsa sansüre gerek yok. kolu önemli" → kırpım ağırlıkla el ise (el_skor > EL_ESIK)
 # uzuv kuralı uygulanmaz. el_skor yoksa (eski analiz) eski davranış.
@@ -125,17 +125,18 @@ def _under_male_head(analysis: dict, tid: str, masks_, male: set) -> bool:
         fu = frames[x["frame"]].get("dup", x["frame"])
         chars = frames[fu].get("chars", [])
         k = [i for i, c in enumerate(chars) if str(c["track"]) == tid]
-        lab = masks_(fu) if k else None
-        if lab is None:
+        # Maske özeti (video._Masks.ozet, kalıcı önbellek): etiket başına ymin, ymax, üst bant x aralığı
+        r_ = masks_.ozet(fu) if k else None
+        if r_ is None:
             continue
-        ys, xs = np.nonzero(lab == k[0] + 1)
-        if not len(xs):
+        mh, mw, oz = r_
+        o_ = oz[k[0]] if k[0] < len(oz) else None
+        if o_ is None:
             continue
-        sx, sy = W / lab.shape[1], H / lab.shape[0]
+        sx, sy = W / mw, H / mh
         # Kafa, gövdenin ÜST bandının (yüksekliğin üst %15'i) üstünde olmalı, kutusunun herhangi bir yerinde değil:
         # GoT 3814 Cersei (arkadan, kendi kafası maskede) yanındaki Jaime'nin kafası kutusunun x aralığındaydı.
-        band = ys <= ys.min() + 0.15 * (ys.max() - ys.min() + 1)
-        x1, x2, y1 = xs[band].min() * sx, (xs[band].max() + 1) * sx, ys.min() * sy
+        x1, x2, y1 = o_[2] * sx, (o_[3] + 1) * sx, o_[0] * sy
         n += 1
         if chars[k[0]]["heads"]:
             own += 1
@@ -147,9 +148,9 @@ def _under_male_head(analysis: dict, tid: str, masks_, male: set) -> bool:
                 continue
             # Yalnız-kafa izi: segmentasyon adamı kafa + gövde diye bölmüşse erkek izinin maskesi kafa kutusundan pek
             # uzun değildir. Önünde kadın duran adamın izi kendi gövdesini de taşır (Mentalist 460) → oy yok.
-            my = np.nonzero((lab == j + 1).any(1))[0]
+            oj = oz[j] if j < len(oz) else None
             hh = max(hb[3] - hb[1] for hb in hbs)
-            if len(my) and (my.max() + 1 - my.min()) * sy <= HEAD_ONLY_H * hh:
+            if oj is not None and (oj[1] + 1 - oj[0]) * sy <= HEAD_ONLY_H * hh:
                 votes += 1
                 break
     # Kendi kafası örneklerin ≥ OWN_HEAD_MAX'ında görünen iz bir kişinin tamamıdır, gövde parçası değil (3814 Cersei 2/4;
@@ -441,7 +442,9 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
                 woman = bool(bs) and float(np.median(bs)) >= HEADLESS_WOMAN
             else:
                 woman = kisi >= KISI_ESIK and (sirt >= SIRT_ESIK or (bool(bs) and float(np.median(bs)) >= HEADLESS_WOMAN))
-            woman = woman and len(tr["samples"]) >= HEADLESS_MIN_SAMPLES
+            # Beden bölmesinin kadın parçası (video._split_identity_switch): bölme kendisi kanıt, kısa parça da sayılır
+            # (BB 3520: Walt'ın izine giren Skyler saçı, 4 örnek)
+            woman = woman and len(tr["samples"]) >= (3 if tr.get("govde_kadin") else HEADLESS_MIN_SAMPLES)
             kk = vlm_iz.get("kisa", {}).get(tid)
             if not woman and kk and len(kk) >= 3 and sum(p_ >= KADIN_VLM for p_ in kk) >= 0.75 * len(kk):
                 woman = True    # kısa yüzsüz iz, kırpımda "kadın mı" (About Time #3 0 sn, 2026-11-30)

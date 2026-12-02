@@ -97,6 +97,10 @@ ERKEK_TAM = os.environ.get("KS_ERKEK_TAM", "0") == "1"   # son çare, varsayıla
 TAM_IC, TAM_KADIN = 0.5, 0.5
 VLM_TEN_ESIK = float(os.environ.get("KS_AVRET_VLM_TEN", "0.08"))
 ALT_MASKE = os.environ.get("KS_AVRET_ALT_MASKE", "1") == "1"
+KIYAFET_SN = float(os.environ.get("KS_AVRET_KIYAFET_SN", "90"))   # iç çamaşırı sahnesi: tohumlar arası boşluk
+KIYAFET_VLM, KIYAFET_IZ, KIYAFET_YELEK, KIYAFET_KOT = 0.5, 0.3, 0.2, 0.2   # yelek/kot gürültüsü 0.15 (BB 126 yeşil gömlek + çıplak bacak Walt), Jesse 0.22-0.32
+KIYAFET_KIRMIZI = 0.105   # Jesse 51 ortanca 0.1095, Walt parçası 92 0.102
+GIYINIK_VETO = os.environ.get("KS_AVRET_GIYINIK_VETO", "1") == "1"
 CEKIM_TAM = os.environ.get("KS_AVRET_CEKIM_TAM", "1") == "1"
 CEKIM_KOMSU = os.environ.get("KS_AVRET_KOMSU", "1") == "1"
 KOMSU_NUDE = float(os.environ.get("KS_AVRET_KOMSU_NUDE", "0.2"))
@@ -740,13 +744,56 @@ class Serit:
                         continue
                     for x in self.iz[t]:
                         iz_acik[(t, x[3])] = True
+        def _giyinik(tr):
+            m_ = lambda ks: float(np.median([max(x["tags"].get(k, 0) for k in ks) for x in tr["samples"]]))
+            return (m_(("vest", "red_vest")) >= KIYAFET_YELEK or m_(("jeans",)) >= KIYAFET_KOT   # denim değil: kot önlük (BB 2881 Walt önlük + külot, denim 0.16)
+                    or m_(("red_shirt",)) >= KIYAFET_KIRMIZI)
+        if KIYAFET_SN > 0:
+            # Kıyafet durumu karaktere × sahneye ait, çekime değil (kullanıcı v13 44:44-49:06: çölde iç çamaşırlı Walt
+            # 50:01-57:12 boyunca; VLM ic çekimlerin çoğunda 0 — 714 sürerken uyluklar açık 0.05, 753 uzaktan 0.0005;
+            # komşu zinciri ten etiketi isteyip kopuyordu). Tohum: VLM ic ≥ KIYAFET_VLM ya da izin iç çamaşırı ortancası
+            # ≥ KIYAFET_IZ. Tohumlar arası boşluk ≤ KIYAFET_SN → aradaki çekimler iç çamaşırı sahnesi. Orada giyinik
+            # imzası (yelek / kot) olmayan izler son çare yoluna (bel altı tamamı, pozsuzda maske − kafa).
+            fps_, shots_ = analysis["fps"], analysis["shots"]
+            tohum_ = sorted({int(sh) for sh, v in vlm.items() if str(sh).isdigit() and isinstance(v, dict)
+                             and v.get("ic", 0) >= KIYAFET_VLM} if vlm else set())
+            md_ = lambda tr, ks: float(np.median([max(x["tags"].get(k, 0) for k in ks) for x in tr["samples"]]))
+            tohum_ = sorted(set(tohum_) | {tr["shot"] for tr in analysis["tracks"].values()
+                                           if len(tr.get("samples") or []) >= 3 and md_(tr, ("underwear",)) >= KIYAFET_IZ})
+            self.kiyafet: set = set()
+            for a_, b_ in zip(tohum_, tohum_[1:]):
+                if 0 < b_ - a_ and (shots_[b_][0] - shots_[a_][1]) / fps_ <= KIYAFET_SN:
+                    self.kiyafet |= set(range(a_, b_ + 1))
+            for t, tr in analysis["tracks"].items():
+                if tr["shot"] not in self.kiyafet or not tr.get("samples"):
+                    continue
+                if _giyinik(tr):
+                    continue
+                self.tam_yedek.add(t); self.vlm_ac.add(t)
+                for x in self.iz.get(t, []):
+                    iz_acik[(t, x[3])] = True
+        self.giyinik: set = set()
+        if GIYINIK_VETO:
+            # Giyinik imzası (yelek / kırmızı gömlek / kot) olan iz son çare yollarından (tam_yedek, vlm_ac, komşu zinciri)
+            # bant almaz: kullanıcı v13 1:10/1:25 "Jesse'yi karartıyor, pantolonu var" — 51/65 topless_male 0.13 gürültüsüyle
+            # ten_iz olup Walt'ın iç çamaşırı çekiminden zincirle tam bedene gidiyordu
+            for t, tr in analysis["tracks"].items():
+                if vlm and vlm.get(str(tr["shot"]), {}).get("ic_gor", 0) >= IC_GOR_ESIK > 0:
+                    continue    # giyinirken görünen iç çamaşırı (BB 466 kabinde kot + elde boxer): VLM kanıtı imzadan güçlü
+                if tr.get("samples") and _giyinik(tr):
+                    # Hiç bant yok: pantolonlu/yelekli kişide avret görünmüyor (çekim bağlamı ve _alt_govde yolu da kapalı)
+                    self.tam_yedek.discard(t); self.vlm_ac.discard(t); self._ten.discard(t); self.genis.discard(t)
+                    self.giyinik.add(t)
+                    for x in self.iz.get(t, []):
+                        iz_acik[(t, x[3])] = False
         cekim: dict[int, list] = {}
         for (t, sh), v in iz_acik.items():
             cekim.setdefault(sh, []).append(v)
         baglam = {sh: len(v) >= BAGLAM_MIN and float(np.mean(v)) >= BAGLAM_PAY for sh, v in cekim.items()}
         self.acik: dict[str, list[bool]] = {}
         for t, ss in self.iz.items():
-            self.acik[t] = [iz_acik[(t, x[3])] if (t, x[3]) in iz_acik else baglam.get(x[3], False) for x in ss]
+            self.acik[t] = [False] * len(ss) if t in self.giyinik else \
+                [iz_acik[(t, x[3])] if (t, x[3]) in iz_acik else baglam.get(x[3], False) for x in ss]
         self.fr = {t: np.array([x[0] for x in ss]) for t, ss in self.iz.items()}
         # Açık izlerin JoyTag alt gövde skoru (örnek başına): poz bulunamayan yakın planda tüm maske için (_alt_govde)
         self._ornek: dict[str, list] = {}

@@ -569,10 +569,16 @@ def _feet_in_frame(analysis: dict, masks: "_Masks", f: int, tid: int, h_rel: flo
         lim = HEAD_BODY_LEGS * (SIT_STRETCH if sitting >= 0.5 else 1.0)
         if len(hh) == 1 and hh[0] <= lim * h_rel * analysis["height"]:
             return True
-    if masks is None:
+    if masks is None or k is None:
         return False
+    if hasattr(masks, "ozet"):
+        r_ = masks.ozet(f)
+        if r_ is None:
+            return False
+        h_, _, oz = r_
+        return k <= len(oz) and oz[k - 1] is not None and oz[k - 1][1] < FEET_BOTTOM * h_
     lab = masks(f)
-    if k is None or lab is None:
+    if lab is None:
         return False
     rows = np.flatnonzero((lab == k).any(1))
     return bool(len(rows)) and rows[-1] < FEET_BOTTOM * lab.shape[0]
@@ -595,6 +601,36 @@ def _sure_gender(tags: dict) -> str | None:
     return "f" if girl >= SWITCH_SURE and boy < SWITCH_OTHER else "m" if boy >= SWITCH_SURE and girl < SWITCH_OTHER else None
 
 
+# Gerçek mod beden bölmesi (2 Ara, kullanıcı v13 3:34 / 4:34-4:41): takip Skyler'i ve Walt'ı aynı ize bağlıyordu
+# (BB 136: ilk 15 örnek kadin_skor +0.035..+0.05, 200 kare boşluktan sonra Walt −0.01..−0.04; 156: Walt'ın eli +
+# sonradan giren Skyler saçı). JoyTag gerçek görüntüde 0.8'e çıkmadığı için yukarıdaki bölme hiç tetiklenmiyordu; iz
+# ortancası erkek → Skyler açık. YALNIZ güvenli yön: iz ortancası negatifken başta/sonda ≥ GOVDE_BOL_N örnekli kadın
+# parçası (ortanca ≥ GOVDE_BOL_KADIN, örneklerin ≥ %75'i ≥ 0) ayrılır; erkek yarısı zaten erkek sayılıyordu.
+GOVDE_BOL = __import__("os").environ.get("KS_GOVDE_BOL", "1") == "1"
+GOVDE_BOL_N, GOVDE_BOL_KADIN, GOVDE_BOL_ERKEK = 3, 0.015, -0.01
+GOVDE_BOL_SAC, GOVDE_BOL_GUCLU = 0.08, 0.03
+
+
+def _govde_kesim(ss: list) -> int | None:
+    k = [x["tags"].get("kadin_skor") for x in ss]
+    sac = [x["tags"].get("long_hair", 0) for x in ss]
+    if len(k) < 2 * GOVDE_BOL_N or any(v is None for v in k) or float(np.median(k)) >= 0:
+        return None
+    best = None
+    for i in range(GOVDE_BOL_N, len(k) - GOVDE_BOL_N + 1):
+        for kad, erk, sk in ((k[:i], k[i:], sac[:i]), (k[i:], k[:i], sac[i:])):
+            mk, me = float(np.median(kad)), float(np.median(erk))
+            # Kadın parçasında uzun saç izi ya da güçlü beden skoru: eğilen gömlekli Walt (749, 0.016, saç 0.0)
+            # ve el/kol parçası bölünmesin; kırmızılı kadın 2961 (0.016) saç 0.29 ile geçer
+            if not (float(np.median(sk)) >= GOVDE_BOL_SAC or mk >= GOVDE_BOL_GUCLU):
+                continue
+            uyum = sum(v >= 0 for v in kad) + sum(v < 0 for v in erk)     # işareti tutan örnek: en uzun doğru parça
+            if (mk >= GOVDE_BOL_KADIN and me <= GOVDE_BOL_ERKEK and sum(v >= 0 for v in kad) >= 0.75 * len(kad)
+                    and (best is None or uyum > best[0])):
+                best = (uyum, i)
+    return None if best is None else best[1]
+
+
 SPLIT_BODY_SURE = 9.0   # kapalı: bölmeyi engellemek kadın+erkek birleşik izi erkeğe çekiyordu; çözüm prep.py BODY_OVER_FACE
 
 
@@ -604,18 +640,25 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
     öndeki Deku'ya (1boy 0.98) atladı; Uraraka'nın sebebi Deku'yu karartıyordu. Yeni iz yeni numara alır."""
     tracks, frames = analysis["tracks"], analysis["frames"]
     nxt = max(map(int, tracks)) + 1 if tracks else 0
-    for tid in list(tracks):
+    # İkinci geçiş (beden bölmesi) ilk geçişin numaralarından SONRA numara alır: vlm_iz / vlm_icgor / avret önbellekleri
+    # ilk geçişin kimlikleriyle yazılmış, araya girince kayıyordu (3468 → 3517 iken 3543 oldu)
+    gecisler = (0, 1) if GOVDE_BOL and analysis.get("mod") == "gercek" else (0,)
+    for gecis_, tid in ((g_, t_) for g_ in gecisler for t_ in list(tracks)):   # list(tracks) geçiş başında alınır
         tr = tracks[tid]
         ss = tr["samples"]
-        lab = [_sure_gender(x["tags"]) for x in ss]
+        lab = [_sure_gender(x["tags"]) for x in ss] if gecis_ == 0 else []
         cut = None
-        for i in range(SWITCH_RUN, len(ss) - SWITCH_RUN + 1):
+        for i in range(SWITCH_RUN, len(ss) - SWITCH_RUN + 1) if gecis_ == 0 else ():
             before = [g for g in lab[:i] if g][-SWITCH_RUN:]
             after = [g for g in lab[i:] if g][:SWITCH_RUN]
             if (len(before) == SWITCH_RUN == len(after) and len(set(before)) == 1 and len(set(after)) == 1
                     and before[0] != after[0] and lab[i] == after[0]):
                 cut = i
                 break
+        govde_ = False
+        if cut is None and gecis_ == 1:
+            cut = _govde_kesim(ss)
+            govde_ = cut is not None
         if cut is None:
             continue
         # Kimlik teyidi: iki parçanın yüz vektörü aynı kişi diyorsa bölme (etiketleyici aynı kişiyi arkadan
@@ -631,7 +674,7 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
         # bölündü, ikinci yarısı erkek sayılıp açık kaldı). Bedenden kadın skoru iki yanda aynı yönde belirginse aynı kişi.
         kb = [x["tags"]["kadin_skor"] for x in ss[:cut] if "kadin_skor" in x["tags"]]
         ka = [x["tags"]["kadin_skor"] for x in ss[cut:] if "kadin_skor" in x["tags"]]
-        if kb and ka:
+        if kb and ka and not govde_:
             mb, ma = float(np.median(kb)), float(np.median(ka))
             if mb * ma > 0 and min(abs(mb), abs(ma)) >= SPLIT_BODY_SURE:
                 continue
@@ -650,6 +693,13 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
         # düşüyordu (BB 54:46-54:57 çekim 751: Walt'ın izi 3468 → 3517, render'da külot bantsız, 1 Ara 21:55)
         tracks[str(new)] = {**tr, "first": split, "samples": ss[cut:], "ust": tid}
         tr["samples"], tr["last"] = ss[:cut], last_old
+        if govde_:
+            # Beden bölmesi: iki parça ayrı kişi (_link_continuation bunları "devam" diye yeniden bağlamasın: BB 3519 Walt
+            # 136 Skyler'in devamı sayılıp kararıyordu); kadın parçası prep'te az örnekle de kadın sayılır
+            kb_ = float(np.median([x["tags"]["kadin_skor"] for x in tr["samples"]]))
+            ka_ = float(np.median([x["tags"]["kadin_skor"] for x in tracks[str(new)]["samples"]]))
+            (tr if kb_ > ka_ else tracks[str(new)])["govde_kadin"] = True
+            tr["govde_kardes"], tracks[str(new)]["govde_kardes"] = str(new), tid
 
 
 def _tara_seeds(analysis: dict, path: Path, shot_genders: dict,
@@ -1446,6 +1496,8 @@ def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, wor
     out_ = {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
     if disref_bilgi:
         out_["disref"] = disref_bilgi
+    if masks_ is not None:
+        masks_.alt_kaydet()
     return out_
 
 
@@ -1507,6 +1559,8 @@ def _link_continuation(analysis: dict, flagged: dict, masks_) -> None:
                 tp = pres[t]
                 for F in src:
                     fr = tracks[F]
+                    if tr.get("govde_kardes") == F:
+                        continue        # beden bölmesinin öbür yarısı: ayrı kişi (_split_identity_switch)
                     if 1 <= tr["first"] - fr["last"] <= CONT_GAP:
                         a_, b_ = edge_mask(F, True), edge_mask(t, False)
                     elif 1 <= fr["first"] - tr["last"] <= CONT_GAP:
@@ -1813,6 +1867,48 @@ class _Masks:
                 while len(self.cache) > 256:          # ~0.5 MB/kare
                     self.cache.pop(next(iter(self.cache)))
         return v
+
+    def ozet(self, f: int) -> tuple[int, int, list] | None:
+        """(yükseklik, genişlik, etiket başına [ymin, ymax, bx1, bx2] ya da None). bx: üst bant (ymin + 0.15·boy) piksellerinin
+        x aralığı (prep._under_male_head). Kalıcı önbellek WORK/maske_ozet.json, dosyanın mtime+boyutuyla doğrulanır.
+        decide her render'da (--only dahil) örnek karelerin maskelerini bacak kadrajı ve 'erkek kafası altında mı' için
+        açıyordu: decide'ın ~%45'i (BB, 2 Ara örnekleyici). Kaydetme: alt_kaydet()."""
+        if not hasattr(self, "_alt"):
+            p = self.work / "maske_ozet.json"
+            try:
+                self._alt = json.loads(p.read_text()) if p.exists() else {}
+            except ValueError:
+                self._alt = {}
+            self._alt_kirli = False
+        fp = self.work / "masks" / f"{f:06d}.png"
+        try:
+            st = fp.stat()
+        except OSError:
+            return None
+        k = str(f)
+        v = self._alt.get(k)
+        if v is not None and v[0] == st.st_mtime_ns and v[1] == st.st_size:
+            return v[2], v[3], v[4]
+        lab = self(f)
+        if lab is None:
+            return None
+        n = int(lab.max())
+        oz: list = [None] * n
+        for e in np.flatnonzero(np.bincount(lab.ravel(), minlength=n + 1)[1:]) + 1:
+            ys, xs = np.nonzero(lab == e)
+            band = ys <= ys.min() + 0.15 * (ys.max() - ys.min() + 1)
+            oz[e - 1] = [int(ys.min()), int(ys.max()), int(xs[band].min()), int(xs[band].max())]
+        self._alt[k] = [st.st_mtime_ns, st.st_size, int(lab.shape[0]), int(lab.shape[1]), oz]
+        self._alt_kirli = True
+        return lab.shape[0], lab.shape[1], oz
+
+    def alt_kaydet(self) -> None:
+        if getattr(self, "_alt_kirli", False):
+            p = self.work / "maske_ozet.json"
+            t = p.with_suffix(".part")
+            t.write_text(json.dumps(self._alt))
+            t.replace(p)
+            self._alt_kirli = False
 
 
 def _absorb_fragments(analysis: dict, flagged: dict, work: Path) -> None:

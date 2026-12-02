@@ -1054,7 +1054,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   zararsız bırakıldı, çıktı aynı. Kalan: onnx run, dilate dağınık; --only yayma 24 sn (prop_groups.pkl tamamı unpickle).
   (19:10) --only yayma 24 sn incelendi: ayrı süreçte gps 1.3 + propagate 1.5 + fill 5.8 sn (sıcak disk), kartlar 0.9, unpickle 0.1 → fark soğuk disk okuması; bırakıldı. Hafıza render-performance güncellendi.
   (19:24) FASTSTART KÖKTEN: render_video mp4 çıktısında -movflags +faststart + softsub.mux yeniden paketlemede (mux faststart'ı bozuyordu: moov sonda) + odak.py concat. Doğrulandı: --only mp4'te moov 36 < mdat 5650. Araçlardaki ayrı faststart adımları artık gereksiz ama zararsız.
-  (20:35) IC_GOR İZ DÜZEYİ (KABUL): çekim sorusu evet deyince çekimin TÜM izleri bel bandı alıyordu. Yalnız bu kuralla açılan
+  (~20:05) IC_GOR İZ DÜZEYİ (KABUL): çekim sorusu evet deyince çekimin TÜM izleri bel bandı alıyordu. Yalnız bu kuralla açılan
   37 iz (BB 33, Endgame 3, BTTF 1) kişi kırpımıyla aynı soruya soruldu, ızgarada bakıldı. Gerçekler: 466 Walt Jr. 0.93 + ayna
   yansıması 0.32, 729 gömlek+külot 0.67, 553 çıplak sırt 0.42, 751 Walt 0.99, BTTF uzak figür 0.73 (iç çamaşırlı; fazla
   DEĞİLmiş). Fazlalar ≤0.24: hastane 200/207, SWAT 295, 234, 675, Jesse 749/751, askıdaki kot 2376, Endgame Tony+çocuk;
@@ -1065,8 +1065,40 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   render_regresyon 200/7 aynı. Set #27 yeniden render: yalnız 105-107 sn farklı (çocuk siluetinde baş da kapalı, güvenli).
   (20:09) BTTF #10 iz 183 (iç çamaşırlı uzak figür): 74-93.8 sn disref 'peeping tom' ile tümüyle ATLANIYOR, çıktıda yok → ne kaçan ne fazla; bant tartışması anlamsız.
   (20:09) #27 Morgan arkadan karanlıkta (iz 49, çekim 20): JoyTag child 0.0 (önden 0.9) → çocuk muafiyeti yok, siluet. Kimlik/renk ile muafiyet taşımak benzer giyimli kadında kaçan riski; güvenli yön, bırakıldı.
-  (~20:55) RENDER DÖNGÜSÜ 2: model bazında ONNX süresi (sarmalayıcı): faceparse 14.3 sn, yüz tespiti 9.2 → döngünün çoğu
+  (~20:20) RENDER DÖNGÜSÜ 2: model bazında ONNX süresi (sarmalayıcı): faceparse 14.3 sn, yüz tespiti 9.2 → döngünün çoğu
   Python/numpy. cProfile thread'lerle bozuluyor → kendi örnekleyicim (5 ms, sys._current_frames; scratchpad ornekle.py):
   face_open_hijab %26, baş payı elips dilate %10, regions.at %8, face_masks_at %8, decide (--only'de bile tam film) %19.
   render.elips_dilate: elips = farklı yarı genişlikli dikdörtgenlerin birleşimi (cv2 ile 700 rastgele testte birebir) +
   dolu kutuya kırpma; baş payı ve _cekirdek (tam kare maske!) bunu kullanıyor. Döngü 114 → 98.7 sn, 2001 kare BİT BİT aynı.
+
+## KULLANICI GERİ BİLDİRİMİ v13 (2 Ara 20:51) — kaynak zamanları eşlendi (scratchpad esle13.py, v13 karesi ↔ kaynak)
+- [ ] A v13 1:10 (kaynak 1:39.5, çekim 30, iz 48/49/51 işaretsiz): Jesse gereksiz kararıyor.
+- [ ] B v13 1:18 (1:47.5, çekim 32, iz 56): Walt'ın popo bölgesi neredeyse açık, bant eksik; civarda sürekli titreme →
+      bant tutmuyorsa tam beden.
+- [ ] C v13 1:25 (1:54.5, çekim 33): Jesse hâlâ karartılıyor (pantolonu var).
+- [ ] D Görüntü #2 (külot görünüyor), #3 (bacaklar görünüyor) — aynı RV sahnesi, zaman verilmedi.
+- [ ] E v13 3:34 (4:14.3, çekim 47, iz 136 İŞARETSİZ): yatakta kadın tamamen karartmasız. "İyiydik bu konuda?" → regresyon mu?
+- [ ] F v13 4:34 / 4:37 (5:14-5:17, çekim 60, iz 155-157 işaretsiz): kadın kolu, saçı açık.
+- [ ] G v13 4:41 (5:21.3, çekim 62, iz 165 kadin 0.89): ızgara (kafes) arkasındaki kadın sansürsüz. KULLANICI: "büyük sorun, yoğunlaş".
+- [ ] H v13 6:47 (7:27.3, çekim 98, iz 586 kadin 0.62): erkek öğrenci kız sanılıp karartılmış.
+Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect".
+- [ ] I Görüntü #9 = v13 12:15.2 (kaynak 13:03.4, çekim 176 parti): arkadaki sarışın kadın 1387 işaretsiz (yüzü adamın
+      arkasında, yalnız saç; kadin_skor −0.03, long_hair 0); sağ alttaki kadının (1384) bacağı sahipsiz bölgede açık.
+- [ ] J v13 17:49 (kaynak 21:17.1-21:21.5) atlandı: VideoSkip "sex 2" = Walt oto yıkamada istifa ederken kasığını tutma
+      hareketi (21:19). Kullanıcı "atlanmamalıydı belki de" → KARAR SORULDU (kaba el hareketi atlansın mı).
+- E/F teşhis: KARIŞIK İZ. Takip Skyler'i ve Walt'ı aynı ize bağlıyordu (136: ilk 15 örnek kadin_skor +0.04, 200 kare
+  boşluk, sonra Walt −0.02; 156: Walt eli + Skyler saçı); JoyTag 0.8'e çıkmadığı için kimlik bölmesi tetiklenmiyor →
+  iz ortancası erkek. ÇÖZÜM video._govde_kesim (beden skoru bölmesi, yalnız güvenli yön, ikinci geçiş numaralandırma,
+  uzun saç ya da güçlü skor şartı; kardeş devam bağı yok; kadın parçası 3 örnekle sayılır). BB 7 bölme, kırpımla
+  denetlendi (Walt 749 / el parçası elendi). 155 saatli kol: UZUV_KADIN 0.015→0.009 (BB'de yalnız 155 eklendi).
+- [ ] K Görüntü #10: camdan atlayan adamın (kırmızı iç çamaşırı) bacakları anlık açık.
+- [ ] L v13 26:28: bıyıklı Jesse kadın sanılıp karartılmış.
+- [ ] M v13 ~28:10: pantolonlu Walt karartılmış.
+- A/C teşhis: Jesse izi 51/65 JoyTag "ten" ortancası 0.12-0.13 (TEN_ETIKET_ESIK 0.1) → ten_iz → komşu çekim zinciri
+  (Walt'ın iç çamaşırlı çekiminden) → tam_yedek: baş hariç tüm beden.
+- [ ] N v13 29:09 gereksiz atlama (?)
+- [ ] O v13 30:51 Walt göbek-diz bandı gereksiz (pantolonlu)
+- [ ] P v13 36:23 (#11) anlık açılma, karanlık yakın plan bacak
+- [ ] Q v13 44:44/44:46 (#12/#13) çölde iç çamaşırlı Walt bacak açık
+- [ ] R v13 45:17 (#14) iç çamaşırlı Walt, bant kısmi; 45:38 (#15) RV sürerken bacak tamamen açık
+- [ ] S v13 49:06 (#16) uzakta yürüyen iç çamaşırlı Walt karartmasız
