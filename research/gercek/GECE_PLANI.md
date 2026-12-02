@@ -1011,3 +1011,7 @@ olduğuna göre: bikini gibi göğüs/kalça yarı açıksa atla; atlet + dize k
   kadraj-içi örtülü kalçalarda (164 parti, 207, 301, 302, 675) giyinik kişiye; daraltınca 12 çekim / ~514 kare. Kalan fazla:
   164/207/302 yakın plan giyinik sırt (çekim düzeyi açık yayılımı), kabul (kaçan > fazla). Doğru: 44, 729, 738.
   Bant regresyonu 15 vaka (729 eklendi), OMUZ=0'da 729 düşüyor. v13 09:21'de 3 düzeltmeyle yeniden başladı (odak 34/466/729 DOĞRULANDI).
+  (09:25) v13 odak (son kod, OMUZ_ALT dahil) DOĞRULANDI: 34/466/729 kapalı, 728 uzak figür bantlı. Tam render sürüyor; bitince denetim_v13 + taşıma kontrolü.
+  (09:41) GÖZLEM: tam render'da 'yayma' ile ilk kare arasında 13 dk sessiz evre (odak --only'de ~1 dk). İterasyon hızı adayı: render bitince cProfile ile hangi adım (avret hazirla quiet? Serit init? regions?) — RAM yüzünden render sürerken profillemedim.
+  (10:01) 13 dk evre daraltma: avret.json yeniden yazılmadı (08:51) → avret hazirla değil. Sessiz aralık 'yayma' satırı (09:28) ile ilk kare (09:41) arası: cached_fill sonrası _Regions(...) / Serit init / altyazı tarama önbellekli. Render bitince yalnız init'i cProfile'la.
+  (10:21) video.py: KS_ZAMANLA=1 init damgaları (plan+yüz hazırlığı / regions / avret+altyazı). Bir sonraki tam render'da açık koş.

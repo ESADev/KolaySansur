@@ -196,3 +196,7 @@
 2026-12-02 08:22	2026-12-02 08:36	ilerleme	IC_GOR (466 boxer) kabul; tarama 80/80 bitti; v13 odak doğrulandı, tam render başladı; out/ klasör düzeni
 2026-12-02 08:36	2026-12-02 08:45	ilerleme	avret önbelleği içerik imzası (mtime değişimi önbelleği silmiyor); bant regresyonuna 34+466 eklendi (14 vaka)
 2026-12-02 08:45	2026-12-02 09:24	ilerleme	729 kaçağı bulundu (tarama kapsamı ic_gor'suzdu) + OMUZ_GOVDE düzeltmesi, fazla daraltma, regresyon 15; v13 yeniden
+2026-12-02 09:19	2026-12-02 09:25	ilerleme	v13 odak son kodla doğrulandı, commit 05d0d9e
+2026-12-02 09:31	2026-12-02 09:41	ilerleme	v13 tam render izleme, 13 dk sessiz evre tespiti
+2026-12-02 09:53	2026-12-02 10:01	ilerleme	13 dk evre: avret hazirla elendi, aday _Regions init
+2026-12-02 10:15	2026-12-02 10:21	ilerleme	KS_ZAMANLA init ölçüm damgaları

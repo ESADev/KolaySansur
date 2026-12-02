@@ -2580,6 +2580,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
 
     cap = cv2.VideoCapture(src)
     masks = _Masks(work)
+    _zam = (lambda ad, _t=[time.time()]: print(f"  [zaman] {ad}: {time.time() - _t[0]:.1f} sn", file=sys.stderr)) \
+        if __import__("os").environ.get("KS_ZAMANLA") == "1" else (lambda ad: None)  # init evresi ölçümü (BB tam render 13 dk sessiz)
     frames_ = analysis["frames"]
 
     def heads_at(i):
@@ -2907,7 +2909,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     m &= ~sac_
         return m
 
+    _zam("plan+yüz hazırlığı")
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
+    _zam("regions")
     # Avret şeridi: tamamen karartılmamış her kişide göbek-diz arası teni açıksa yalnız o bant kararır (gercek/avret.py)
     serit = None
     if avret is None:
@@ -2937,6 +2941,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             guard = HardsubGuard()
         if not quiet:
             print(f"  gömülü altyazı koruması: {'açık' if guard else 'kapalı (altyazı bulunamadı)'}", file=sys.stderr)
+    _zam("avret+altyazı")
     t0, idx, written = time.time(), -1, 0
     kart_gor = son_yazilan = None
     last = len(skip)
