@@ -200,3 +200,9 @@
 2026-12-02 09:31	2026-12-02 09:41	ilerleme	v13 tam render izleme, 13 dk sessiz evre tespiti
 2026-12-02 09:53	2026-12-02 10:01	ilerleme	13 dk evre: avret hazirla elendi, aday _Regions init
 2026-12-02 10:15	2026-12-02 10:21	ilerleme	KS_ZAMANLA init ölçüm damgaları
+2026-12-02 16:39	2026-12-02 16:54	yontem	init evresi ölçümü: cached_fill'e daraltıldı, cProfile
+2026-12-02 16:36	2026-12-02 16:56	ilerleme	BB v13 denetim+taşıma tamam, regresyon 15/15 yeni yolda
+2026-12-02 16:53	2026-12-02 17:01	ilerleme	ks-inceleme kalıcı servis; profil bekleniyor
+2026-12-02 16:57	2026-12-02 17:12	ilerleme	fill_masks dilate kök nedeni + hızlandırma
+2026-12-02 17:07	2026-12-02 17:32	ilerleme	render_regresyon yeni stabilize; 521 yanlış alarm (erkek başı)
+2026-12-02 17:14	2026-12-02 17:49	ilerleme	denetim kafa düşümü + aralık sıralama, pozitif kontrol 729; korpus ic_gor GPU

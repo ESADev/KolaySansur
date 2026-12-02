@@ -39,11 +39,12 @@ if os.environ.get("KS_ANLATIM") == "1":
             kart[a_:b_] = True; skip[a_:b_] = False
 vl = json.loads((w / "vlm.json").read_text()) if (w / "vlm.json").exists() else {}
 s = A.Serit(an, A.oku(w), _Masks(w), vl)
-src = [i for a, b in only for i in range(a, b + 1)] if only else list(range(N))
+src = sorted({i for a, b in only for i in range(a, b + 1)}) if only else list(range(N))  # render çıktısı zaman sırasında (ters --only kayıyordu)
 src = [i for i in src if not skip[i]]
 o = cv2.VideoCapture(cikti); k_ = cv2.VideoCapture(an["source"]); k_.set(1, src[0]); prev = src[0] - 1
 kotu = defaultdict(list); n_bant = 0
 RESIM = os.environ.get("KS_DENETIM_RESIM"); en_kotu = {}
+KAFA_DUS = os.environ.get("KS_DENETIM_KAFA", "1") == "1"
 if RESIM:
     Path(RESIM).mkdir(parents=True, exist_ok=True)
 for i in src:
@@ -60,10 +61,17 @@ for i in src:
         continue
     n_bant += 1
     mm = cv2.resize(m.astype(np.uint8), (b.shape[1], b.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
-    # Zaten karanlık piksel karartılınca fark çıkmaz (BB kokpit gölgesi: örtü 0.31, parlakta 1.0) → yalnız parlak pikseller
     if ALT:
         ys_ = np.where(mm.any(axis=1))[0]
         mm[:int(ys_.min() + 0.35 * (ys_.max() - ys_.min() + 1))] = False
+    # Render erkek bandında kafayı/saçı açık bırakır (video.py BANT_KAFA); beklenen maske de kafa kutusunu düşsün, yoksa
+    # yakın planda açık kafa "düşük örtü" sayılıyordu (BB 2488.8 gaz maskeli Walt, 2 Ara). Kutu %20 genişletilir.
+    if KAFA_DUS:
+        for c in an["frames"][an["frames"][i].get("dup", i)].get("chars", []):
+            for x1, y1, x2, y2 in c.get("heads", []):
+                pw, ph = 0.2 * (x2 - x1), 0.2 * (y2 - y1)
+                mm[max(0, int(y1 - ph)):max(0, int(y2 + ph)), max(0, int(x1 - pw)):max(0, int(x2 + pw))] = False
+    # Zaten karanlık piksel karartılınca fark çıkmaz (BB kokpit gölgesi: örtü 0.31, parlakta 1.0) → yalnız parlak pikseller
     mm &= b.astype(int).sum(2) > 150
     if mm.sum() < 200:
         continue

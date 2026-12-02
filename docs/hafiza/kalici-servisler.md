@@ -4,7 +4,7 @@ description: KolaySansur korpus işleri 2026-11-27'den beri kalıcı systemd use
 metadata:
   type: project
 ---
-2026-11-27 21:10'da kullanıcı 2 günlüğüne gitti, kapanma/yeniden açılma önlemi istedi. Kurulan: ks-gpu.service,
+2026-11-27 21:10'da kullanıcı 2 günlüğüne gitti, kapanma/yeniden açılma önlemi istedi. Kurulan: ks-gpu.service, ks-inceleme.service (sayfa, 2 Ara),
 ks-indir.service, ks-uyanik.service (uyku engeli), ks-vpn.timer; `loginctl enable-linger` açık. Ayrıntı ve
 kapatma komutları research/gercek/GECE_PLANI.md "2 günlük kalıcı kurulum".
 

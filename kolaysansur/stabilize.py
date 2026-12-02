@@ -253,6 +253,19 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
     return res
 
 
+def _genislet(m: np.ndarray, kernel: np.ndarray) -> np.ndarray:
+    """cv2.dilate(m, kernel) ile birebir aynı, ama yalnız m'nin sınır kutusu + çekirdek yarıçapı üzerinde."""
+    ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
+    out = np.zeros(m.shape, bool)
+    if not len(ys):
+        return out
+    r = kernel.shape[0] // 2
+    y0, y1 = max(ys[0] - r, 0), min(ys[-1] + r + 1, m.shape[0])
+    x0, x1 = max(xs[0] - r, 0), min(xs[-1] + r + 1, m.shape[1])
+    out[y0:y1, x0:x1] = cv2.dilate(m[y0:y1, x0:x1].astype(np.uint8), kernel).astype(bool)
+    return out
+
+
 def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None) -> dict[int, np.ndarray]:
     """Benzersiz kare → dedektör bölgesine EKLENECEK yayılan maske (küçük, bool; kafalar render'da düşülür)."""
     frames = analysis["frames"]
@@ -273,10 +286,18 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None
         if not det:
             continue
         dk = sorted(det)
+        zones = {}
         for i, conf in confs.items():
             p = pm[i]
             near = sorted(dk, key=lambda k: abs(k - i))[:2]
-            zone = cv2.dilate(np.any([det[k] for k in near], 0).astype(np.uint8), kernel).astype(bool)
+            # Bölge yalnız en yakın iki tespit karesine bağlı; ardışık kareler aynı çifti paylaşıyor. Tam boy
+            # dilate bölüm render'ının ilk 11 dk'sıydı (BB S01E01 profil, 2 Ara: 47k çağrı × 14 ms) → çift başına
+            # bir kez ve yalnız birleşimin sınır kutusu (+CLIP_PX) üzerinde (sonuç birebir aynı).
+            zk = tuple(near)
+            zone = zones.get(zk)
+            if zone is None:
+                zone = _genislet(np.any([det[k] for k in near], 0), kernel)
+                zones[zk] = zone
             p = p & zone
             d = det.get(i)
             if d is not None and d.any():

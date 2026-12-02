@@ -21,6 +21,9 @@ sebeple "açılmıyor" oldu:
 Kullanıcı bilgisayarı 29-30 Kasım'da iki kez kapattı: systemd-run birimleri (render, A/B ölçüm, sayfa) ve scratchpad
 tamamen silindi, iki render baştan başladı. Uzun işlerin çıktısını out/ altına yaz, açılışta ilk iş sayfayı başlat.
 
+KALICI ÇÖZÜM (2 Ara 2026, 3. kez reboot sonrası kapalı bulundu): ~/.config/systemd/user/ks-inceleme.service (enable, Restart=always —
+Tailscale adresi açılışta henüz yoksa bind hatası yeniden denenir). systemd-run ile sayfa AÇMA.
+
 Ayrıca: Bash sandbox'ı içinden curl yerel servise "refused" alabilir; servis testinde sandbox dışı dene.
 
 **Why:** Kullanıcı geri bildirimi telefondan veriyor; sayfa açılmazsa saatlerce geri bildirim gelmiyor (bugün ~9 sa
