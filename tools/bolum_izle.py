@@ -33,7 +33,18 @@ def adim(ad, cmd, logf):
 
 def main(dizi, sezon, bolum, imdb):
     slug = re.sub(r"\W+", "_", dizi.lower()).strip("_") + f"_s{sezon:02d}e{bolum:02d}"
-    D = KAYNAK / slug; W = D / "is"; W.mkdir(parents=True, exist_ok=True)
+    import os
+    # KS_BOLUM_IS=is_hizli: ayrı çalışma dizini + çıktı adı (ör. fp16 hızlı mod yavaş modun yanında). Analizden bağımsız
+    # küçük girdiler (tarama, altyazı, döküm, sözlü karar, VideoSkip, kullanıcı istisnaları) ana is/'den kopyalanır.
+    ek = os.environ.get("KS_BOLUM_IS", "is")
+    D = KAYNAK / slug; W = D / ek; W.mkdir(parents=True, exist_ok=True)
+    if ek != "is":
+        import shutil
+        for ad_ in ("tara.npz", "klip.srt", "asr.json", "sozlu.json", "disref_haric.json"):
+            if (D / "is" / ad_).exists() and not (W / ad_).exists():
+                shutil.copy2(D / "is" / ad_, W / ad_)
+        if (D / "is" / "disref").is_dir() and not (W / "disref").exists():
+            shutil.copytree(D / "is" / "disref", W / "disref")
     # Bölüm koduyla eşleşen dosya: sezon paketinden parça sınırı yüzünden başka bölümler de iniyor (BB e02 klasöründe
     # e04/e07 tam boy; ilk büyük mkv seçilince yanlış bölüm analiz edilirdi)
     kod = re.compile(rf"(?i)s{sezon:02d}e{bolum:02d}(?!\d)")
@@ -99,7 +110,8 @@ def main(dizi, sezon, bolum, imdb):
         os.environ["KS_SOZLU"] = "1"; os.environ["KS_ANLATIM"] = "1"
     except Exception as e:      # noqa: BLE001
         log(f"sözlü süzgeç atlandı: {e}")
-    out = IZLE / f"{dizi.replace(' ', '.')}.S{sezon:02d}E{bolum:02d}.kolaysansur.mp4"
+    out = IZLE / (f"{dizi.replace(' ', '.')}.S{sezon:02d}E{bolum:02d}.kolaysansur"
+                  + ("" if ek == "is" else "." + ek.removeprefix("is_")) + ".mp4")
     tmp = W / "render.mp4"
     # Render ÖNCESİ kaynak taraması (1 Ara 2026 dersi: v1→v7 yedi render, her kaçak kaynak+maske ile önceden görülebilirdi).
     # Karar dosyası henüz yoksa (ilk render) decide'ı render yapacak; tarama varsa önceki kararla koşar.
