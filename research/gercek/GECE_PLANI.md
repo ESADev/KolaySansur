@@ -1171,3 +1171,9 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   prep KS_ERKEK_YUZ=1 ile vlm_erkek kuralını uygular. Korpus aday sayısı tools/ab/erkek_yuz_say.py: 214 (GoT 106, BB e01 17,
   e02 5 ve 1313 içinde). A/B SIRASI (GPU boşken): 10 çalışmaya --erkek-yuz, sonra ab_gen taban / KS_ERKEK_YUZ=1, ab_kars.
   Kabul: kaçan artışı 0, BB e02 42:05 küvet atlaması düşmeli; açılan her izin karesine bak.
+- (3 Ara 05:40) BB S01E02 BİTTİ: ~/Videos/izle/Breaking.Bad.S01E02.kolaysansur.mp4 (45:08, 7 atlama/184 sn). Denetim bende:
+  erkek bant adayı 4 (hepsi giyinik: sarı tulumlu Jesse, pantolonlu Walt → bant gerekmez). İç tarama 127 çekim/44 sayfa,
+  örnek sayfalar: 1:09 siluet kaynağın kendi ışığı (karartma değil); sınıf/Skyler doğru. HATA (fazla, erkek başı):
+  47:25-47:28 çekim 547 iz 1417 gaz maskeli Jesse arkadan tam karartılmış (kadin:0.85). Yüz cinsiyeti tek yüz örneğinden
+  "female" (maske), beden +0.039 → yuzlu adayı değil (beden < 0 istiyor). ADAY: yuzlu'ya ≤ 2 yüz örnekli kadın kararı da
+  girsin (zayıf yüz kanıtı); VLM arkadan/maskeliyi ayırır mı belirsiz (586 dersi) → önce bu izde tek kırpım dene.
