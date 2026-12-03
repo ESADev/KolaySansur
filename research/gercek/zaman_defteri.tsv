@@ -235,3 +235,4 @@
 2026-12-03 04:41	2026-12-03 05:20	ilerleme	S01E02 render denetimi (erkek bant, iç tarama örnekleri, 547 baş fazlası)
 2026-12-03 05:20	2026-12-03 05:22	yöntem	FACE_MIN_N tek yüz zaafı incelemesi; yuz_zayif sınıfı + A/B sırası
 2026-12-03 05:22	2026-12-03 05:41	ilerleme	v15 geri bildirim klibi kare denetimi
+2026-12-03 05:41	2026-12-03 06:11	ilerleme	fp16 A/B analizi: JoyTag 4.3× ama kaçan (iz 130) → RED; render maskesiz kare hatası düzeltildi

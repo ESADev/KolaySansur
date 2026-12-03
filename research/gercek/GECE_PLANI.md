@@ -1184,3 +1184,11 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
 - (3 Ara 05:50) v15 geri bildirim klibi (~/Videos/izle/Breaking.Bad.S01E01.geribildirim.v15.mp4, 119 sn) bende denetlendi:
   3 sn aralıklı 40 kare + 1:43-1:47 (R alev) büyük kareler. Walt'ın bel-diz bandı alev sahnesinde her karede (SERIT_KAYIP),
   çöl iç çamaşırı sahneleri bantlı, açık kalan yok. Kullanıcıya verilebilir.
+- (3 Ara 06:30) fp16 A/B sonucu (BB e01 3:00-7:00, 5805 kare). İki kolun render'ı çöktü: yüz açıklığı dalı maskesiz karede
+  (kişisiz karede maske dosyası yok) cv2.resize(None) → video._etiket (sıfır harita) ile DÜZELDİ, tam bölümlerde rastlanmamıştı.
+  Hız: JoyTag fp16 73.2 → 17.1 ms/çağrı (4.3×), model toplamı 512 → 398 sn. En pahalı rtmdet kişi segmentasyonu
+  (46 ms, %45-54) "hafif" grupta, o kol render hatasıyla ölçülmedi (yeniden koşulacak).
+  KALİTE: RED (şimdilik) JoyTag fp16 (LayerNorm fp32 fallback açıkken bile). İşaretli 53 → 49; iz 130 (yüzü belirgin kadın,
+  1girl 0.96) fp16'da işaretsiz → KAÇAN. Yüz cinsiyeti JoyTag+genderage birleşimi; belirsiz 5 yüz örneğinde fp16 farkı
+  0.05-0.19 → ortalama 0.335 → 0.265 < FACE_MEAN_SURE 0.3 → None, beden negatif → açık. Etiket farkı ort 0.03, p99 0.19,
+  max 0.69. Ayrıca _face_gender ortalaması kırılgan: 5 güçlü kadın yüzü (0.8-0.95) belirsiz örneklerle sulanıyor (ayrı aday).

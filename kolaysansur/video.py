@@ -1962,6 +1962,15 @@ def to_guvenli_izle(decision: dict) -> list[dict]:
 OWN_HEAD_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))   # 15→7 (2026-11-30 #7 Airplane 31 sn: öndeki pilotun kafası kadının saçını açıyordu)
 
 
+def _etiket(masks, f: int, w: int, h: int) -> np.ndarray:
+    """Kare f'nin etiket haritası (w×h). Kişi bulunmayan karede maske dosyası yazılmaz → sıfır harita (arka plan). Yüz
+    açıklığı dalı maskesiz karede yüz bulunca çöküyordu (fp16 A/B BB 3:00-7:00 kesiti, 3 Ara)."""
+    m = masks(f)
+    if m is None:
+        return np.zeros((h, w), np.uint8)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_NEAREST)
+
+
 class _Masks:
     """Küçük etiket haritaları, önbellekli."""
     def __init__(self, work: Path):
@@ -3004,7 +3013,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             if fw < SAHIPSIZ_MIN_PX:
                 continue
             if lab_ is None:
-                lab_ = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+                lab_ = _etiket(masks, src_i, w, h)
             cy, cx = min(max((y1 + y2) // 2, 0), h - 1), min(max((x1 + x2) // 2, 0), w - 1)
             if lab_[cy, cx] != 0 or lab_[max(0, y1):y2, max(0, x1):x2].astype(bool).mean() > SAHIPSIZ_ETIKET:
                 continue
@@ -3018,7 +3027,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         if not kutular:
             return None
         if lab_ is None:
-            lab_ = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+            lab_ = _etiket(masks, src_i, w, h)
         ek = np.zeros((h, w), bool)
         for x1, y1, x2, y2 in kutular:
             fw, fh = x2 - x1, y2 - y1
@@ -3282,7 +3291,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 if serit is not None and str(t) in serit.odak and int(serit.shot[src_i]) in serit.odak[str(t)]:
                     continue
                 if labels is None:
-                    labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+                    labels = _etiket(masks, src_i, w, h)
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
                 if bant_yalniz is not None and bant_yalniz.any():
                     # Avret bandı kafa kutusuyla açılmaz: bulanık yakın planda dedektör bütün kareyi kafa sanıyor (BB 3:17,
@@ -3308,7 +3317,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                         # çoğunluğu) ve boş arka planın üstünde açar: kabuk/oval yanındaki kişinin bedenine taşınca
                         # kadının kıyafetini açıyordu (#7 Airplane 31 sn, pilotun yüzü, kullanıcı 30 Kas sabah)
                         if labels is None:
-                            labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+                            labels = _etiket(masks, src_i, w, h)
                         lab_ = labels[fm]
                         say_ = np.bincount(lab_[lab_ > 0]) if (lab_ > 0).any() else None
                         if say_ is not None:
