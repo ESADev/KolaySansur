@@ -1225,3 +1225,4 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   Hafif grup fp16 tek klipte: açılan 5 bölümün 2 büyüğü fp32'nin erkek fazlası, 3'ü < %1.5; fazladan kararan 3 küçük bölüm.
   Kaçan görülmedi → RED değil, BELİRSİZ-OLUMLU (rtmdet 1.5×). Kabul için ikinci, kadın yoğun bir kesitte A/B gerekir.
   DERS (ikinci kez bu gece): karanlık sahnede ten alanının kime ait olduğunu aydınlatılmış kaynak kareyle doğrula.
+- (3 Dec 08:21) NOT: bu gecenin 07:25-08:50 başlıklı GECE_PLANI notlarındaki saatler elle yazıldı ve ileri kaymış (gerçek yazım ~07:00-08:20); zaman_defteri.tsv satırları doğru (date). Bundan sonra plan notları da $(date) ile. Hafif fp16 ikinci A/B başladı: e02 9:00-13:00 (Skyler, sınıf), out/hiz2.
