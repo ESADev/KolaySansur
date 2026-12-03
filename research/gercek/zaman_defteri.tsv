@@ -226,3 +226,4 @@
 2026-12-03 01:03	2026-12-03 01:21	ilerleme	S01E02 VideoSkip listesi ve anlatım kartı durumu incelemesi
 2026-12-03 01:21	2026-12-03 01:43	yöntem	ORT TensorRT EP belgesi: dinamik şekil yeniden derleme, ısınma, LN fp32
 2026-12-03 01:43	2026-12-03 02:42	ilerleme	analiz içi VLM CPU→GPU (GPU boşta bekliyordu)
+2026-12-03 02:42	2026-12-03 03:02	ilerleme	kiyafet_cekimleri saf fonksiyon + test (BB e01 aynı: 208/310/605)

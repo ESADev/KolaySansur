@@ -56,7 +56,7 @@ diyebiliyor; kırpımların ≥ %75'i ≤ 0.25 ise iz erkek sayılır.
 
 ## Doğrulama
 
-- `tests/test_mantik.py`: saf mantık testleri (disref süzgeci, kullanıcı istisnası, bant kaydırma, giyinik imzası).
+- `tests/test_mantik.py`: saf mantık testleri (disref süzgeci, kullanıcı istisnası, bant kaydırma, giyinik imzası, kıyafet aralığı).
 - `tools/bant_regresyon.py`: düzeltilmiş kaçak karelerin altın maskesini ≥ %95 kapatmalı. Yeni kare eklerken pozitif
   kontrol yap: kuralı ortam değişkeniyle kapatınca test o kareyi yakalamalı.
 - `tools/odak.py --list research/gercek/geri13_sahneler.json`: kullanıcı geri bildirim sahnelerinin kısa klibi.

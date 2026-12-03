@@ -45,6 +45,19 @@ def test_giyinik_imzasi():
     assert not A._giyinik(iz(denim=0.9))                 # kot önlük: denim imza değil (BB 2881)
 
 
+def test_kiyafet_cekimleri():
+    # 10 sn'lik çekimler, fps 1: çekim i = [10i, 10i+9]
+    sh = [(10 * i, 10 * i + 9) for i in range(40)]
+    # 2 ve 6 arası boşluk 31 sn ≤ 90 → 2..6; uçlar 15 sn: 1 (6 sn önce) ve 7 (1 sn sonra), 0 ve 8 (11 sn) da ≤ 15
+    k = A.kiyafet_cekimleri([2, 6], sh, 1.0, sn=90, uc=15)
+    assert set(range(2, 7)) <= k and {0, 1, 7, 8} <= k and 9 not in k
+    # Uzak tohumlar (boşluk > sn) birleşmez; tek tohum genişlemez
+    assert A.kiyafet_cekimleri([2, 30], sh, 1.0, sn=90, uc=15) == set()
+    assert A.kiyafet_cekimleri([5], sh, 1.0, sn=90, uc=15) == set()
+    # Üç tohum zinciri: 2-6 ve 6-12 (boşluk 51 sn) birleşir
+    assert set(range(2, 13)) <= A.kiyafet_cekimleri([2, 6, 12], sh, 1.0, sn=90, uc=0)
+
+
 if __name__ == "__main__":
     n = 0
     for ad, f in sorted(globals().items()):

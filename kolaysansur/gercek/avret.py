@@ -310,6 +310,27 @@ def kol_maskesi(kp: np.ndarray, shape: tuple) -> np.ndarray:
     return m.astype(bool)
 
 
+def kiyafet_cekimleri(tohum: list, shots: list, fps: float, sn: float | None = None, uc: float | None = None) -> set:
+    """Kıyafet (iç çamaşırı) sahnesi çekimleri. Ardışık tohumlar arası boşluk ≤ sn ise aradaki bütün çekimler girer.
+    Aralık uçları uc sn genişler: sahne tohumdan sonra kısa süre sürüyor (BB 521 41:21 Walt külot yakın planı, son tohum
+    519 41:24'te bitiyor; v13 36:23 anlık açılma). Tek tohum genişlemez (BB 125 oto yıkama gürültüsü).
+    shots: [(bas_kare, son_kare), ...]."""
+    sn = KIYAFET_SN if sn is None else sn
+    uc = KIYAFET_UC if uc is None else uc
+    out: set = set()
+    for a, b in zip(tohum, tohum[1:]):
+        if 0 < b - a and (shots[b][0] - shots[a][1]) / fps <= sn:
+            out |= set(range(a, b + 1))
+    ek = set()
+    for sh in out:
+        for d in (-1, 1):
+            k = sh + d
+            while 0 <= k < len(shots) and k not in out and \
+                    (shots[k][0] - shots[sh][1] if d > 0 else shots[sh][0] - shots[k][1]) / fps <= uc:
+                ek.add(k); k += d
+    return out | ek
+
+
 def _giyinik(tr: dict) -> bool:
     """İzin JoyTag ortancalarında giyinik imzası: yelek / kot / kırmızı gömlek / pantolon. Denim değil: kot önlük
     (BB 2881 Walt önlük + külot, denim 0.16)."""
@@ -782,20 +803,7 @@ class Serit:
             md_ = lambda tr, ks: float(np.median([max(x["tags"].get(k, 0) for k in ks) for x in tr["samples"]]))
             tohum_ = sorted(set(tohum_) | {tr["shot"] for tr in analysis["tracks"].values()
                                            if len(tr.get("samples") or []) >= 3 and md_(tr, ("underwear",)) >= KIYAFET_IZ})
-            self.kiyafet: set = set()
-            for a_, b_ in zip(tohum_, tohum_[1:]):
-                if 0 < b_ - a_ and (shots_[b_][0] - shots_[a_][1]) / fps_ <= KIYAFET_SN:
-                    self.kiyafet |= set(range(a_, b_ + 1))
-            # Aralık uçları KIYAFET_UC sn genişler: sahne tohumdan sonra kısa süre sürüyor (BB 521 41:21 Walt külot yakın
-            # planı, son tohum 519 41:24'te bitiyor; v13 36:23 anlık açılma)
-            uc_ = set()
-            for sh in set(self.kiyafet):     # yalnız ≥ 2 tohumlu aralıklar (tek tohum: BB 125 oto yıkama gürültüsü)
-                for d in (-1, 1):
-                    k_ = sh + d
-                    while 0 <= k_ < len(shots_) and k_ not in self.kiyafet and \
-                            (shots_[k_][0] - shots_[sh][1] if d > 0 else shots_[sh][0] - shots_[k_][1]) / fps_ <= KIYAFET_UC:
-                        uc_.add(k_); k_ += d
-            self.kiyafet |= uc_
+            self.kiyafet: set = kiyafet_cekimleri(tohum_, shots_, fps_)
             for t, tr in analysis["tracks"].items():
                 if tr["shot"] not in self.kiyafet or not tr.get("samples"):
                     continue
