@@ -58,6 +58,15 @@ def test_kiyafet_cekimleri():
     assert set(range(2, 13)) <= A.kiyafet_cekimleri([2, 6, 12], sh, 1.0, sn=90, uc=0)
 
 
+def test_vlm_erkek():
+    from kolaysansur.gercek.prep import vlm_erkek
+    assert vlm_erkek([0.05, 0.1, 0.2])                   # BB 2122 Jesse karanlık yüz
+    assert vlm_erkek([0.05, 0.1, 0.2, 0.9])              # 3/4 = %75
+    assert not vlm_erkek([0.05, 0.1, 0.9, 0.9])
+    assert not vlm_erkek([0.05, 0.1])                    # < 3 kırpım: karar yok
+    assert not vlm_erkek(None) and not vlm_erkek([])
+
+
 if __name__ == "__main__":
     n = 0
     for ad, f in sorted(globals().items()):
