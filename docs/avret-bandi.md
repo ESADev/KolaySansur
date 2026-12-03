@@ -50,6 +50,7 @@ Kadın olarak işaretlenen kişi zaten tamamen karartılır (`video.decide`), bu
 | `vlm_iz.json` | iz kırpımı "kadın mı" (iki, kadin, kafali, kisa, kafasiz, erkek, yuzlu) | `prep` cinsiyet |
 | `vlm_icgor.json` | iz düzeyinde görünen iç çamaşırı | avret |
 | `vlm_pantolon.json` | son çare izlerine "uzun pantolon/kot giyiyor mu" | giyinik vetosu |
+| `vlm_iz.json` `erkek_yuz` | yüzü belirsiz, bedeni zayıf kadın izi "kadın mı" (`--erkek-yuz`, elle) | `prep`, yalnız `KS_ERKEK_YUZ=1` (A/B bekliyor) |
 
 `yuzlu`: yüzle kadın kararı verilmiş ama beden skoru erkek tarafında olan iz. genderage karanlık yüzde erkeğe kadın
 diyebiliyor; kırpımların ≥ %75'i ≤ 0.25 ise iz erkek sayılır.
