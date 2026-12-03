@@ -1153,3 +1153,11 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
 - (3 Ara 03:00) BB S01E02 analizi 02:24'te bitti; analiz içindeki VLM puanları CPU'da (llama-server -ngl 0 -t 8) koşuyor,
   GPU %0, analiz süreci 1.1 GB tutuyor. __main__: VLM artık GPU'da (KS_ANALIZ_VLM_CPU=1 eski yol). Çalışan süreç eski kodla
   bitecek; ilk GPU'lu koşu sabah3 fp16 A/B (iki kol eşit etkilenir). VLM adım süresini e02 vlm.log'dan ölç, karşılaştır.
+- (3 Ara 03:55) DÜZELTME (efaf1d5'e): 1 Ara 06:41 notunda analiz içi VLM'nin CPU'da kalması kasıtlıydı (GPU oturumları süreçte).
+  Bu gece ölçüm: analiz süreci 1.1 GB tutuyor, 8 GB kartta 5.8 GB boş. __main__ artık boş VRAM ≥ 4 GB ise GPU, değilse CPU
+  (fp16/TRT motorları daha çok tutabilir); seçim stderr'e yazılır.
+- (3 Ara 03:55) BB S01E02 atlama ızgarası (render öncesi karar, 7 atlama / 184 sn), kareler bende denetlendi:
+  doğru: #0 0:00-1:09 (VideoSkip sex 2 + çıplaklık), #1 5:52 yerde çıplak beden, #2 14:49 Jesse'nin sayfasındaki kostümlü kadın.
+  FAZLA: #3 33:43-34:30 + #4 36:13 hastanede ultrason (yalnız vlm_yatak 0.22-0.44; samimi 0.00-0.01 ama samimi kapısı
+  30 Kas A/B'de RED), #5 38:44 TV'de Üç Ahbap Çavuş (vlm_opus 0.94), #6 42:05 banyo küvet sahnesi (yalnız bathtub 0.47/0.56,
+  giyinik Jesse, hikâye için kritik). Kaçan görülmedi. Fazla 95 sn; kullanıcıya sabah raporla, hastane yatağı ayrımı aday.

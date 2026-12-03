@@ -71,6 +71,16 @@ def main() -> None:
             # 8 iş parçacığıyla saatlerce koştu, GPU %0). Bu süreç zaten GPU işi; tek-GPU-işi kuralı bozulmaz.
             # KS_ANALIZ_VLM_CPU=1 eski CPU yolu.
             vg = os.environ.get("KS_ANALIZ_VLM_CPU") != "1"
+            if vg:
+                # Analiz oturumları bu süreçte VRAM tutuyor (1 Ara notu: CPU'da kalması bu yüzden kasıtlıydı). Qwen3-VL-2B Q8 +
+                # mmproj ~3 GB; ≥ 1 GB pay kuralıyla 4 GB boş değilse CPU (fp16/TRT motorları daha çok tutabilir).
+                try:
+                    bos_ = int(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                                              capture_output=True, text=True, timeout=20).stdout.split()[0])
+                except Exception:
+                    bos_ = 0
+                vg = bos_ >= 4096
+                print(f"  VLM: boş VRAM {bos_} MiB → {'GPU' if vg else 'CPU'}", file=sys.stderr)
             print(f"  VLM puanı (öpüşme / iç çamaşırı, {'GPU' if vg else 'CPU'})…", file=sys.stderr)
             vlm.puanla(args.work, gpu=vg)
             vlm.iz_puanla(args.work, gpu=vg)
