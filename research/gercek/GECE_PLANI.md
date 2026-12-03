@@ -1177,3 +1177,7 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   47:25-47:28 çekim 547 iz 1417 gaz maskeli Jesse arkadan tam karartılmış (kadin:0.85). Yüz cinsiyeti tek yüz örneğinden
   "female" (maske), beden +0.039 → yuzlu adayı değil (beden < 0 istiyor). ADAY: yuzlu'ya ≤ 2 yüz örnekli kadın kararı da
   girsin (zayıf yüz kanıtı); VLM arkadan/maskeliyi ayırır mı belirsiz (586 dersi) → önce bu izde tek kırpım dene.
+- (3 Ara 06:00) YÖNTEM: FACE_MIN_N=1 → tek yüz örneği izin cinsiyetini belirliyor (547 maskeli Jesse). Eşiği 2'ye çıkarmak
+  geniş/kaçan riskli; dar sınıf: yuz_zayif (1-2 yüz örnekli kadın kararı, beden < 0.05) VLM ters yön, KS_YUZ_ZAYIF (kapalı).
+  Korpus 85 aday. VLM puanı sabah4 --erkek-yuz adımında; A/B sabah5 (ey0 → yz1), log out/ab/yuz_zayif.log.
+  vlm._isaretli: korpus kliplerinin çoğunda decision_kadin.json yok (127'de 31) → decide süreç içi önbellek.

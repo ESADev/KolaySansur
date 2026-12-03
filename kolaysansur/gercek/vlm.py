@@ -427,20 +427,32 @@ def erkek_adaylari(work: Path, en_cok: int = ERKEK_EN_COK) -> list[str]:
     return sorted(out, key=lambda t: -len(an["tracks"][t]["samples"]))[:en_cok]
 
 
+_ISARETLI: dict = {}
+
+
+def _isaretli(work: Path) -> dict:
+    """decide'ın kadın seviyesinde işaretlediği izler (süreç içinde önbellekli; korpus kliplerinde decision_kadin.json yok)."""
+    import contextlib
+    import io
+    import numpy as np
+    from ..video import decide
+    k = str(work)
+    if k not in _ISARETLI:
+        cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
+        with contextlib.redirect_stderr(io.StringIO()):
+            _ISARETLI[k] = decide(json.loads((work / "analysis.json").read_text()), "kadin", cc, work)["flagged_tracks"]
+    return _ISARETLI[k]
+
+
 def erkek_yuz_adaylari(work: Path) -> list[str]:
     """Ters yönün yüzlü eksiği: decide'ın kadın diye kararttığı, yüz örneği olan ama yüz cinsiyeti belirsiz (_face_gender
     None), beden kanıtı zayıf (< BODY_OVER_FACE) ≥ 5 örnekli iz. erkek_adaylari yüzü hiç görülmeyeni sorar; bu iz arada
     kalıyordu. BB S01E02 42:05 plastiğe sarılı ceset 1313 (yüz 1boy 0.39-0.66, beden 0.005) kadın sayılıp küvet çekimini
     atlatıyordu. Korpus 3 Ara: 10 çalışmada 214 aday (GoT 106)."""
-    import contextlib
-    import io
     import numpy as np
-    from ..video import decide
     from .prep import BODY_OVER_FACE, _face_gender
     an = json.loads((work / "analysis.json").read_text())
-    cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
-    with contextlib.redirect_stderr(io.StringIO()):
-        fl = decide(json.loads((work / "analysis.json").read_text()), "kadin", cc, work)["flagged_tracks"]
+    fl = _isaretli(work)
     out = []
     for t in fl:
         ss = an["tracks"].get(t, {}).get("samples", [])
@@ -451,8 +463,27 @@ def erkek_yuz_adaylari(work: Path) -> list[str]:
     return out
 
 
+def yuz_zayif_adaylari(work: Path) -> list[str]:
+    """Yüz kararı zayıf kadın izi: _face_gender "female" ama yalnız 1-2 yüz örneğinden (FACE_MIN_N 1), beden < 0.05, ≥ 5
+    örnek. BB S01E02 47:25 gaz maskeli Jesse arkadan (iz 1417): maskeli tek yüz 1girl 0.83, beden 0.039 → başıyla tam
+    karartılıyordu; yuzlu (beden < 0) kapsamıyordu. Korpus 3 Ara: 85 aday (GoT 42, Boys 22)."""
+    import numpy as np
+    from .prep import _face_gender
+    an = json.loads((work / "analysis.json").read_text())
+    fl = _isaretli(work)
+    out = []
+    for t in fl:
+        ss = an["tracks"].get(t, {}).get("samples", [])
+        b = [x["tags"]["kadin_skor"] for x in ss if "kadin_skor" in x["tags"]]
+        if (len(ss) >= 5 and 1 <= sum("yas" in x["tags"] for x in ss) <= 2 and _face_gender(ss) == "female"
+                and b and float(np.median(b)) < 0.05):
+            out.append(t)
+    return out
+
+
 def erkek_yuz_puanla(work: str | Path, gpu: bool = False) -> Path:
-    """erkek_yuz_adaylari → vlm_iz.json "erkek_yuz" (prep KS_ERKEK_YUZ=1 ile kullanır; A/B bekliyor)."""
+    """erkek_yuz_adaylari → vlm_iz.json "erkek_yuz" (prep KS_ERKEK_YUZ=1), yuz_zayif_adaylari → "yuz_zayif"
+    (prep KS_YUZ_ZAYIF=1). İkisi de A/B bekliyor."""
     import numpy as np
     from ..video import _split_identity_switch
     work = Path(work)
@@ -461,8 +492,10 @@ def erkek_yuz_puanla(work: str | Path, gpu: bool = False) -> Path:
     out.setdefault("erkek_yuz", {})
     a = json.loads((work / "analysis.json").read_text())
     _split_identity_switch(a, np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None)
+    out.setdefault("yuz_zayif", {})
     _iz_sor(work, a, out, out_p, [("erkek_yuz", t, KADIN_SORU, 5, 0.15) for t in erkek_yuz_adaylari(work)
-                                  if t not in out["erkek_yuz"]], gpu)
+                                  if t not in out["erkek_yuz"]]
+            + [("yuz_zayif", t, KADIN_SORU, 5, 0.15) for t in yuz_zayif_adaylari(work) if t not in out["yuz_zayif"]], gpu)
     out_p.write_text(json.dumps(out))
     return out_p
 

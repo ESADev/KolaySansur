@@ -233,3 +233,4 @@
 2026-12-03 04:02	2026-12-03 04:22	ilerleme	KS_ERKEK_YUZ aşaması kodlandı, korpus aday sayımı (214)
 2026-12-03 04:22	2026-12-03 04:41	ilerleme	belge: erkek_yuz VLM satırı; render izleme (RAM sınırda, ağır iş yok)
 2026-12-03 04:41	2026-12-03 05:20	ilerleme	S01E02 render denetimi (erkek bant, iç tarama örnekleri, 547 baş fazlası)
+2026-12-03 05:20	2026-12-03 05:22	yöntem	FACE_MIN_N tek yüz zaafı incelemesi; yuz_zayif sınıfı + A/B sırası
