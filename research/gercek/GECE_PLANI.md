@@ -1196,3 +1196,10 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   kaliteli/emin kareleri seç + çoğunluk oyu; öznitelik iz boyunca sabit. Bizdeki düz ortalama belirsiz örneklerle sulanıyor
   (iz 130). prep.yuz_oyu: ortalama belirsizken |d| ≥ 0.5 örnekler arası oy (≥3, %75), KS_YUZ_OY (kapalı). Pozitif kontrol:
   fp16 kolunda 130 geri işaretleniyor (49 → 50). A/B sabah7 (ey0 → yo1), log out/ab/yuz_oy.log.
+- (3 Ara 06:55) DÜZELTME (05:40 ve 06:00 notlarına): 547 / iz 1417 Jesse DEĞİL, gaz maskeli KIZ ÇOCUK (örgülü saç, çiçekli
+  bluz, tulum; VLM kırpımlarında net). Render denetiminde karanlık arka kareden yanlış teşhis ettim. VLM yuz_zayif 0.98
+  "kadın" DOĞRU. Gerçek sorun: çocuk tespiti (maske → yüz/yaş sinyali yok, cocuk_skor yalnız yüzlü örnek) → çocuk tam
+  karartılmış (SINIR: çocuk karartılmaz). KS_YUZ_ZAYIF bu vakayı düzeltmez (zararsız; A/B yine koşuyor, değeri belirsiz).
+  1313 sarılı ceset: VLM erkek_yuz 0.60-0.76 (plastik bohçaya kararsız) → KS_ERKEK_YUZ de hedef vakayı DÜZELTMEZ.
+  Pozitif kontrol iki kuralda da başarısız; A/B'ler sürüyor ama kabul için hedef vaka şartı kalktı, yalnız korpus etkisi.
+  DERS: denetimde kişi teşhisini VLM kırpımıyla / yakın kareyle doğrula, siluetten "erkek" deme.

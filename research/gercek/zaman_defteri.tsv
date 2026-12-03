@@ -237,3 +237,4 @@
 2026-12-03 05:22	2026-12-03 05:41	ilerleme	v15 geri bildirim klibi kare denetimi
 2026-12-03 05:41	2026-12-03 06:11	ilerleme	fp16 A/B analizi: JoyTag 4.3× ama kaçan (iz 130) → RED; render maskesiz kare hatası düzeltildi
 2026-12-03 06:11	2026-12-03 06:22	yöntem	iz düzeyi yüz cinsiyeti toplama (literatür: emin kare + çoğunluk oyu), KS_YUZ_OY + A/B sırası
+2026-12-03 06:22	2026-12-03 06:42	ilerleme	pozitif kontrol: 1417 kız çocuk (teşhis hatam), 1313 VLM kararsız; notlar düzeltildi
