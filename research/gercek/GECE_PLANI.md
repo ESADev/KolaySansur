@@ -1210,3 +1210,7 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   çocuk sanıyor; United Kingdom 243 ve Airplane 0 gerçek çocuk (doğru). Bantta ayırt etmiyor → kaçan riski, kullanılmaz.
   S01E02 47:25 kız çocuk karartması kabul edilmiş bedel olarak kalır (COCUK_ESIK 0.03 notu: "bandın çocukları kararır").
 - (3 Ara 07:30) KS_YUZ_ZAYIF A/B (ey0 → yz1): kaçan/fazla/uzak 1889/4168/1787 aynı — etkisiz, RED (kapalı kalır). Sırada sabah6 (rtmdet hız) → sabah7 (KS_YUZ_OY).
+- (3 Ara 07:40) KS_YUZ_OY A/B (ey0 → yo1): kaçan 1889 → 1889, fazla 4168 → 4208 (+40), uzak 1787 → 1817 (+30; Flash Gordon
+  +46/+36). Kabul ölçütü (kaçan düşüşü ≥ uzak artışı) sağlanmıyor → RED, kapalı. fp32'de 130 zaten doğru; yalnız fp16 için gerekliydi.
+- (3 Ara 07:40) Hafif fp16 A/B ısınmada düştü: TensorRT rtmdet TopK "K exceeds the maximum value allowed (3840)" (fp16/LN ile
+  ilgisiz, TRT sınırı). gpu: gerçek mod TRT oturumlarında trt_op_types_to_exclude=TopK (CUDA EP'de). sabah6b yeniden koşuyor.

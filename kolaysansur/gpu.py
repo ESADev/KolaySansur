@@ -97,6 +97,9 @@ def providers(model_path: str) -> list:
             # LayerNorm Pow/Reduce fp32'de (ViT tabanlı JoyTag/SigLIP fp16 doğruluğu; ORT TRT EP belgesi). Anime
             # anahtarlarına uygulanmaz: doğrulanmış etiket motoru (MHA/CSM A/B) ve önbelleği değişmesin.
             trt[1]["trt_layer_norm_fp32_fallback"] = True
+            # rtmdet son işlemindeki TopK, TensorRT sınırını (K ≤ 3840) aşıyor → motor kurulmuyordu (fp16 A/B 3 Ara).
+            # TopK CUDA EP'de kalır.
+            trt[1]["trt_op_types_to_exclude"] = "TopK"
         return [trt] + base
     return base
 
