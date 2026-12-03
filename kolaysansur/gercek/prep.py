@@ -20,6 +20,8 @@ from .gender import KADIN_ESIK
 
 FACE_SURE = 0.85
 FACE_MIN_N, FACE_MEAN_SURE = 1, 0.3
+YUZ_OY = __import__("os").environ.get("KS_YUZ_OY", "0") == "1"   # belirsiz ortalamada emin yüzler arası oy (A/B)
+YUZ_OY_GUVEN = 0.5
 # Çocuk: genderage yaşı çocukta işe yaramıyor (GoT Bran/Arya 24-34). gender.py cocuk_skor, YALNIZ yüzü görünen
 # örneklerin ortancası ≥ COCUK_ESIK (≥ COCUK_MIN_N örnek) → 'child' (decide: tesettürden muaf). Arkadan saç/sırt
 # kırpımında yetişkin kadın da +0.012..+0.019 alıyor (Mentalist 2, 201, 470) → yüzsüz örnek sayılmaz.
@@ -107,8 +109,24 @@ def _face_gender(samples) -> str | None:
         return None
     m = float(np.mean(d))
     if abs(m) < FACE_MEAN_SURE:
-        return None
+        return yuz_oyu(d) if YUZ_OY else None
     return "female" if m > 0 else "male"
+
+
+def yuz_oyu(d: list) -> str | None:
+    """Ortalama belirsizken kendinden emin yüz örnekleri (|d| ≥ YUZ_OY_GUVEN) arasında oy: ≥ 3 emin örnek ve ≥ %75'i aynı
+    yönde. Video demografik tahminindeki "en iyi kareleri seç + çoğunluk oyu" deseni (ICPR 2020). Düz ortalama belirsiz
+    örneklerle sulanıyordu: BB 5:30 iz 130, 5 kadın yüzü 0.80-0.95 + 5 belirsiz (-0.46..0.04) → ort 0.27-0.34, fp16
+    gürültüsü eşiği aşıp kadını açıkta bırakıyordu (3 Ara). Bran tek "kesin kadın" karesi: emin örnek < 3 → değişmez."""
+    e = [x for x in d if abs(x) >= YUZ_OY_GUVEN]
+    if len(e) < 3:
+        return None
+    k = sum(x > 0 for x in e)
+    if k >= 0.75 * len(e):
+        return "female"
+    if len(e) - k >= 0.75 * len(e):
+        return "male"
+    return None
 
 
 def _set(t: dict, g: str) -> None:

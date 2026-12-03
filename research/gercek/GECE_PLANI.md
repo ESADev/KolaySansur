@@ -1192,3 +1192,7 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   1girl 0.96) fp16'da işaretsiz → KAÇAN. Yüz cinsiyeti JoyTag+genderage birleşimi; belirsiz 5 yüz örneğinde fp16 farkı
   0.05-0.19 → ortalama 0.335 → 0.265 < FACE_MEAN_SURE 0.3 → None, beden negatif → açık. Etiket farkı ort 0.03, p99 0.19,
   max 0.69. Ayrıca _face_gender ortalaması kırılgan: 5 güçlü kadın yüzü (0.8-0.95) belirsiz örneklerle sulanıyor (ayrı aday).
+- (3 Ara 06:45) YÖNTEM: iz düzeyi yüz cinsiyeti. Literatür (ICPR 2020 video demografik tahmin; ECCV 2010 iz öznitelikleri):
+  kaliteli/emin kareleri seç + çoğunluk oyu; öznitelik iz boyunca sabit. Bizdeki düz ortalama belirsiz örneklerle sulanıyor
+  (iz 130). prep.yuz_oyu: ortalama belirsizken |d| ≥ 0.5 örnekler arası oy (≥3, %75), KS_YUZ_OY (kapalı). Pozitif kontrol:
+  fp16 kolunda 130 geri işaretleniyor (49 → 50). A/B sabah7 (ey0 → yo1), log out/ab/yuz_oy.log.

@@ -67,6 +67,15 @@ def test_vlm_erkek():
     assert not vlm_erkek(None) and not vlm_erkek([])
 
 
+def test_yuz_oyu():
+    from kolaysansur.gercek.prep import yuz_oyu
+    # BB iz 130 (fp16): ortalama 0.265 belirsiz, 5 emin kadın yüzü
+    assert yuz_oyu([0.93, 0.95, 0.81, -0.26, -0.15, -0.39, -0.42, -0.46, 0.84, 0.8]) == "female"
+    assert yuz_oyu([0.9, -0.1, 0.2]) is None                # emin örnek < 3
+    assert yuz_oyu([0.9, 0.8, -0.7, -0.8]) is None          # karışık
+    assert yuz_oyu([-0.9, -0.8, -0.7, 0.6]) == "male"       # 3/4 = %75
+
+
 if __name__ == "__main__":
     n = 0
     for ad, f in sorted(globals().items()):
