@@ -18,3 +18,7 @@ varsayılanla koş. Pozitif kontrol de 0 veriyorsa araç kördür.
 Tarama aracının ÇEKİM SEÇİMİ de bir kapsamdır: yeni bir sinyal (ör. VLM ic_gor) karara girince ic_sahne_tarama kapsamına da girmeli. 2 Ara: 80 sayfalık BB taraması "temiz" dedi, ama 729 (gömlek+külot, göbek altı açık) ic=0.0 olduğu için taramaya hiç girmemişti; ic_gor kapsamı eklenince bulundu.
 Aracın sınıfını belgeye yaz ("şunu arar, şunu aramaz"). Teslimden önce araç + çıktıdan iç çamaşırı/riskli sahnelerin
 saniyede 4 kare taraması birlikte. Bkz. [[rule-change-verification]], [[uzun-render-dondur]], [[erkek-bant-son-care]].
+
+3 Ara: iki yeni VLM kuralının (KS_ERKEK_YUZ, KS_YUZ_ZAYIF) hedef vakaları A/B'den önce VLM cevabıyla kontrol edildi →
+ikisi de başarısız. Biri kendi teşhis hatamdı: karanlık arka kareden "gaz maskeli Jesse" dedim, kırpım kız çocuktu.
+Kural yazmadan önce hedef izin VLM kırpımlarına (vlm._iz_kirp) bak; siluetten cinsiyet/yaş teşhisi koyma.
