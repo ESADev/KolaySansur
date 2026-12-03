@@ -427,6 +427,46 @@ def erkek_adaylari(work: Path, en_cok: int = ERKEK_EN_COK) -> list[str]:
     return sorted(out, key=lambda t: -len(an["tracks"][t]["samples"]))[:en_cok]
 
 
+def erkek_yuz_adaylari(work: Path) -> list[str]:
+    """Ters yönün yüzlü eksiği: decide'ın kadın diye kararttığı, yüz örneği olan ama yüz cinsiyeti belirsiz (_face_gender
+    None), beden kanıtı zayıf (< BODY_OVER_FACE) ≥ 5 örnekli iz. erkek_adaylari yüzü hiç görülmeyeni sorar; bu iz arada
+    kalıyordu. BB S01E02 42:05 plastiğe sarılı ceset 1313 (yüz 1boy 0.39-0.66, beden 0.005) kadın sayılıp küvet çekimini
+    atlatıyordu. Korpus 3 Ara: 10 çalışmada 214 aday (GoT 106)."""
+    import contextlib
+    import io
+    import numpy as np
+    from ..video import decide
+    from .prep import BODY_OVER_FACE, _face_gender
+    an = json.loads((work / "analysis.json").read_text())
+    cc = np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None
+    with contextlib.redirect_stderr(io.StringIO()):
+        fl = decide(json.loads((work / "analysis.json").read_text()), "kadin", cc, work)["flagged_tracks"]
+    out = []
+    for t in fl:
+        ss = an["tracks"].get(t, {}).get("samples", [])
+        b = [x["tags"]["kadin_skor"] for x in ss if "kadin_skor" in x["tags"]]
+        if (len(ss) >= 5 and any("yas" in x["tags"] for x in ss) and _face_gender(ss) is None
+                and b and float(np.median(b)) < BODY_OVER_FACE):
+            out.append(t)
+    return out
+
+
+def erkek_yuz_puanla(work: str | Path, gpu: bool = False) -> Path:
+    """erkek_yuz_adaylari → vlm_iz.json "erkek_yuz" (prep KS_ERKEK_YUZ=1 ile kullanır; A/B bekliyor)."""
+    import numpy as np
+    from ..video import _split_identity_switch
+    work = Path(work)
+    out_p = work / "vlm_iz.json"
+    out = json.loads(out_p.read_text()) if out_p.exists() else {}
+    out.setdefault("erkek_yuz", {})
+    a = json.loads((work / "analysis.json").read_text())
+    _split_identity_switch(a, np.load(work / "ccip.npy") if (work / "ccip.npy").exists() else None)
+    _iz_sor(work, a, out, out_p, [("erkek_yuz", t, KADIN_SORU, 5, 0.15) for t in erkek_yuz_adaylari(work)
+                                  if t not in out["erkek_yuz"]], gpu)
+    out_p.write_text(json.dumps(out))
+    return out_p
+
+
 def yuzlu_adaylari(work: Path) -> list[str]:
     """Ters yön, yüzlü: decide'ın yüzle kadın kararı verdiği ama beden skoru erkek tarafında (< 0) olan iz. genderage
     karanlık yüzde erkeğe "kadın" diyor (BB 30:02 Jesse 2122: 0.05, normalize edince 0.99; normalizasyon kadınları da
@@ -530,7 +570,11 @@ if __name__ == "__main__":
     ap.add_argument("--ic-kadin", action="store_true", help="yalnız iç çamaşırı cinsiyet sorusu")
     ap.add_argument("--ic-gor", action="store_true", help="görünen iç çamaşırı: çekim + iz düzeyi")
     ap.add_argument("--pantolon", action="store_true", help="son çare bantlı izlere pantolon sorusu")
+    ap.add_argument("--erkek-yuz", action="store_true", help="yüzü belirsiz zayıf kadın izlerine ters yön sorusu (A/B)")
     x = ap.parse_args()
+    if x.erkek_yuz:
+        print(erkek_yuz_puanla(x.work, gpu=not x.cpu), file=sys.stderr)
+        sys.exit(0)
     if x.pantolon:
         print(pantolon_puanla(x.work, gpu=not x.cpu), file=sys.stderr)
     elif x.ic_gor:

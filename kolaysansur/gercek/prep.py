@@ -44,6 +44,7 @@ KADIN_VLM = float(__import__("os").environ.get("KS_KADIN_VLM", "0.70"))
 # Kafalı-yüzsüz aşama (vlm.kafali_adaylari): 0.75/%75 ile GoT'ta 8 izden 6'sı erkek/kalabalıktı (ense, yaşlı adam);
 # 0.85/%60 Boys 3/3 kadın + Annihilation 39'u tutup GoT'u 2'ye indiriyor (2026-11-30)
 KAFALI_VLM, KAFALI_PAY = 0.85, 0.5   # %60 Annihilation #30 sırt çantalı kadını (2/4) kaçırıyordu; %50 GoT +2 (biri kalabalık)
+ERKEK_YUZ = __import__("os").environ.get("KS_ERKEK_YUZ", "0") == "1"   # yüzü belirsiz zayıf kadın izine ters yön (vlm_iz "erkek_yuz", A/B)
 ERKEK_VLM = 0.25   # ters yön: yüzsüz zayıf kadın izi, kırpımların ≥ %75'i ≤ ERKEK_VLM → erkek (vlm_iz "erkek")
 IKI_ESIK, IKI_MIN = 0.5, 2   # vlm_iz.json: ≥ IKI_MIN kırpım ≥ IKI_ESIK → çift izi, kadın gibi karartılır (çift dönerken
                              # kırpım bazen tek kişi: After Hours 5 kırpımın 4ü 0.77-0.93, 3 kırpımda ortanca 0.22)
@@ -474,7 +475,7 @@ def prep_tesettur(analysis: dict, masks_=None, ccip=None, gomme: dict | None = N
         elif fg is None and tid in rs_male:
             bodyg = "male"
         ez = vlm_iz.get("erkek", {}).get(tid)
-        if fg is None and bodyg != "male" and vlm_erkek(ez):
+        if fg is None and bodyg != "male" and (vlm_erkek(ez) or (ERKEK_YUZ and vlm_erkek(vlm_iz.get("erkek_yuz", {}).get(tid)))):
             bodyg = "male"      # kırpımda "kadın mı" ≤ 0.25: A United Kingdom adam 472, GoT 7051/7647 (2026-11-29)
         yz = vlm_iz.get("yuzlu", {}).get(tid)
         if fg == "female" and vlm_erkek(yz):

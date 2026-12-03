@@ -1166,3 +1166,8 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   VLM "erkek" ters yön sorusu yalnız yüzsüz izlere → bu iz hiç sorulmadı. ADAY (A/B ister, GPU): yüzü belirsiz + beden
   |kadin_skor| < ~0.03 izleri de "erkek" aşamasına al. Kaçan riski: belirsiz yüzlü gerçek kadın VLM'de "hayır" derse açılır
   → kabul ölçütü A/B'de kaçan artışı 0 olmalı.
+- (3 Ara 04:45) KS_ERKEK_YUZ kodlandı (varsayılan kapalı): vlm.erkek_yuz_adaylari (yüz örneği var ama _face_gender None,
+  beden < BODY_OVER_FACE, ≥5 örnek, decide işaretli) → `python -m kolaysansur.gercek.vlm WORK --erkek-yuz` vlm_iz "erkek_yuz";
+  prep KS_ERKEK_YUZ=1 ile vlm_erkek kuralını uygular. Korpus aday sayısı tools/ab/erkek_yuz_say.py: 214 (GoT 106, BB e01 17,
+  e02 5 ve 1313 içinde). A/B SIRASI (GPU boşken): 10 çalışmaya --erkek-yuz, sonra ab_gen taban / KS_ERKEK_YUZ=1, ab_kars.
+  Kabul: kaçan artışı 0, BB e02 42:05 küvet atlaması düşmeli; açılan her izin karesine bak.
