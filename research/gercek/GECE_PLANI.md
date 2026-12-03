@@ -1203,3 +1203,9 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   1313 sarılı ceset: VLM erkek_yuz 0.60-0.76 (plastik bohçaya kararsız) → KS_ERKEK_YUZ de hedef vakayı DÜZELTMEZ.
   Pozitif kontrol iki kuralda da başarısız; A/B'ler sürüyor ama kabul için hedef vaka şartı kalktı, yalnız korpus etkisi.
   DERS: denetimde kişi teşhisini VLM kırpımıyla / yakın kareyle doğrula, siluetten "erkek" deme.
+- (3 Ara 07:25) KS_ERKEK_YUZ A/B (ey0 → ey1): kaçan 1889 → 1889, fazla 4168 → 4168, uzak 1787 → 1787 — etkisiz, RED (kapalı kalır).
+- (3 Ara 07:25) YÖNTEM, RED: VLM "çocuk mu" sorusu (CPU, 4 kırpım). Kolay: BB e02 kız çocuk 1416/1417 0.995-0.999, yetişkin
+  kadınlar (cocuk_skor < 0) 0.00-0.25. ZOR bant (yüz cocuk_skor 0.015-0.035, 25 iz, 16 örnek): Amadeus 841 bulanık yetişkin
+  kadın 0.52-0.98, BTTF Lorraine (17, kullanıcı kararı kapanır) 0.98-0.99, About Time 551 yetişkin 0.94 → yetişkini/ergeni
+  çocuk sanıyor; United Kingdom 243 ve Airplane 0 gerçek çocuk (doğru). Bantta ayırt etmiyor → kaçan riski, kullanılmaz.
+  S01E02 47:25 kız çocuk karartması kabul edilmiş bedel olarak kalır (COCUK_ESIK 0.03 notu: "bandın çocukları kararır").
