@@ -30,3 +30,8 @@ en kötü kare 158 %1.1 — gözle bakılmadı. CSM klibi yarıda kaldı: `out/p
 CPU'ya bağlı → (1) GPU işi sürerken kendi CPU denemelerini `nice -n 19` / `systemd-run -p CPUWeight=20` ile koş,
 (2) hız çalışmasında CPU tarafı (üretici iş parçacığı: decode + segment ön/son işlem, ana döngü izleme) da ölçülmeli.
 Model başına GPU süresi için KS_MODEL_ZAMAN=1 (gpu._zaman_kur); gerçek mod fp16 A/B kuyruğu out/zincir/sabah_3ara.sh.
+
+3 Ara A/B (BB e01 3:00-7:00): JoyTag fp16 73 → 17 ms/çağrı (4.3×) ama RED — yüzü net bir kadın (iz 130) açıkta kaldı.
+Yüz cinsiyeti JoyTag+genderage birleşimi; belirsiz örneklerde fp16 farkı ≤ 0.2 ortalamayı FACE_MEAN_SURE altına itiyor.
+LayerNorm fp32 fallback yetmedi. fp16 kabulü hızla değil işaretli iz farkı + yüz cinsiyeti kayması ile ölçülmeli.
+En pahalı model rtmdet kişi segmentasyonu (%45-54); onun fp16 ölçümü sabah6'da.
