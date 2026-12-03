@@ -1209,3 +1209,4 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   kadın 0.52-0.98, BTTF Lorraine (17, kullanıcı kararı kapanır) 0.98-0.99, About Time 551 yetişkin 0.94 → yetişkini/ergeni
   çocuk sanıyor; United Kingdom 243 ve Airplane 0 gerçek çocuk (doğru). Bantta ayırt etmiyor → kaçan riski, kullanılmaz.
   S01E02 47:25 kız çocuk karartması kabul edilmiş bedel olarak kalır (COCUK_ESIK 0.03 notu: "bandın çocukları kararır").
+- (3 Ara 07:30) KS_YUZ_ZAYIF A/B (ey0 → yz1): kaçan/fazla/uzak 1889/4168/1787 aynı — etkisiz, RED (kapalı kalır). Sırada sabah6 (rtmdet hız) → sabah7 (KS_YUZ_OY).
