@@ -1214,3 +1214,8 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   +46/+36). Kabul ölçütü (kaçan düşüşü ≥ uzak artışı) sağlanmıyor → RED, kapalı. fp32'de 130 zaten doğru; yalnız fp16 için gerekliydi.
 - (3 Ara 07:40) Hafif fp16 A/B ısınmada düştü: TensorRT rtmdet TopK "K exceeds the maximum value allowed (3840)" (fp16/LN ile
   ilgisiz, TRT sınırı). gpu: gerçek mod TRT oturumlarında trt_op_types_to_exclude=TopK (CUDA EP'de). sabah6b yeniden koşuyor.
+- (3 Ara 08:20) Hafif grup fp16 A/B (TopK düzeltmesiyle koştu): rtmdet 46.6 → 30.8 ms (1.5×), analiz yeni 620 sn. Taban:
+  out/hiz/eski.mp4 YARIM (05:42 çökmesi, 1749 kare) → karşılaştırma scratchpad eski_dene.mp4 (06:09, düzeltilmiş tam render)
+  ile. Açılan bölümler: 690-822 fp32'nin Walt'ı yanlış tam karartması (fp16 doğru, bant), 1814-1856 yatak sahnesinde fp32
+  Skyler bölgesini karartıyor, fp16 AÇIK → KAÇAN. RED: hafif grup fp16 (JoyTag ile birlikte fp16 tümden kapalı kalır).
+  ŞÜPHE: aynı sahnede 1773-1800 iki kolda da Walt'ın solunda karanlık ten alanı açık (e01 ~4:14) → tam bölüm render'ında bak.
