@@ -1181,3 +1181,6 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   geniş/kaçan riskli; dar sınıf: yuz_zayif (1-2 yüz örnekli kadın kararı, beden < 0.05) VLM ters yön, KS_YUZ_ZAYIF (kapalı).
   Korpus 85 aday. VLM puanı sabah4 --erkek-yuz adımında; A/B sabah5 (ey0 → yz1), log out/ab/yuz_zayif.log.
   vlm._isaretli: korpus kliplerinin çoğunda decision_kadin.json yok (127'de 31) → decide süreç içi önbellek.
+- (3 Ara 05:50) v15 geri bildirim klibi (~/Videos/izle/Breaking.Bad.S01E01.geribildirim.v15.mp4, 119 sn) bende denetlendi:
+  3 sn aralıklı 40 kare + 1:43-1:47 (R alev) büyük kareler. Walt'ın bel-diz bandı alev sahnesinde her karede (SERIT_KAYIP),
+  çöl iç çamaşırı sahneleri bantlı, açık kalan yok. Kullanıcıya verilebilir.
