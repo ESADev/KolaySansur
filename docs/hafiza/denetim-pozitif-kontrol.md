@@ -22,3 +22,4 @@ saniyede 4 kare taraması birlikte. Bkz. [[rule-change-verification]], [[uzun-re
 3 Ara: iki yeni VLM kuralının (KS_ERKEK_YUZ, KS_YUZ_ZAYIF) hedef vakaları A/B'den önce VLM cevabıyla kontrol edildi →
 ikisi de başarısız. Biri kendi teşhis hatamdı: karanlık arka kareden "gaz maskeli Jesse" dedim, kırpım kız çocuktu.
 Kural yazmadan önce hedef izin VLM kırpımlarına (vlm._iz_kirp) bak; siluetten cinsiyet/yaş teşhisi koyma.
+İkinci olay aynı gece: yatak sahnesindeki karanlık ten alanını "Skyler, kaçan" sandım, aydınlatılmış kaynak kare Walt'ın kendi kolunu gösterdi; buna dayanıp verdiğim fp16 RED'i geri aldım. Karanlık sahnede kaçan/fazla hükmü vermeden önce kaynak kareyi eq=brightness ile aç.
