@@ -1161,3 +1161,8 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   FAZLA: #3 33:43-34:30 + #4 36:13 hastanede ultrason (yalnız vlm_yatak 0.22-0.44; samimi 0.00-0.01 ama samimi kapısı
   30 Kas A/B'de RED), #5 38:44 TV'de Üç Ahbap Çavuş (vlm_opus 0.94), #6 42:05 banyo küvet sahnesi (yalnız bathtub 0.47/0.56,
   giyinik Jesse, hikâye için kritik). Kaçan görülmedi. Fazla 95 sn; kullanıcıya sabah raporla, hastane yatağı ayrımı aday.
+- (3 Ara 04:20) S01E02 #6 küvet fazlasının kökü: banyo atlaması çekimde kadın ister; iz 1313 = plastiğe sarılı ceset (erkek),
+  kadin:0.55. Yüz örneği 3 ama belirsiz (_face_gender None; 1boy 0.39-0.66), beden kadin_skor ortanca 0.006 (zayıf +).
+  VLM "erkek" ters yön sorusu yalnız yüzsüz izlere → bu iz hiç sorulmadı. ADAY (A/B ister, GPU): yüzü belirsiz + beden
+  |kadin_skor| < ~0.03 izleri de "erkek" aşamasına al. Kaçan riski: belirsiz yüzlü gerçek kadın VLM'de "hayır" derse açılır
+  → kabul ölçütü A/B'de kaçan artışı 0 olmalı.
