@@ -1219,3 +1219,9 @@ Kullanıcı: "onun dışında baya iyi", "bunları düzeltirsen nerdeyse perfect
   ile. Açılan bölümler: 690-822 fp32'nin Walt'ı yanlış tam karartması (fp16 doğru, bant), 1814-1856 yatak sahnesinde fp32
   Skyler bölgesini karartıyor, fp16 AÇIK → KAÇAN. RED: hafif grup fp16 (JoyTag ile birlikte fp16 tümden kapalı kalır).
   ŞÜPHE: aynı sahnede 1773-1800 iki kolda da Walt'ın solunda karanlık ten alanı açık (e01 ~4:14) → tam bölüm render'ında bak.
+- (3 Ara 08:50) DÜZELTME (08:20 hafif RED'ine): 1814-1856'da açılan bölge Skyler DEĞİL, Walt'ın başının arkasına kaldırdığı
+  kendi sol kolu (aydınlatılmış kaynak kare 266.5 sn: alyanslı el başın üstünde). fp32 orada fazla karartıyor, fp16 doğru.
+  e01 tam analiz güncel kodla 6080-6600 render (--only) da Skyler'ı 0-7 sn tam karartıyor, sonrası Walt → kaçan YOK.
+  Hafif grup fp16 tek klipte: açılan 5 bölümün 2 büyüğü fp32'nin erkek fazlası, 3'ü < %1.5; fazladan kararan 3 küçük bölüm.
+  Kaçan görülmedi → RED değil, BELİRSİZ-OLUMLU (rtmdet 1.5×). Kabul için ikinci, kadın yoğun bir kesitte A/B gerekir.
+  DERS (ikinci kez bu gece): karanlık sahnede ten alanının kime ait olduğunu aydınlatılmış kaynak kareyle doğrula.
