@@ -192,8 +192,9 @@ Betik: `tools/model_bench.py` — rastgele girdi, 3 ısınma + 20 çağrı ortal
   TRT uyumlu bir modelle (RF-DETR-Seg, NMS'siz) değişmesi ya da NMS'in graf dışına alınması.
 - TRT motor derlemesi model başına 18–100 sn (bir kerelik, önbelleğe yazılıyor).
 
-Okuma: "CUDA" bugünkü varsayılan (anime'de yalnız etiket modeli TRT fp16). TRT fp16 kayıpsıza yakın (anime A/B:
-piksel açılması %0,12, gürültü %0,003; docs/hafiza/analysis-speed-fp16.md). Ölçüm girdi kopyası dâhil, ön/son işleme
+Okuma: "CUDA" bugünkü varsayılan (anime'de yalnız etiket modeli TRT fp16). **Düzeltme (2026-12-04, §11):** bu
+tablodaki hızlar doğru ama TRT fp16 her modelde kayıpsız değil: JoyTag ve SigLIP2 çıktısı gerçek karelerde %29 / %21
+sapıyor (kullanılamaz), Freepik ancak layernorm fp32'de tutulunca %0,2'ye iniyor, CNN'ler %1–2. Ölçüm girdi kopyası dâhil, ön/son işleme
 (Python, numpy) hariç; gerçek boru hattında ön/son işleme de ~%15 ekliyor (anime profili).
 
 ### 3.2 Saniyelik video başına GPU yükü (gerçek mod, tahmin)
@@ -473,6 +474,51 @@ HLS ile sistem ilk günden "oynat ve izle" deneyimi verir; kendi oynatıcı iler
 
 Faz 1 ve 2 tek başına "Tam" profili 8 GB kartta gerçek zamana yaklaştırır (tahmin); Faz 3 payı açar; Faz 4 alt
 ucu (6 GB) kapsar.
+
+---
+
+## 11. Faz 0–1 sonuçları (2026-12-04, ölçüldü)
+
+Klip: Ocean's Eleven 20:00–22:00 (2 dk, 1920×800, 23,976 fps, kalabalık kumarhane + sohbet), gerçek mod, `orta`
+seviye, RTX 5060 8 GB, Windows. Araç: `tools/profil_gercek.py` (aşama duvar saati, r, model başına ORT süresi).
+
+| Aşama | Taban (sn) | Faz 1 sonrası (sn) | Kat | Çıktı |
+|---|---|---|---|---|
+| tara | 18 | 16 | 1,1× | aynı |
+| analiz | 1327 | 420 | **3,2×** | izler, kareler, çekimler birebir aynı; sahne skorlarında ≤0,0005 GPU gürültüsü |
+| VLM (CPU) | 109 | 111 | — | değişmedi |
+| render (x264, Cutie dâhil) | 108 | 130* | — | kare kare aynı |
+| render, Cutie önbellekli: x264 / NVENC | 78 / — | 78 / **50** | 1,6× (NVENC) | NVENC isteğe bağlı (`--kodlayici nvenc`) |
+| **Toplam** | **1562** | **677** (NVENC ile ~600) | **2,3×** | |
+
+r (gerçek zaman oranı) 0,08 → 0,18. *Render 108 → 130 farkı ölçüm gürültüsü/Cutie yeniden hesabı, kodda render
+yavaşlatan değişiklik yok (tek değişiklik tembel hareket hesabı, %20 CPU kazancı).
+
+**Ne yapıldı (hepsi çıktıyı değiştirmiyor, doğrulandı):**
+1. Kişi segmentasyonu son işlemesi (analizin en büyük model dışı kalemi): boş aday maskeleri büyütmeden atlama,
+   denormal sayıları sıfırlama (büyütme 3–6 kat yavaşlıyordu), tampon yeniden kullanımı, `count_nonzero`, örtüşmeyi
+   kutu kesişiminde sayma. 540 → 98 ms/kare, 240 karede birebir aynı.
+2. RTMDet grafına maske süzgeci (Compress): 100 aday maske (164 MB/kare) yerine yalnız kullanılan ~15'i GPU'dan
+   çekiliyor. 143 karede birebir aynı.
+3. TransNetV2 GPU'da: 34 → 3,5 sn, kesme kararları aynı.
+4. Render'da hareket referansı tembel: %20 CPU, 2879 karede aynı.
+5. İsteğe bağlı NVENC kodlama.
+
+**Ne reddedildi:**
+- TRT fp16 JoyTag/SigLIP2: kararları bozuyor (`kadin` A/B: karartmanın %47'si açıldı). Bu ikisi analizin en büyük
+  iki sınıflandırma kalemi; hızlandırmaları ya başka hassasiyet (TRT'de katman katman fp32 seçimi) ya da model
+  değişimi (Faz 3–4) ister.
+- TRT fp16 Freepik + kafa/yüz/kimlik/yaş: izler ve sahneler aynı, açılma %0,086 (3 karede >%1), kazanç analizin ~%7'si.
+  Kalite önceliğiyle varsayılan değil, `KS_FP16=g_puan,g_kafa,g_yuz,g_kimlik,g_yas` ile açılabilir.
+
+**Öğrenilenler:**
+- **Windows'ta VRAM taşması sessizce 30 kat yavaşlatıyor:** analiz oturumları belleği tutarken render çalışınca sürücü
+  GPU belleğini sistem RAM'ine taşıyor, Cutie çağrısı 8 → 270 ms. Hata vermiyor. Tek süreçli gerçek zamanlı mimaride
+  (Faz 2) toplam VRAM bütçesi sert sınır olmalı; 6 GB'de daha da kritik.
+- Analiz artık **GPU'ya bağlı**: 420 sn'nin 321'i model (segmentasyon + kafa her karede, 2500'er çağrı). Kayıpsız
+  yoldan kalan kazanç küçük; sonraki büyük adım her karede çalışan segmentasyonu azaltmak (Faz 3, Y1) ve
+  JoyTag/SigLIP2'yi hızlandırmak.
+- Bu klipte gerçek zaman için hâlâ ~5,5 kat gerekiyor (kalabalık sahne; sohbet ağırlıklı bölümde daha az).
 
 ---
 

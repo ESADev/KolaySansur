@@ -24,3 +24,12 @@ en kötü kare 158 %1.1 — gözle bakılmadı. CSM klibi yarıda kaldı: `out/p
 **Why:** kullanıcı "kaliteden ödün vermeyelim, açılmalar olmasın ama hızlandıralım" dedi.
 **How to apply:** fp16'yı varsayılan yapmadan önce açılmayı kare bazında incele; geçemeyen model CUDA'da kalsın
 (muhtemelen yalnız etiket modeli fp16 büyük kazancın çoğunu verir). Food Wars render'ı hızlandırma sonrasına ertelendi.
+
+**Gerçek mod, 2026-12-04 (RTX 5060, Windows):** TRT fp16 JoyTag ve SigLIP2'de BOZUK (gerçek karede çıktı %29/%21
+sapıyor, `kadin` A/B'de karartmanın %47'si açıldı) — layernorm fp32 fallback bile kurtarmıyor; Freepik'i kurtarıyor
+(%27 → %0.2). CNN'ler (kafa, SCRFD, ArcFace, genderage) %1–2, A/B açılma %0.086 → varsayılan değil. TRT önbelleği
+seçenek değişince temizlenmeli (~/.cache/kolaysansur/trt, motor adı seçenekten bağımsız hash). Windows'ta VRAM
+taşması hata vermez, sürücü RAM'e taşır ve 30 kat yavaşlatır (render'da analiz oturumları açıkken Cutie 8 → 270 ms).
+Yeni model hızlandırması önce `tools/model_bench.py` + gerçek karede çıktı karşılaştırması, sonra `tools/fp16_ab.py
+<klip> <kök> <anahtarlar> <etiket> gercek kadin`. Uçtan uca hız: `tools/profil_gercek.py`. Bkz.
+research/gercek-zamanli-2026-11-30.md §11.

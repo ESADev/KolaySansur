@@ -150,8 +150,9 @@ def _small(img: np.ndarray) -> np.ndarray:
 
 
 def _iou(a: np.ndarray, b: np.ndarray) -> float:
-    inter = np.logical_and(a, b).sum()
-    return float(inter / (np.logical_or(a, b).sum() + 1e-6))
+    # count_nonzero: bool.sum() ile aynı sayı, ~10 kat hızlı (iz eşleştirme her karede tüm izlerle)
+    inter = np.count_nonzero(a & b)
+    return float(inter / (np.count_nonzero(a | b) + 1e-6))
 
 
 def _color_hist(img: np.ndarray) -> np.ndarray:
@@ -2086,7 +2087,7 @@ _RENDER_MEMO: dict = {}
 
 def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 18, quiet: bool = False,
                  propagate: bool = True, temporal: bool = True, only: list | None = None,
-                 hardsub: str = "auto", avret: bool | None = None) -> dict:
+                 hardsub: str = "auto", avret: bool | None = None, encoder: str = "x264") -> dict:
     """only: [(ilk kare, son kare), ...] verilirse yalnız bu aralıklar yazılır (odak render; kararlar yine
     tüm bölümün analizinden çıkar, kimlik yayması gibi bölüm bağlamı korunur).
     avret: göbek-diz şeridi (gercek/avret.py). None: gerçek modda AVRET_LEVELS seviyelerinde açık, anime'de kapalı."""
@@ -2176,7 +2177,13 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         for n, i in enumerate(order):
             cmd += [f"-metadata:s:a:{n}", f"language={langs[i]}"]
         cmd += ["-disposition:a:0", "default", "-c:a", "aac", "-b:a", "192k"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", str(out)]
+    if encoder == "nvenc":
+        # Donanım kodlayıcı (RTX 20+): CPU'yu boşaltır, gerçek zamanlı yolun parçası (research/gercek-zamanli-2026-11-30.md
+        # M6). Sabit kalite (cq ≈ crf + 1, x264 crf 18 ile görsel olarak yakın), p5 + hq.
+        cmd += ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", str(crf + 1), "-b:v", "0",
+                "-pix_fmt", "yuv420p", str(out)]
+    else:
+        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     cap = cv2.VideoCapture(src)
@@ -2406,7 +2413,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         # saniyelerce sürüyor. Kaynak ile bu kare arasındaki genel kayma (faz korelasyonu) kadar maske kaydırılır.
         dup_src = frames_[idx].get("dup", idx) if idx < len(frames_) else idx
         if dup_src == idx:
-            mot_ref = (idx, _motion_gray(img))
+            # Gri küçük kare yalnız sonraki kopya karede gerekiyor (canlı çekimde neredeyse hiç kopya yok): tembel,
+            # kaynak kare tutulur (cap.read her karede yeni dizi verir, yerinde değiştirilmiyor). Render'ın %20'siydi.
+            mot_ref = [idx, img, None]
         elif (mot_ref is None or mot_ref[0] != dup_src) and not (idx >= len(skip) or skip[idx]):
             # Aralık kopya zincirinin ortasında başladı (odak render): kaynak kare okunmadı, ayrı okuyucuyla al
             # (Haikyuu S4E9 17:52: 108 karelik kaydırma tek kaynağa bağlı, aralık kaynaktan sonra başlıyor).
@@ -2415,7 +2424,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             ref_cap.set(cv2.CAP_PROP_POS_FRAMES, dup_src)
             ok_, ref_img = ref_cap.read()
             if ok_:
-                mot_ref = (dup_src, _motion_gray(ref_img))
+                mot_ref = [dup_src, ref_img, None]
         if idx >= len(skip) or skip[idx]:
             continue
         subm = guard.mask(img) if guard is not None else None
@@ -2457,10 +2466,12 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
                 region[ys, xs] &= ~own
             if dup_src != idx and mot_ref is not None and mot_ref[0] == dup_src:
+                if mot_ref[2] is None:
+                    mot_ref[2] = _motion_gray(mot_ref[1])
                 cur_g = _motion_gray(img)
-                region = _shift_mask(region, mot_ref[1], cur_g)
+                region = _shift_mask(region, mot_ref[2], cur_g)
                 if MOVE_COVER:
-                    region = _cover_moved(region, mot_ref[1], cur_g)
+                    region = _cover_moved(region, mot_ref[2], cur_g)
             if hijab:
                 # Yüz maskesi yalnız yüz derisi: kimin olursa olsun açılması güvenli. Kafaya bağlanmadan açılır,
                 # çünkü dev yakın planda kafa dedektörü kafayı hiç bulmuyor, yüz tümden kararıyordu (Mentalist 4:05)
