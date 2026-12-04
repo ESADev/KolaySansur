@@ -41,6 +41,8 @@ def main() -> None:
     r.add_argument("--yaymasiz", action="store_true", help="Maske yaymayı (Cutie, GPU) kapat: daha hızlı, daha çok titreme")
     r.add_argument("--avret", choices=("auto", "acik", "kapali"), default="auto",
                    help="Göbek-diz şeridi (gerçek mod): auto = kadin/kati seviyelerinde açık")
+    r.add_argument("--kodlayici", choices=("x264", "nvenc"), default="x264",
+                   help="Video kodlayıcı: x264 (CPU, varsayılan) ya da nvenc (NVIDIA donanımı, hızlı)")
 
     i = sub.add_parser("image", help="Tek görseli analiz et ve sansürle")
     i.add_argument("image")
@@ -69,7 +71,7 @@ def main() -> None:
         ensure_ffmpeg()
         only = [tuple(map(int, x.split("-"))) for x in args.only.split(",")] if args.only else None
         render_video(args.work, args.level, args.out, propagate=not args.yaymasiz, only=only, hardsub=args.altyazi,
-                     avret={"auto": None, "acik": True, "kapali": False}[args.avret])
+                     avret={"auto": None, "acik": True, "kapali": False}[args.avret], encoder=args.kodlayici)
 
     elif args.cmd == "image":
         import cv2

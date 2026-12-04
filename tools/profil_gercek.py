@@ -72,6 +72,7 @@ def main() -> None:
     p.add_argument("--mod", default="gercek", choices=("anime", "gercek"))
     p.add_argument("--asama", default="tara,analiz,vlm,render")
     p.add_argument("--seviye", default="orta")
+    p.add_argument("--kodlayici", default="x264", choices=("x264", "nvenc"))
     p.add_argument("-o", "--out", help="JSON çıktı (varsayılan WORK/prof.json)")
     x = p.parse_args()
     work = Path(x.work)
@@ -99,6 +100,13 @@ def main() -> None:
             an = backend(x.mod).analyzer()
             t0 = time.perf_counter()        # model yükleme hariç (oynatıcıda bir kez olur)
             analyze_video(x.video, work, an)
+            # Analiz oturumları sonraki aşamada GPU belleğinde kalmasın (CLI'de ayrı süreçler): kalırsa Windows
+            # sürücüsü belleği paylaşımlı RAM'e taşırıyor, render'da Cutie 5 ms yerine ~270 ms (ilk ölçüm)
+            import gc
+            from kolaysansur import mod as _m
+            del an
+            _m.backend.cache_clear()
+            gc.collect()
         elif a == "vlm":
             import gc
             gc.collect()
@@ -107,7 +115,7 @@ def main() -> None:
             vlm.iz_puanla(work, gpu=False)
         elif a == "render":
             from kolaysansur.video import render_video
-            render_video(work, x.seviye, work / f"prof_{x.seviye}.mp4", quiet=True)
+            render_video(work, x.seviye, work / f"prof_{x.seviye}.mp4", quiet=True, encoder=x.kodlayici)
         else:
             raise SystemExit(f"bilinmeyen aşama: {a}")
         wall = time.perf_counter() - t0
