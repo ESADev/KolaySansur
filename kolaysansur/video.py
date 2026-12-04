@@ -150,8 +150,9 @@ def _small(img: np.ndarray) -> np.ndarray:
 
 
 def _iou(a: np.ndarray, b: np.ndarray) -> float:
-    inter = np.logical_and(a, b).sum()
-    return float(inter / (np.logical_or(a, b).sum() + 1e-6))
+    # count_nonzero: bool.sum() ile aynı sayı, ~10 kat hızlı (iz eşleştirme her karede tüm izlerle)
+    inter = np.count_nonzero(a & b)
+    return float(inter / (np.count_nonzero(a | b) + 1e-6))
 
 
 def _color_hist(img: np.ndarray) -> np.ndarray:
