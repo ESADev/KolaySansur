@@ -38,9 +38,59 @@ class Weak:
         return np.stack([self._masks[i] for i in idx]) if len(idx) else np.zeros((0, 1, 1), bool)
 
 
+SEL_THR = 0.1   # süzgeçli grafın maske eşiği: detect(weak_thr) bunun altına inemez
+
+
+def _sel_model() -> str:
+    """Grafın sonuna maske süzgeci eklenmiş kopya (yoksa üretir; `onnx` paketi yoksa özgün model).
+
+    Özgün model her karede 100 adayın 640x640 maskesini GPU'dan CPU'ya çekiyordu (164 MB, kare başı ~40 ms); detect
+    yalnız kişi etiketli ve skoru ≥ 0.1 olanları kullanıyor (kalabalıkta ort. 15). Süzgeç (Compress) aynı koşulu
+    grafın içinde uygular, dets/labels değişmez, kalan maskeler özgün sırasıyla gelir: 143 karede birebir aynı
+    (2026-12-04)."""
+    src = fetch("rtmdet_person")
+    dst = src.with_name(src.stem + "_sel.onnx")
+    if dst.exists():
+        return str(dst)
+    try:
+        import onnx
+        from onnx import TensorProto as T, helper as H
+    except ImportError:
+        return str(src)
+    m = onnx.load(str(src))
+    g = m.graph
+    for o in list(g.output):
+        if o.name == "masks":
+            g.output.remove(o)
+    for n in g.node:
+        if n.op_type == "Sigmoid" and n.output[0] == "masks":
+            n.output[0] = "masks_all"
+    g.node.extend([
+        H.make_node("Constant", [], ["sel_i4"], value=H.make_tensor("sel_i4_t", T.INT64, [1], [4])),
+        H.make_node("Gather", ["dets", "sel_i4"], ["sel_sc3"], axis=2),
+        H.make_node("Squeeze", ["sel_sc3"], ["sel_sc"], axes=[0, 2]),
+        H.make_node("Constant", [], ["sel_thr"], value=H.make_tensor("sel_thr_t", T.FLOAT, [], [SEL_THR])),
+        H.make_node("Less", ["sel_sc", "sel_thr"], ["sel_lt"]),
+        H.make_node("Not", ["sel_lt"], ["sel_ge"]),
+        H.make_node("Squeeze", ["labels"], ["sel_lab"], axes=[0]),
+        H.make_node("Constant", [], ["sel_p"], value=H.make_tensor("sel_p_t", T.INT64, [], [PERSON])),
+        H.make_node("Equal", ["sel_lab", "sel_p"], ["sel_isp"]),
+        H.make_node("And", ["sel_ge", "sel_isp"], ["sel_keep"]),
+        H.make_node("Compress", ["masks_all", "sel_keep"], ["masks"], axis=1),
+    ])
+    g.output.append(H.make_tensor_value_info("masks", T.FLOAT, [1, "K", SIZE, SIZE]))
+    onnx.checker.check_model(m)
+    tmp = dst.with_suffix(".tmp")
+    onnx.save(m, str(tmp))
+    tmp.replace(dst)
+    return str(dst)
+
+
 class PersonSeg:
     def __init__(self, score_thr: float = SCORE_THR):
-        path = str(fetch("rtmdet_person"))
+        path = _sel_model()
+        self.filtered = path.endswith("_sel.onnx")
+        self._path = path
         so = ort.SessionOptions()
         so.log_severity_level = 3
         self.sess = ort.InferenceSession(path, so, providers=gpu.providers(path))
@@ -63,9 +113,12 @@ class PersonSeg:
             if self._cpu is None:
                 so = ort.SessionOptions()
                 so.log_severity_level = 3
-                self._cpu = ort.InferenceSession(str(fetch("rtmdet_person")), so, providers=["CPUExecutionProvider"])
+                self._cpu = ort.InferenceSession(self._path, so, providers=["CPUExecutionProvider"])
             dets, labels, masks = self._cpu.run(None, {"input": x})
         dets, labels, masks = dets[0], labels[0], masks[0]
+        cand = np.nonzero((labels == PERSON) & (dets[:, 4] >= SEL_THR))[0]
+        row = dict(zip(cand.tolist(), range(len(cand)))) if self.filtered else None   # aday → süzülmüş maske satırı
+        assert weak_thr >= SEL_THR or not self.filtered
         sel = np.nonzero((labels == PERSON) & (dets[:, 4] >= weak_thr))[0]
         sel = sel[np.argsort(-dets[sel, 4])]
         # Son işleme, eskisiyle piksel piksel aynı sonuç (2026-12-04, gerçek zamanlı Faz 1): kalabalıkta ~100 adayın her
@@ -77,7 +130,7 @@ class PersonSeg:
         kept, kept_masks, kept_area, kept_box = [], [], [], []
         min_area = MIN_AREA * h * w
         for i in sel:
-            src = masks[i, :nh, :nw]
+            src = masks[row[i] if row is not None else i, :nh, :nw]
             if not (src > 0.4999).any():     # pay: ağırlık toplamının float yuvarlaması 0.5'i aşamasın
                 continue
             # 1e-20 altı sıfırlanır: denormal çarpımlar büyütmeyi 3-6 kat yavaşlatıyordu; 0.5 eşiğinde sonuç aynı
