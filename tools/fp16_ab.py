@@ -1,11 +1,13 @@
 """fp16 doğrulaması: aynı klibi eski ayarla (KS_FP16 boş) ve verilen fp16 ayarıyla analiz + orta render eder,
 kare kare karşılaştırır. "Açılma" = eski çıktıda karartılmış, yenide açık piksel (kaynak karede zaten
-siyah olanlar hariç). Kullanım: python tools/fp16_ab.py <klip> <iş kökü> <KS_FP16 değeri> [etiket]"""
+siyah olanlar hariç). Kullanım: python tools/fp16_ab.py <klip> <iş kökü> <KS_FP16 değeri> [etiket] [mod: anime|gercek] [seviye: orta]"""
 import os, subprocess, sys, time
 from pathlib import Path
 import numpy as np, cv2
 
 clip, root, fp, tag = sys.argv[1], Path(sys.argv[2]), sys.argv[3], (sys.argv[4] if len(sys.argv) > 4 else sys.argv[3])
+mod = sys.argv[5] if len(sys.argv) > 5 else "anime"
+level = sys.argv[6] if len(sys.argv) > 6 else "orta"
 
 def run(name, val):
     w = root / name
@@ -14,10 +16,10 @@ def run(name, val):
         return out, 0.0
     env = dict(os.environ, KS_FP16=val)
     t = time.time()
-    subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w)], env=env, check=True,
+    subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w), "--mod", mod], env=env, check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     ta = time.time() - t
-    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", "orta", "-o", str(out), "--altyazi", "off"],
+    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", level, "-o", str(out), "--altyazi", "off"],
                    env=dict(os.environ, KS_FP16=""), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return out, ta
 

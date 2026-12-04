@@ -48,6 +48,7 @@ class BodyGender:
                   "cudnn_conv_use_max_workspace": "0"}),
                  "CPUExecutionProvider"]   # arena: gpu.providers ile aynı (8 GB dolunca yüz modeli düşüyordu, HotD)
         provs = [p for p in provs if (p[0] if isinstance(p, tuple) else p) in ort.get_available_providers()]
+        # TensorRT fp16 yok: SigLIP2 çıktısı fp16'da %21 sapıyor, skor ölçeği ~0.09 (gpu.py notu)
         self.sess = ort.InferenceSession(str(fetch("siglip2_vision")), providers=provs)
         t = np.load(TEXT)
         self.w = (t["woman"] - t["man"]).astype(np.float32)

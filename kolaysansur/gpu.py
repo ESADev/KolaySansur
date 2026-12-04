@@ -20,8 +20,18 @@ from pathlib import Path
 
 import onnxruntime as ort
 
-# anahtar → model dosya yolunda geçen parça
+# anahtar → model dosya yolunda geçen parça. İlk eşleşen anahtar geçerli: gerçek mod kafası (real_head_detection/
+# head_detect_v0...) anime "kafa" anahtarından önce gelmeli.
 MODELS = {
+    # Gerçek mod (2026-12-04, RTX 5060 tek model ölçümü CUDA → TRT fp16, research/gercek-zamanli-2026-11-30.md §3).
+    # JoyTag ve SigLIP2 TRT fp16'da BOZUK (gerçek karelerde çıktı göreli hatası %29 / %21, layernorm fp32 ile bile;
+    # tam A/B: kadin seviyesinde karartmanın %47'si açıldı): listede yoklar, CUDA fp32'de kalırlar.
+    "g_puan": "freepik_nsfw",             # 14.8 → 5.4 ms; layernorm fp32 olmadan hata %27, ile %0.2
+    "g_kafa": "real_head_detection",      # 10.4 → 4.7
+    "g_yuz": "isf_det_10g",               # 8.7 → 5.2
+    "g_kimlik": "isf_w600k",              # 9.4 → 5.0
+    "g_yas": "isf_genderage",             # 1.8 → 0.7
+    # NudeNet (1.0×), BiSeNet (1.2×) ve RTMDet (TRT'de derlenmiyor) listede yok: kazanç yok
     "etiket": "wd-eva02",
     "inceltme": "mask_refiner",
     "tespit": "anime_segmentor",
@@ -89,6 +99,8 @@ def providers(model_path: str) -> list:
         CACHE.mkdir(parents=True, exist_ok=True)
         trt = ("TensorrtExecutionProvider", {
             "trt_fp16_enable": True,
+            # Transformerlarda layernorm fp16'da taşıyor (TRT uyarısı; Freepik çıktısı %27 sapıyordu): fp32'de kalır
+            "trt_layer_norm_fp32_fallback": True,
             "trt_engine_cache_enable": True, "trt_engine_cache_path": str(CACHE),
             "trt_timing_cache_enable": True, "trt_timing_cache_path": str(CACHE),
         })
