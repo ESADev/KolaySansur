@@ -303,7 +303,9 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6, c
                             ch._core = inst.core     # sınıflama kırpımı için (genişletilmemiş)
                             ch._pair = (i_, j_)      # iz kimliği anahtar kare eşleşmesinden (analyze_video)
                             cs.append(ch)
-                            ss.append(inst.mask)
+                            # İz eşleştirmesi (IoU) çekirdek maskeyle: genişletilmiş birleşim komşu kişilerle örtüşüp
+                            # farklı kişileri aynı ize bağlıyordu. Karartma maskesi (diske yazılan) ch._small.
+                            ss.append(inst.core if inst.core is not None and inst.core.any() else inst.mask)
                     q.put((im, False, False, cs, ss, no_weak, False))
             if pend and pl is not None:
                 bmap = {j_: i_ for i_, j_, *_ in pl.pairs}
@@ -602,6 +604,11 @@ def analyze_video(src: str | Path, work: str | Path, analyzer: Analyzer, sample_
                               "weak": True} for tid, ch in zip(weak_ids, weak_chars)]}
         if chars or weak_chars:
             label = np.zeros((mh, mw), np.uint8)
+            # Anahtar kare modunda doldurulmuş karakterin karartma maskesi genişletilmiş (ch._small): önce onlar, sonra
+            # çekirdekler yazılır; komşunun genişletme payı bir kişinin kendi gövde piksellerini ezmesin.
+            for k, ch in enumerate(chars):
+                if getattr(ch, "_small", None) is not None:
+                    label[ch._small] = k + 1
             for k, sm in enumerate(smalls + weak_smalls):
                 label[sm] = k + 1
             cv2.imwrite(str(work / "masks" / f"{idx:06d}.png"), label)
@@ -1351,7 +1358,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
         # en az dörtte biri ya da 3 örnek tetiklemeli. Kısa izlerde (1-3 örnek) tek örnek yeter.
         n = len(tr["samples"])
         female_share = sum(g == "female" for g in sample_genders) / max(n, 1)
-        if level.all_women and raw and female_share < 0.5:
+        if level.all_women and raw and female_share < FEMALE_SHARE_MIN:
             # Kırpıma kız giren erkek izi (Deku + Pixie-Bob) tek tük 'kadin' alır: iz çoğunlukla kadın olmalı
             raw = [r for r in raw if not r.startswith("kadin:")]
             hits = hits_other
@@ -1364,7 +1371,7 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 drop = ("kadin:",) + (("pantyhose:",) if head_ok else ())
                 raw = [r for r in raw if not r.startswith(drop)]
                 hits = hits_other
-        if raw and (hits >= 3 or hits / max(n, 1) >= 0.25):
+        if raw and (hits >= HITS_MIN or hits / max(n, 1) >= HITS_RATIO):
             reasons = _dedupe(raw)
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
                             "first": tr["first"], "last": tr["last"]}
@@ -1409,6 +1416,9 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     return out_
 
 
+# İz kararı: sebep en az HITS_MIN örnekte ya da örneklerin HITS_RATIO payında görülmeli; 'kadin' sebebi için izin örneklerinin
+# en az FEMALE_SHARE_MIN'i kadın olmalı. Canlı mod bunları değiştirmez; yalnız ekleyen toleranslar kolaysansur/canli.py içinde.
+HITS_MIN, HITS_RATIO, FEMALE_SHARE_MIN = 3, 0.25, 0.5
 HEADLESS_REPEAT_GIRL = 0.9   # kafasız izde tekrar eden sebep kuralı: örnek medyanı 1girl
 CONT_GAP = 8          # kare: aynı çekimde iz bitip bu kadar kare içinde aynı yerde yenisi başlarsa aynı karakter
 CONT_OVERLAP = 0.3    # sınır karelerindeki maskelerin örtüşmesi (IoU; kaynak maske biraz genişletilmiş)

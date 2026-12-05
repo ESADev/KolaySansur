@@ -21,6 +21,7 @@ from .. import gpu
 from .models import fetch
 
 CROP_MARGIN = 0.08
+# run_bucketed kovaları 1/2/4/8: süre toplu boyla doğrusal (1/2/4/8 → 12/19/37/83 ms), 2 kırpımı 4'e doldurmak boşa
 KADIN_ESIK = -0.0009   # ham skor; ölçümdeki "eşik 0" (yüzlü kümede iki sınıf medyanının ortası)
 TEXT = Path(__file__).with_name("siglip2_cinsiyet_metin.npz")
 # Kafası hiç görülmeyen iz için (gercek/prep.py): aynı görüntü gömmesinden iki skor daha.
@@ -72,7 +73,7 @@ class BodyGender:
         out = []
         for i in range(0, len(crops_bgr), batch):
             x = np.stack([self._prep(c) for c in crops_bgr[i:i + batch]])
-            e = gpu.run_bucketed(self.sess, ["pooler_output"], "pixel_values", x, (1, 4, 8))[0].astype(np.float32)
+            e = gpu.run_bucketed(self.sess, ["pooler_output"], "pixel_values", x, (1, 2, 4, 8))[0].astype(np.float32)
             e /= np.linalg.norm(e, axis=1, keepdims=True) + 1e-9
             kisi = (e @ self.person.T).max(1) - (e @ self.nonperson.T).max(1)
             ls = e @ self.limb.T                      # [el, kol, bacak]
@@ -89,7 +90,7 @@ class BodyGender:
         out = []
         for i in range(0, len(crops_bgr), batch):
             x = np.stack([self._prep(c) for c in crops_bgr[i:i + batch]])
-            e = gpu.run_bucketed(self.sess, ["pooler_output"], "pixel_values", x, (1, 4, 8))[0].astype(np.float32)
+            e = gpu.run_bucketed(self.sess, ["pooler_output"], "pixel_values", x, (1, 2, 4, 8))[0].astype(np.float32)
             out.append(e / (np.linalg.norm(e, axis=1, keepdims=True) + 1e-9))
         return np.concatenate(out) if out else np.zeros((0, 1), np.float32)
 

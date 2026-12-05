@@ -49,7 +49,7 @@ def _sel_model() -> str:
     grafın içinde uygular, dets/labels değişmez, kalan maskeler özgün sırasıyla gelir: 143 karede birebir aynı
     (2026-12-04)."""
     src = fetch("rtmdet_person")
-    dst = src.with_name(src.stem + "_sel.onnx")
+    dst = src.with_name(src.stem + "_sel2.onnx")
     if dst.exists():
         return str(dst)
     try:
@@ -59,6 +59,13 @@ def _sel_model() -> str:
         return str(src)
     m = onnx.load(str(src))
     g = m.graph
+    # NMS skor eşiği 0.05 → SEL_THR: detect zaten SEL_THR altını kullanmıyor; düşük skorlu kutu yüksek skorluyu
+    # bastıramadığı (açgözlü NMS) ve son top-100 seçimi SEL_THR üstünü değiştirmediği için kullanılan çıktı aynı.
+    # NMS kalabalık gerçek karede çağrının en pahalı adımıydı (CUDA NMS).
+    nms = next(n for n in g.node if n.op_type == "NonMaxSuppression")
+    for init in g.initializer:
+        if len(nms.input) > 4 and init.name == nms.input[4]:
+            init.CopyFrom(onnx.numpy_helper.from_array(np.array([SEL_THR], np.float32), init.name))
     for o in list(g.output):
         if o.name == "masks":
             g.output.remove(o)
@@ -89,7 +96,7 @@ def _sel_model() -> str:
 class PersonSeg:
     def __init__(self, score_thr: float = SCORE_THR):
         path = _sel_model()
-        self.filtered = path.endswith("_sel.onnx")
+        self.filtered = "_sel" in path.rsplit("rtmdet", 1)[-1]
         self._path = path
         so = ort.SessionOptions()
         so.log_severity_level = 3

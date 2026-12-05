@@ -1,7 +1,8 @@
 """İki analiz klasörünü aynı ayarla render edip kare kare karşılaştırır (tools/fp16_ab.py karşılaştırmasının genel hali).
 
 "Açılma" = A çıktısında karartılmış, B'de açık piksel (kaynak karede zaten siyah olanlar hariç): güvenlik kaybı.
-"Fazladan" = B'de karartılmış, A'da açık: kalite bedeli. Sahne atlaması (skip) çıktı süresini değiştirdiği için iki
+"Fazladan" = B'de karartılmış, A'da açık: kalite bedeli. "Uzak açılma" = açılan piksellerden B'nin en yakın karartmasına
+15 px'ten uzak olanlar: maske biçim farkını (Cutie'li / Cutie'siz, genişletilmiş maske) ayıklar, kaçırılan kişiyi sayar. Sahne atlaması (skip) çıktı süresini değiştirdiği için iki
 tarafın atlama aralıkları aynı olmalı; değilse araç uyarır ve karşılaştırma kayar.
 
   python tools/ab_render.py WORK_A WORK_B [--seviye orta] [--kodlayici x264] [--yaymasiz]
@@ -30,7 +31,8 @@ def render(work: Path, level: str, enc: str, propagate: bool) -> Path:
 
 def compare(a: Path, b: Path, src: str) -> dict:
     ca, cb, cs = cv2.VideoCapture(str(a)), cv2.VideoCapture(str(b)), cv2.VideoCapture(src)
-    acil, kapan, blk, worst, n = [], [], 0, [], 0
+    acil, kapan, blk, worst, n, uzak = [], [], 0, [], 0, 0
+    ker = np.ones((31, 31), np.uint8)
     while True:
         oa, fa = ca.read(); ob, fb = cb.read(); os_, s = cs.read()
         if not (oa and ob and os_):
@@ -39,7 +41,10 @@ def compare(a: Path, b: Path, src: str) -> dict:
         ka = (fa.max(2) < 12) & ~src_dark
         kb = (fb.max(2) < 12) & ~src_dark
         A = int(ka.sum())
-        o, c = int((ka & ~kb).sum()), int((kb & ~ka).sum())
+        op = ka & ~kb
+        o, c = int(op.sum()), int((kb & ~ka).sum())
+        if o:
+            uzak += int((op & (cv2.dilate(kb.astype(np.uint8), ker) == 0)).sum())
         blk += A
         acil.append(o); kapan.append(c)
         if A > 2000:
@@ -47,7 +52,8 @@ def compare(a: Path, b: Path, src: str) -> dict:
         n += 1
     worst.sort(reverse=True)
     return {"kare": n, "karartilmis_px": blk, "acilma_px": int(sum(acil)), "acilma_%": 100 * sum(acil) / max(blk, 1),
-            "fazladan_%": 100 * sum(kapan) / max(blk, 1), "acilma_1%_kare": sum(1 for r, _ in worst if r > 0.01),
+            "fazladan_%": 100 * sum(kapan) / max(blk, 1),
+            "uzak_acilma_%": 100 * uzak / max(blk, 1), "acilma_1%_kare": sum(1 for r, _ in worst if r > 0.01),
             "acilma_5%_kare": sum(1 for r, _ in worst if r > 0.05),
             "en_kotu": [(round(r, 3), f) for r, f in worst[:8]]}
 
