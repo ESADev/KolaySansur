@@ -1,0 +1,82 @@
+[
+ {
+  "id": "film_about_time/klip_3994#olay_001",
+  "puan": 2,
+  "karakter": 176,
+  "gosterilmeli": false,
+  "sure_sn": 0,
+  "not": "13 sn, atlanan kısımda konuşma yok; tek olay 'yakınlaşma'. İkinci cümle izleyicinin birazdan zaten göreceği evlilik duyurusunu önceden söylüyor (spoiler + gereksiz). 'Sahne atlandı' ya da en fazla 'Tim ile Mary yakınlaşır.' (~25 kr) yeter."
+ },
+ {
+  "id": "film_about_time/klip_3994#olay_002",
+  "puan": 4,
+  "karakter": 230,
+  "gosterilmeli": true,
+  "sure_sn": 11,
+  "not": "123 sn ve olay örgüsü dolu (hamilelik, düğün kararları); özet gerçekten gerekli. Sonraki sahnede çalan 'Il Mondo' şarkısı bağlamı eksik: Tim'in bu şarkıyı istediği, Mary'nin reddettiği bir cümleyle bağlanmalı. 'Nikâhı yerel papaz kıyacak' atılabilir; hedef ~160 kr. Süre önerilen ~160 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 15 sn ister."
+ },
+ {
+  "id": "film_blade_runner_2049/klip_5050#olay_001",
+  "puan": 4,
+  "karakter": 167,
+  "gosterilmeli": true,
+  "sure_sn": 7,
+  "not": "170 sn, az diyalog; sonraki 'I've been inside you' repliğini anlamak için özet gerekli. 'Üçlü geceyi birlikte geçirir' ifadesi hem tuhaf hem gereğinden açık; 'Joi, Mariette'in bedenini kullanarak K ile birlikte olur. Sabah Mariette ayrılır.' (~90 kr) yeterli. Süre önerilen ~90 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 11 sn ister."
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_002",
+  "puan": 3,
+  "karakter": 265,
+  "gosterilmeli": true,
+  "sure_sn": 9,
+  "not": "66 sn, konuşma hikâyeyle ilgili ('kutu' cezası) ve sonra gelen '49, one in the box' repliğini açıklıyor. Ama 265 kr birkaç saniyede okunmaz; 'Koğuşta mahkûmlar, ilk gününde gardiyana karşılık verdiği için hücreye ('kutu') kapatılan yeni mahkûmu konuşur.' (~120 kr) yeterli. Süre önerilen ~120 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 17 sn ister."
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_003",
+  "puan": 2,
+  "karakter": 296,
+  "gosterilmeli": true,
+  "sure_sn": 7,
+  "not": "40 sn; 296 kr en uzun ikinci metin. Son cümle (izin alıp yer değiştirme) gürültü. 003-004-005 aynı sahnenin ardışık parçaları; üç ayrı özet tekrara düşüyor. Tek özet burada gösterilmeli: 'Mahkûmlar, yol kenarında araba yıkayan genç bir kadını izler; kadın onları bilerek kışkırtır.' (~100 kr). Süre önerilen ~100 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 19 sn ister."
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_004",
+  "puan": 2,
+  "karakter": 202,
+  "gosterilmeli": true,
+  "sure_sn": 4,
+  "not": "74 sn; 003'ün neredeyse aynısı. Yeni bilgi yalnız 'Lucille' adı (sonraki 'my Lucille' repliği için gerekli). Tekrar yerine yalnız fark gösterilmeli: 'Mahkûmlar kadına Lucille adını takar.' (~40 kr, 3 sn). Süre önerilen ~40 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 13 sn ister."
+ },
+ {
+  "id": "film_cool_hand_luke/klip_1138#olay_005",
+  "puan": 2,
+  "karakter": 257,
+  "gosterilmeli": false,
+  "sure_sn": 0,
+  "not": "116 sn ama sahnenin devamı; sonra konuşma yok, yeni olay yok. Üçüncü kez aynı özet izleyiciyi yorar. Gösterilmemeli ya da 003 ile birleştirilmeli; en fazla 'Mahkûmlar işe döner.' (~20 kr)."
+ },
+ {
+  "id": "film_flash_gordon/klip_2617#olay_001",
+  "puan": 3,
+  "karakter": 370,
+  "gosterilmeli": true,
+  "sure_sn": 7,
+  "not": "100 sn, olay örgüsüne dair bilgi var ama 370 kr en uzun metin, birkaç saniyede okunamaz. 'Flash bir an duraksar...' ve son cümle (Dale'e içki uzatılan an) gereksiz/şüpheli: 'Drink this' ve sonraki içki muhtemelen Aura'nın Flash'a verdiği içki, Dale sahnesi değil. Hedef: 'Aura, Flash'a uçan aracı kullanmayı öğretir ve onu kendi sarayına götürmek ister.' (~95 kr). Süre önerilen ~95 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 23 sn ister."
+ },
+ {
+  "id": "film_flash_gordon/klip_2617#olay_002",
+  "puan": 4,
+  "karakter": 256,
+  "gosterilmeli": true,
+  "sure_sn": 7,
+  "not": "Yalnız 13 sn ama hikâye için kritik: Flash'ın Aura'yı zorlaması olmadan sonraki 'Hey Flash, are you getting over?' telepati konuşması anlaşılmaz. Kısa atlama ≠ gereksiz özet örneği. 256 kr uzun; 'Flash gemiyi dalışa sokarak Aura'yı Dale'le bağlantı kurmaya zorlar; Aura razı olur.' (~95 kr). Süre önerilen ~95 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 17 sn ister."
+ },
+ {
+  "id": "film_flash_gordon/klip_2617#olay_003",
+  "puan": 3,
+  "karakter": 361,
+  "gosterilmeli": true,
+  "sure_sn": 10,
+  "not": "84 sn, kritik olay (telepati, Flash Arborea'ya gidiyor, Dale Ming'in odasında). Bağlam iyi; sonraki içki sahnesini de açıklıyor. Ama 361 kr çok uzun. Hedef ~150 kr: 'Dale ile Flash telepatiyle konuşur: Flash yardım getirmeye gider, Dale'den Ming'i oyalamasını ister. Ardından Ming'in hizmetçisi gelir.' Süre önerilen ~150 kr metin içindir (17 kr/sn + 1 sn); mevcut metin 23 sn ister."
+ }
+]

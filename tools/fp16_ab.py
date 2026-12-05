@@ -6,20 +6,33 @@ from pathlib import Path
 import numpy as np, cv2
 
 clip, root, fp, tag = sys.argv[1], Path(sys.argv[2]), sys.argv[3], (sys.argv[4] if len(sys.argv) > 4 else sys.argv[3])
-mod = sys.argv[5] if len(sys.argv) > 5 else "anime"
-level = sys.argv[6] if len(sys.argv) > 6 else "orta"
+# Gerçek mod (3 Ara): KS_AB_MOD=gercek → analiz --mod gercek, render -l kadin; model süreleri KS_MODEL_ZAMAN ile
+# <iş>.zaman dosyasına (gpu._zaman_kur). Analizden önce tara (TransNet/disref sinyali) gerekiyorsa çağıran yapar.
+# 5./6. konum argümanı (mod, seviye) verilirse ortam değişkenini ezer.
+MOD = sys.argv[5] if len(sys.argv) > 5 else os.environ.get("KS_AB_MOD", "anime")
+SEVIYE = sys.argv[6] if len(sys.argv) > 6 else ("kadin" if MOD == "gercek" else "orta")
 
 def run(name, val):
     w = root / name
     out = root / f"{name}.mp4"
     if out.exists():
         return out, 0.0
-    env = dict(os.environ, KS_FP16=val)
+    env = dict(os.environ, KS_FP16=val, KS_MODEL_ZAMAN="1")
+    if val:
+        # Isınma (ölçülmez): TRT EP açık profil yoksa yeni toplu boyutta motoru yeniden derliyor (run_bucketed 1/4/8);
+        # derleme süresi analiz süresine karışmasın diye motorlar önce aynı ayarla kısa kesitte önbelleğe alınır.
+        isi = root / f"{name}_isinma"
+        kes = root / "isinma.mkv"
+        if not kes.exists():
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", clip, "-t", "60", "-c", "copy", str(kes)], check=True)
+        subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", str(kes), "-w", str(isi), "--mod", MOD], env=env,
+                       check=True, stdout=subprocess.DEVNULL, stderr=open(root / f"{name}_isinma.log", "w"))
     t = time.time()
-    subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w), "--mod", mod], env=env, check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with open(root / f"{name}.zaman", "w") as zf:
+        subprocess.run([sys.executable, "-m", "kolaysansur", "analyze", clip, "-w", str(w), "--mod", MOD], env=env,
+                       check=True, stdout=subprocess.DEVNULL, stderr=zf)
     ta = time.time() - t
-    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", level, "-o", str(out), "--altyazi", "off"],
+    subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", SEVIYE, "-o", str(out), "--altyazi", "off"],
                    env=dict(os.environ, KS_FP16=""), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return out, ta
 

@@ -24,11 +24,17 @@ KOR = ROOT / "research/gercek/korpus"
 SORU = {
     "yatak": ("Are two people in bed together, or is a couple being physically intimate or having sex (even if "
               "covered by sheets or clothed)? Answer Yes or No."),
+    # 2026-11-30: NudeNet karanlık/kısmi çıplaklıkta kör (karanlık karede AUC 0.59; Children of Men doğum 162 sn kaçan)
+    "ciplak": ("Is any person in this image naked or nude, showing bare breasts, bare buttocks or genitals? "
+               "Answer Yes or No."),
+    # 2026-11-30: soyunma (Butch Cassidy 1444-1540 kombinezona soyunma kaçıyor; kullanıcı: soyunma/giyinme → atla)
+    "soyunma": ("Is a woman undressing, taking off her clothes, or standing in her slip or underwear? Answer Yes or No."),
 }
 POZ = re.compile(r"in bed|sensual|simulated|rape|after sex|explicit|sex scene|and sex|^sex 2$|having sex|fooling", re.I)
+POZLAR = {"ciplak": re.compile(r"nud|naked|topless|breast", re.I), "soyunma": re.compile(r"undress|strip|disrob|lingerie|underwear", re.I)}
 
 
-def ornekler(neg_n):
+def ornekler(neg_n, poz=POZ):
     rnd = random.Random(0)
     out = []
     for sp in sorted(KOR.glob("*/sonuc.json")):
@@ -49,7 +55,7 @@ def ornekler(neg_n):
                     continue
                 t = (b + e) / 2 / fps + a0
                 ic = [et for x, y, et in ev if x <= t <= y]
-                if any(POZ.search(et) for et in ic):
+                if any(poz.search(et) for et in ic):
                     film.append((1, k, i, t, (b + e) / 2 / fps, ic[0]))
                 elif not any(x - 10 <= t <= y + 10 for x, y, _ in ev):
                     film.append((0, k, i, t, (b + e) / 2 / fps, ""))
@@ -63,15 +69,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ad")
     ap.add_argument("--neg", type=int, default=60)
+    ap.add_argument("--gpu", action="store_true")
     x = ap.parse_args()
     od = ROOT / "out/gercek/vlm_soru"
     od.mkdir(parents=True, exist_ok=True)
     op = od / f"{x.ad}.json"
     res = json.loads(op.read_text()) if op.exists() else {}
-    ors = ornekler(x.neg)
+    ors = ornekler(x.neg, POZLAR.get(x.ad, POZ))
     print(f"{len(ors)} örnek, poz {sum(o[0] for o in ors)}", flush=True)
     with open(od / f"{x.ad}.log", "a") as log:
-        pr, url = vlm._sunucu(False, log)
+        pr, url = vlm._sunucu(x.gpu, log)
         try:
             for n, (y, k, i, t, tl, et) in enumerate(ors):
                 key = f"{k.parent.name}/{k.name}/{i}"

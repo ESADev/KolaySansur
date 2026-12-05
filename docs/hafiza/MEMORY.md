@@ -5,9 +5,9 @@
 - [Checkpoint çıktıları](checkpoint-outputs.md) — git etiketi + out/checkpoints/<tarih>_<ad>/ videolar + NOT.md
 - [CCIP kimlik sınırı](ccip-identity-limits.md) — aynı formalı kadınları ayıramıyor; eşik/çok kare/karşılıklı benzerlik denendi, işe yaramadı
 - [Yayma görünürlük kuralı](propagation-visibility.md) — taşınan sebep o sahnede bölge görünmüyorsa geçmez; büyük yayılmış karartmaları denetle
-- [Analiz hızı ve fp16](analysis-speed-fp16.md) — GPU-bound; TRT yükleme sırası; fp16 ölçümleri; A/B yarım (out/prof/ab.sh)
+- [Analiz hızı ve fp16](analysis-speed-fp16.md) — GPU+CPU-bound (gerçek mod yanında CPU işi 6.9→3.9 kare/sn, nice kullan); TRT/fp16; KS_MODEL_ZAMAN
 - [Süre tahmini](time-estimates.md) — ilk yüzdelerden ETA verme; bölüm başı 1.5-2.5 sa, geçmiş loglardan hesapla
-- [Render performansı](render-performance.md) — önce profille; Cutie içerik adresli önbellek + tek oturum; karar 3-4 sn
+- [Render performansı](render-performance.md) — önce profille; 2 Ara: init dilate paralel 13→2 dk, faceparse ArgMax GPU; her hızlandırmada çıktıyı birebir karşılaştır
 - [Gerçek mod](gercek-mod.md) — canlı çekim modu mimarisi, JoyTag (danbooru sözlüklü foto etiketleyici), apibay+rqbit
 - [Toplu atlama raporu](batch-atlama-raporu.md) — kuyrukta her atlamanın kare ızgarası; yanlış atlamayı kullanıcıdan önce gör
 - [Araştırma oranı](arastirma-orani.md) — %80 mevcut yöntemle ilerleme, %20 yöntem araştırması/retro/danışma/deep research
@@ -19,3 +19,22 @@
 - [Boşta bekleme yok](bosta-bekleme.md) — GPU başka işteyken de CPU geliştirmesi var; "durum değişmedi" cevabı yasak (2 kez ihlal)
 - [Windscribe ↔ Tailscale](windscribe-tailscale.md) — VPN bağlıyken Tailscale offline, SSH kopuyor; ks-vpn kapalı, bütçe 46/50 GB
 - [Canlı A/B ölçüsü](canli-ab-olcusu.md) — piksel açılma güvenlik ölçüsü değil; uzak açılma + ızgara; kadin kararı iz takibine kırılgan
+- [İnceleme sayfası telefondan](inceleme-telefon.md) — Tailscale+Firefox; Range/faststart/ters DNS/reboot tuzakları
+- [İnsan benzeri nesne](insan-benzeri-nesne.md) — manken/maske/oyuncak kararıyor; 5 sinyal denendi, hiçbiri güvenli değil
+- [Atlama A/B yöntemi](atlama-ab-yontemi.md) — tools/ab betikleri, kabul ölçütü kaçan düşüşü ≥ uzak fazla artışı, set klibi kontrolü
+- [Atlanan sahne anlatımı](atlanan-sahne-anlatim.md) — 30 Kas ~22:30'da başla: harness-agnostik LLM anlatım, Piper, karart+ses modu
+- [Tırnaklı heredoc](heredoc-tirnakli.md) — günlüğe yazarken <<'EOF'; ters tırnak komut çalıştırır (codex login kazası)
+- [Qwen + harness iş bölümü](qwen-claude-yuk.md) — toplu kararlar yerelde; harness film başına az, toplu, önbellekli; bütçe tavanı
+- [Erkek iç çamaşırı ayırt etme](erkek-ic-camasiri-ayirt.md) — JoyTag/NudeNet/SigLIP iç çamaşırlı erkeğe "kadın" diyor; VLM ic_kadin sorusu; atlama gevşeyince avret bandı da denetlenmeli (ATR'de iç çamaşırı yok)
+- [/yeni yalnız güncel tur](yeni-sayfa-tur.md) — TUR sabiti; eski cevaplı kartlar gösterilmez
+- [Erkek bant son çare](erkek-bant-son-care.md) — 18:00'e kadar bant güvenilir değilse iç çamaşırlı erkekte baş hariç tüm beden
+- [Uzun render öncesi dondur](uzun-render-dondur.md) — denetim aracı aday 0 olmadan render başlatma; render sürerken bulunan kural sonraki sürüme
+- [Denetimde pozitif kontrol](denetim-pozitif-kontrol.md) — yeni aracın "0" sonucuna bilinen kaçağı bulduğu gösterilmeden güvenme
+- [IMDb Parents Guide](imdb-parents-guide.md) — sahne bazlı içerik maddeleri denetim listesi; Chrome'suz scraper, kullanıcı izinli
+- [Ön plan sırt / omuz üstü](onplan-sirt-omuz.md) — bulanık ön plan sırtında sırt skoru/VLM/renk ayırmıyor; karşı çekim yüzü (KS_OMUZ) çalışıyor
+- [Klasör düzeni](klasor-duzeni.md) — out/ ve ~/Videos/izle haritası (docs/klasorler.md); köke dosya bırakma, eski sürüm eski/'ye
+- [Zincir işler ve kapanış](zincir-kapanis.md) — render arkası denetim/taşıma kapanışta kaybolur; HAZIR/DENETIM_BITTI/TASINDI işaretlerini oturum başında kontrol et
+- [Genderage karanlıkta](genderage-karanlik.md) — karanlık erkek yüzüne kadın diyor; normalizasyon/bıyık etiketi çözüm değil, VLM doğrulaması
+- [Commit sır kapısı](commit-sir-kapisi.md) — grep bulursa commit DURMALI; 2 Ara kişisel yol push edildi (e2708f4)
+- [Örtülü kişi](ortulu-kisi.md) — başkasının arkasındaki yüzsüz kadın; maskeli kırpım+VLM ayırt etmiyor (reddedildi)
+- [Arkadan uzun saçlı erkek](arkadan-uzun-sac-erkek.md) — 586 VLM bile 0.91 kadın; fazla tarafı, PAR modeli ipucu

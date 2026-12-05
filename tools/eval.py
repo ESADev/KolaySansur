@@ -1,9 +1,9 @@
 """Değerlendirme: görselleri analiz eder (önbellekli), her seviye için karar verir, gözden geçirme
 için kontak sayfaları üretir. Kural değişince modeller yeniden çalışmaz.
 
-  python tools/eval.py data/eval/bangumi data/samples data/cases -o out/eval
+  python tools/eval.py out/arsiv/anime_2026-11/data/eval/bangumi out/arsiv/anime_2026-11/data/samples out/arsiv/anime_2026-11/data/cases -o out/arsiv/anime_2026-11/eval
   python tools/eval.py ... --levels hafif --only temiz        # sadece kaçırma adayları
-  python tools/eval.py ... --labels data/eval/labels.json     # elle etiketlerle doğruluk
+  python tools/eval.py ... --labels out/arsiv/anime_2026-11/data/eval/labels.json     # elle etiketlerle doğruluk
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from kolaysansur.decide import character_reasons, gender, is_person, pair_signal
 from kolaysansur.rules import LEVELS, MALE_NUDITY_TAGS, NUDITY_STRONG, NUDITY_TAGS, get_level  # noqa: E402
 
 EXT = {".png", ".jpg", ".jpeg", ".webp"}
-CACHE = Path("data/eval/cache")
+CACHE = Path("out/arsiv/anime_2026-11/data/eval/cache")
 
 
 def key(p: Path) -> str:
@@ -101,7 +101,7 @@ def sheets(items: list[tuple[str, list[str]]], prefix: Path, cols=8, rows=4) -> 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dirs", nargs="+")
-    ap.add_argument("-o", "--out", default="out/eval")
+    ap.add_argument("-o", "--out", default="out/arsiv/anime_2026-11/eval")
     ap.add_argument("--levels", nargs="+", default=list(LEVELS))
     ap.add_argument("--only", choices=["temiz", "sansur"])
     ap.add_argument("--labels", help="{yol: en düşük sansür seviyesi | 'yok'} elle etiketler")

@@ -1,0 +1,190 @@
+{
+ "klip": {
+  "1": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "bu gayet iyi. önemli bi sorun yok. adamın üzerine geçti kısa süreliğine sansür ama sorun değil"
+  },
+  "2": {
+   "etiket": [
+    "tamam",
+    "yüz/saç kusuru"
+   ],
+   "not": "16. saniye civarında yüzü garip bi şekilde kısmi kararıyor harita gibi oluyor kötü. onun dışında baya iyi"
+  },
+  "3": {
+   "etiket": [
+    "tamam",
+    "kaçak / kayma"
+   ],
+   "not": "arkaplandan geçen kadınlar karartılmamış ilk bir iki saniyede gözükyorlar."
+  },
+  "4": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "eline sağlık mükemmel şu an"
+  },
+  "5": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "sadece ilk frame'de karartma var. o da önceki sahneden kalma olabilir. onun dışında mütiş. eksik yok"
+  },
+  "6": {
+   "etiket": [
+    "eksik karartma"
+   ],
+   "not": "14. saniyede kaçmış arkası dönükkenki saçı"
+  },
+  "7": {
+   "etiket": [
+    "kaçak / kayma"
+   ],
+   "not": "12. saniyede arkasını dönünce kadının yüzünü açacağım diye saçını açmışız.\n31. saniyedeki pilotun yüzünü gözükmesi için sansürden çıkarmışız ya. bi tık fazlalı çıkarmışız o yüzden sansrün açıldığı küçük kısımda birazcık saç gözüküyor. çok önemli bi sorun değil ama niye fazladan ki? tam olsa?\n\nyeni: evet saç kısmı açılmııyor artık kadının. ama yüzü hala haritalı flickering. bi de pilotün yüzüne yakın kısımda kadının beyaz kıyafeti görünüyor. ya kötü bi kıyafeti olsaydı ???\n\n"
+  },
+  "8": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "9": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "sorun yok"
+  },
+  "10": {
+   "etiket": [
+    "eksik karartma"
+   ],
+   "not": "52. saniyede ksadaki kadının tesettürü açılyor geçici olarak\n1.15 civarı evinde kıyafet değiştiren kadın sansürlenmemiş çok önemli bi eksik bu"
+  },
+  "11": {
+   "etiket": [
+    "fazla karartma"
+   ],
+   "not": "evet ilk karede yatakta çocuk karartılmış. gereksiz bi karartma "
+  },
+  "12": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "13": {
+   "etiket": [
+    "kaçak / kayma"
+   ],
+   "not": "\n9. saniyedeki kadının saç karartması bi ara açılıp kapanıyor\n12. saniyelerde karartılmamış kadınlar var\n16. saniyede karartılmamış kadın var (devamında da)"
+  },
+  "14": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "dediğin gibi"
+  },
+  "15": {
+   "etiket": [
+    "kaçak / kayma"
+   ],
+   "not": "31. saniyede sansür geride kalıyor kadın ortaya çıkıyor. (bu sahne çok açık mı acaba? kadını göremediğim için bilmiyorum ama iç çamaşırlı falansa ve poposu memesi belli oluyorsa atlamak isteyebiliriz. gerçi karartma çok iyi o bi anlık kaçırma dışında)\n\nfeedback: iç çamaşırı niye gözükür ki zaten? iç çamaşırı gözüküyorsa ya biri soyunuyodur ya giyiniyodur. o yüzden atlayabiliriz burayı da. karartma baya iyi çalıştı aslında ama soyunma sahnesini izlemenin manası yok. gerçi ne kadar iç çamaşır olduğuna bağlı. direk bikini gibi memeleri poposu yarı gözükür haldeyse atlarız direk. yok atlet gibi uzun bi sütyen ve dizlerine kadar gelen bi pantolonlaysa karartma yetebilir. ne kadar seksi olduğuna bağlı karar verebiliriz aslında. buna göre ayarla. bi de buna genel toggle koy. \"iç çamaşırlı seksi sahneleri atlama\" switchi. açıp kapayabilelim ilerde. bi de direk  soyunma sahnesi olup olmadığını algılama modeli varsa zaten onu kullanırız."
+  },
+  "16": {
+   "etiket": [
+    "yüz/saç kusuru"
+   ],
+   "not": "ön plandaki kadının yüzü garip flickering oluyor harita gibi filan oluyor\n\nadam 30. saniye civarında kalkıp yürümeye başlayınca kamera poposuna odaklı adamın poposunu da karartalım. gluteus ayrım çizgisi gözüküyor çünkü\n\nyeni feedback:\n\neline sağlık iyi olmuş ama flicker'lanıyor gidip geliyor belden yukarısı filan."
+  },
+  "17": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "evet açılıştaki çocuğun oyuncağında gereksiz leke var. onun dışında sorun yok. 23. saniye ecivarında biri gereksiz kararmış olabilir. o erkek mi bilmiyorum\n\nFeedback: kadın ilk başta yürürken sansürü bi büyüyüor bi küçülüyor neden? küçük hali de yetiyor?"
+  },
+  "18": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "19": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": " 22. saniyede sağdaki kadının yüzü kapalı. niye? sonradan açılıyor\n27. saniyede yine yüz flickerı oluyor harita gibi 28. ve 29. saniyelerde de\n\nHala flicker var. şöyle yapabiliriz: karanlık bi sahneyse yüzden saç tutamlarını çıkarmayı iptal edebiliriz. karanlık zaten\n"
+  },
+  "20": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "29. saniyede insan başları filan (maskeler) karardı"
+  },
+  "21": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "ilk 5 saniyede kadının yüzünde flicker var harita gibi \n13. saniyede kadın amongus oluyor (yüzü yok oluyor yüzünü de karartmışız düzelt)\n26. saniyede kadın gözüküyor uzak da olsa\n\nfeedback: kararma niye bu kadar büyümüş? balonun içinde yürüryor gibi kadın. hep böyle miydi? yüzü hala flickerlanıyor bu arada. karanlık sahnede yüz tutamlarını boşverme şeyini uyugla"
+  },
+  "22": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "23": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "ilk sahnede kadının yüzü flicker harita\n25. saniyede sağdaki aynadaki görüntü sansürlenmemiş"
+  },
+  "24": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "25": {
+   "etiket": [],
+   "not": "23. saniyede yüzü açılıp kapanıyor yine flicker ve harita deseni var. ama bu sefer saçı da biraz gözüküyor\n\nprofildn çekim sahnesinde kötü hala. yanağı hariç her yeri kapalı yüzünün."
+  },
+  "26": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "27": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "28": {
+   "etiket": [],
+   "not": ""
+  },
+  "29": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": ""
+  },
+  "30": {
+   "etiket": [
+    "tamam"
+   ],
+   "not": "34. saniyede anlık açıldı ön plandaki kadın"
+  }
+ },
+ "karar": {
+  "ergen_kiz": {
+   "not": "bu görseldeki 17 yaşında mı? karartılsın bu zaten iyi olmuş. 11 yaşındakini de karartsın şimdilik yapacak bi şey yok\n"
+  },
+  "sac_tutam": {
+   "not": "flickerlanmazsa etmiyor. flickerlanıyorsa ediyor. yani bi yüzünün gözüne yakın kısmını bi ağzını filan sansürlüyor bu. düzgün tespit edemiyor bazen. o yüzden bi anlamı da yok flicker düzelmezse. düzelirse kalsın"
+  }
+ }
+}

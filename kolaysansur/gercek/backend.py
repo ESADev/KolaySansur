@@ -19,6 +19,9 @@ class GercekBackend:
     # Siluet bozma (render.soften) normal kat sayısı; anime 0.6. Kullanıcı Mentalist odakta 0.6 ile 0.3'ü
     # karşılaştırıp 0.3'ü seçti (2026-11-26). Dar giyimli, silueti belirgin bir karakterde yeniden denetlenecek.
     SOFT_BASE = 0.3
+    # Göğüs/kalça belirgin kişi: anime SOFT_FOCUS 1.5 (taban 0.6'nın 2.5 katı) gerçek modda tabanın 5 katıydı,
+    # kadın balonun içinde yürüyor gibi görünüyordu (#21 About Time 9 sn, kullanıcı 30 Kas sabah). Tabanın 2 katı.
+    SOFT_FOCUS = 0.6
 
     def analyzer(self):
         from .analyze import GercekAnalyzer
@@ -63,9 +66,13 @@ class GercekBackend:
     def face_masks(self, img_bgr) -> list[tuple[list[float], np.ndarray]]:
         """Tesettür seviyesi: [(yüz kutusu, kare boyu bool yüz maskesi)] — saç/kulak/boyun hariç piksel yüz."""
         fs = self._faces.detect(img_bgr)
+        self.son_sac = []
+        self.son_tespit = [list(map(float, f[0])) for f in fs]   # ham yüz kutuları (video.sahipsiz_at)
+        self.son_kps = [np.asarray(f[2], np.float32) for f in fs]  # 5 anahtar nokta, face_masks sırasıyla (video yüz çekirdeği)
         if not fs:
             return []
-        ms = self._parser.masks(img_bgr, [f[0] for f in fs], [f[2] for f in fs])
+        ms = self._parser.masks(img_bgr, [f[0] for f in fs], [f[2] for f in fs], [float(f[1]) for f in fs])
+        self.son_sac = list(getattr(self._parser, "son_sac", []))
         return [(list(map(float, f[0])), m) for f, m in zip(fs, ms)]
 
     def faces(self, pil) -> list[list[float]]:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -64,10 +65,36 @@ def main() -> None:
             # Analiz modelleri (GPU oturumları) burada serbest; VLM CPU'da ayrı llama-server süreciyle (gercek/vlm.py)
             import gc
             gc.collect()
+            # İz renk histogramı (prep._reverse_shot: omuz üstü çekimde arkadan görünen kadın ters çekimdeki yüzüne bağlanır).
+            # Yalnız tools/gercek_renk.py ile elle ekleniyordu; korpusun 127 klibinde ve BB'de hiç yoktu, kural ölüydü
+            # (BB 8:12 sınıftaki kızlar 671/672/703 açık kalıyordu, 2 Ara).
+            import subprocess
+            from pathlib import Path as _P
+            subprocess.run([sys.executable, str(_P(__file__).resolve().parents[1] / "tools/gercek_renk.py"), str(args.work)])
             from .gercek import vlm
-            print("  VLM puanı (öpüşme / iç çamaşırı)…", file=sys.stderr)
-            vlm.puanla(args.work, gpu=False)
-            vlm.iz_puanla(args.work, gpu=False)
+            # VLM GPU'da: analiz modelleri burada bitti, ekran kartı boş (BB S01E02: analiz süreci 1.1 GB tutarken VLM CPU'da
+            # 8 iş parçacığıyla saatlerce koştu, GPU %0). Bu süreç zaten GPU işi; tek-GPU-işi kuralı bozulmaz.
+            # KS_ANALIZ_VLM_CPU=1 eski CPU yolu.
+            vg = os.environ.get("KS_ANALIZ_VLM_CPU") != "1"
+            if vg:
+                # Analiz oturumları bu süreçte VRAM tutuyor (1 Ara notu: CPU'da kalması bu yüzden kasıtlıydı). Qwen3-VL-2B Q8 +
+                # mmproj ~3 GB; ≥ 1 GB pay kuralıyla 4 GB boş değilse CPU (fp16/TRT motorları daha çok tutabilir).
+                try:
+                    bos_ = int(subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                                              capture_output=True, text=True, timeout=20).stdout.split()[0])
+                except Exception:
+                    bos_ = 0
+                vg = bos_ >= 4096
+                print(f"  VLM: boş VRAM {bos_} MiB → {'GPU' if vg else 'CPU'}", file=sys.stderr)
+            print(f"  VLM puanı (öpüşme / iç çamaşırı, {'GPU' if vg else 'CPU'})…", file=sys.stderr)
+            vlm.puanla(args.work, gpu=vg)
+            vlm.iz_puanla(args.work, gpu=vg)
+            vlm.kulup_puanla(args.work, gpu=vg)
+            vlm.samimi_puanla(args.work, gpu=vg)
+            vlm.ic_kadin_puanla(args.work, gpu=vg)
+            # Görünen iç çamaşırı (avret.IC_GOR_ESIK): yalnız elle çalıştırılıyordu, yeni bölümde kural ölüydü (2 Ara)
+            vlm.ic_gor_puanla(args.work, gpu=vg)
+            vlm.ic_gor_iz_puanla(args.work, gpu=vg)
 
     elif args.cmd == "render":
         from .video import ensure_ffmpeg, render_video

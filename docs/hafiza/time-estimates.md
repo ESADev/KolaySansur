@@ -14,3 +14,7 @@ metadata:
 **How to apply:** Bir bölüm analizi+render ≈ 1.5-2.5 sa (aksiyonlu/MHA üst uç), out/logs/*analyze.log
 "Analiz bitti ... sn" satırlarından geçmişe bak. Kuyruk kurarken toplam bitiş saatini baştan söyle; ilerleme
 ETA'sını %20'den önce verme, verirsen aralık ver. İlgili: [[analysis-speed-fp16]]
+
+Saat damgası (2026-11-30 gece): GECE_PLANI ve zaman_defteri.tsv'ye saat "tahminle" yazıldı (02:30, 03:10, 03:50,
+01:55), gerçek saat 01:30 civarıydı; bağlam sıkıştırmasından sonra iç zaman algısı yanlış. Defterdeki saatler
+%80/%20 oranını hesaplıyor → yanlış saat oranı bozar. **Kural:** günlüğe/deftere saat yazmadan önce `date +%H:%M`.

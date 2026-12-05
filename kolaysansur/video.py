@@ -32,10 +32,11 @@ from . import keyframe as _kf
 from .analyze import Analyzer, Character
 from .decide import (FEMALE_SPECIFIC, LEG_EVIDENCE, LEG_EVIDENCE_MIN, KISS_STRONG, character_reasons, mixed_crop,
                      size_shaped, gender, is_person, pair_signal, scene_action, scene_reasons)
-from .render import SOFT_BASE, SOFT_FOCUS, black_out, blur_frame, body_mask, soften
+from .render import SOFT_BASE, SOFT_FOCUS, black_out, blur_frame, body_mask, elips_dilate, soften
 from .rules import FEMALE as _FEMALE_RULES, CHILD_MIN, SCENE_CATEGORY, SCENE_NUDITY, MALE_NUDITY_TAGS, NUDITY_RATIO, NUDITY_REPEAT, NUDITY_STRONG, NUDITY_TAGS, get_level
 
 SHOT_CUT = 28.0       # 64x36 gri karede ortalama mutlak fark; üstü = yeni sahne
+DUP_BLOK = float(__import__("os").environ.get("KS_DUP_BLOK", "2"))   # >0: yerel blok farkı bu kadarsa kopya değil
 DUP_EPS = 0.6         # altı = aynı çizim (anime'de 2-3 kare tekrar)
 MASK_MAX = 960        # maskeler bu uzun kenara küçültülerek saklanır
 TRACK_IOU = 0.3
@@ -69,6 +70,8 @@ HOLD_MAX = 8          # çizim düzeyi doldurma: önceki/sonraki farklı çizim 
 OSC_SAME = 0.9        # salınım: bu IoU ve üstü aynı şekil sayılır
 OSC_SWITCHES = 3      # iki şekil arasında en az bu kadar geçiş = salınım
 OSC_NEST = 0.95       # ...ve küçük şeklin en az bu kadarı büyüğün içinde
+OSC_PAY = 0.5        # salınım birleşimi: şeklin karelerinin en az bu payında kapalı piksel
+OSC_KISI = 0.5       # salınım eki parçasının en az bu payı o karede tespitli bir kişinin maskesinde olmalı
 OSC_HEAD_PAD = 0.5    # salınım birleşimi kafa kutusunun bu oranda genişletilmişine eklenmez
 BRIDGE = 0            # KAPALI. Çekim içi kısa düşüş köprüsü (_Regions): bölge düzeyinde yüz deliklerini de kapatıp yürüyen kişinin
                       # izini bıraktı (kisa_v6/v7 G3 Catelyn yüzü karardı, Ned yanına taştı; 16 ve 24 kare, pay şartlı da). İz bazında
@@ -77,13 +80,37 @@ BRIDGE_SHARE = 1 / 3  # köprü: iki yanda da pencerenin en az bu kadarında kap
 TEMPORAL_MIN = 2      # pencerede en az bu kadar karede kapalı olan piksel kapalı (kapatma yönlü oylama)
 BATH_LINK = 10.0    # sn
 DEVAM_SIM: float | None = 0.93   # sahne devamı köprüsü (karşılıklı çekim), decide içinde. A/B 2026-11-27: HotD 3/4→4/4, kaçan 70→28, fazla +3; GoT/Boys/Spartacus aynı
-DEVAM_K, DEVAM_MAX = 3, 60.0
-DEVAM_TOL = 1
-VLM_OPUS: float | None = 0.5   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
-VLM_IC: float | None = None     # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı)
+DEVAM_K, DEVAM_MAX = 3, float(__import__("os").environ.get("KS_DEVAM_MAX", "60"))
+_dc = __import__("os").environ.get("KS_DEVAM_CAPA", "")
+DEVAM_CAPA: float | None = float(_dc) if _dc else None   # A/B
+DEVAM_TOL_SN = float(__import__("os").environ.get("KS_DEVAM_TOL_SN", "1e9"))   # uyumsuz geçilen çekimin en uzun süresi
+DEVAM_SUR = __import__("os").environ.get("KS_DEVAM_SUR", "1") == "1"
+_dy = __import__("os").environ.get("KS_DEVAM_CAPA_YETER", "0.90")   # A/B 30 Kas: +SUR kaçan 2402→2343 (About Time sergi −57), uzak +34 (Amadeus flört)
+DEVAM_CAPA_YETER: float | None = float(_dy) if _dy else None
+DEVAM_TOL = int(__import__("os").environ.get("KS_DEVAM_TOL", "1"))
+SOZLU = __import__("os").environ.get("KS_SOZLU", "1") == "1"   # sözlü içerik süzgeci (A/B 1 Ara: kaçan −19, uzak +6 → KABUL; sozlu.json yoksa etkisiz)
+SOZLU_HAFIF = __import__("os").environ.get("KS_SOZLU_HAFIF", "0") == "1"
+VLM_OPUS: float | None = float(__import__("os").environ.get("KS_VLM_OPUS", "0.5"))   # vlm.json öpüşme eşiği. A/B 2026-11-27: GoT 4/6→5/6, kaçan 19→10, fazla +3 (şölen öpüşmesi); 0.3 yalnız +Ned-Catelyn sarılma
+IC_SEKSI = __import__("os").environ.get("KS_IC_SEKSI", "1") == "1"   # "iç çamaşırlı seksi sahneleri atla" ayarı
+IC_SEKSI_KADIN = __import__("os").environ.get("KS_IC_SEKSI_KADIN", "0") == "1"   # ic_seksi yalnız kadın izli çekimde (A/B)
+_ick = __import__("os").environ.get("KS_IC_KADIN", "0.5")
+IC_KADIN: float | None = float(_ick) if _ick else None   # vlm ic_kadin eşiği (A/B 1 Ara: kaçan 0, fazla −12, uzak −12 → KABUL; cevapsız çekimde kapı açık)
+IC_SEKSI_VLM = float(__import__("os").environ.get("KS_IC_SEKSI_VLM", "0.5"))   # çekimde VLM iç çamaşırı/mayo puanı
+IC_SEKSI_TOHUM = __import__("os").environ.get("KS_IC_SEKSI_TOHUM", "0") == "1"
+IC_SEKSI_TAG = float(__import__("os").environ.get("KS_IC_SEKSI_TAG", "0.45"))   # ...ve açık iç çamaşırı etiketi (JoyTag)
+IC_SEKSI_ETIKET = {"panties", "bra", "lingerie", "bikini", "underwear_only", "thong", "negligee", "string_bikini",
+                   "micro_bikini", "strapless_bra", "sideboob", "black_panties", "white_panties", "lace_bra",
+                   "garter_belt", "garter_straps", "babydoll"}
+VLM_IC: float | None = (float(__import__("os").environ["KS_VLM_IC"]) if "KS_VLM_IC" in __import__("os").environ
+                       else None)   # iç çamaşırı/mayo eşiği; kullanıcı kararı bekliyor (kapalı). KS_VLM_IC: A/B
 # Yatak/örtülü yakınlaşma sorusu (2026-11-28, tools/gercek_vlm_soru.py, 603 korpus çekimi): AUC 0.78; ≥0.3'te poz %15,
 # neg %0.6; sistemin kaçırdığı 30 liste çekiminden 4'ünü ekler (A Beautiful Life örtülü ilişki 0.44), 2 yeni fazla.
-VLM_YATAK: float | None = 0.3
+VLM_KULUP: float | None = (None if __import__("os").environ.get("KS_VLM_KULUP", "0.5") == "-"
+                           else float(__import__("os").environ.get("KS_VLM_KULUP", "0.5")))   # kulüp sahnesi tohumu ("-" kapalı)
+KULUP_RENK, KULUP_TOL, KULUP_MAX = 0.55, 3, 300.0
+SAMIMI: float | None = (None if __import__("os").environ.get("KS_SAMIMI", "-") == "-"
+                        else float(__import__("os").environ["KS_SAMIMI"]))   # yatak atlamasına samimiyet kapısı ("-" kapalı)
+VLM_YATAK: float | None = float(__import__("os").environ.get("KS_VLM_YATAK", "0.2"))   # 0.3→0.2 (30 Kas, 35 film): kaçan −56, uzak fazla +26; öpüşme 0.4 red (kaçan −13, uzak +55)
 # Mekân yayılımı (2026-11-28, Beverly Hills Cop striptiz kulübü 257 sn: çıplak dansçı 2 çekimde, kalan 50 çekim aynı
 # kulüpte arka plan): çıplaklık tohumlarının ortalama SigLIP2 gömmesine ≥ MEKAN_SIM benzeyen komşu çekimler, en çok
 # MEKAN_TOL uyumsuz çekim atlayarak, her yöne MEKAN_MAX sn. None: kapalı. A/B: research/gercek/ciplaklik-gece.md
@@ -92,6 +119,8 @@ SES_SIM: float | None = None     # aynı yayılım CLAP ses gömmesiyle (WORK/se
 YAY_BIRLIKTE: tuple | None = None   # (görsel eşik, ses eşik): ikisi birden geçmeli
 MEKAN_TOL, MEKAN_MAX, MEKAN_MIN_TOHUM = 2, 300.0, 2
 DEVAM_KOPRU = True   # yalnız iki atlama arasını köprüle (serbest uzatma GoT'ta temiz sahneye taşıyordu)
+GUCLU_GAP = float(__import__("os").environ.get("KS_GUCLU_GAP", "90"))   # A/B 30 Kas 37 film: kaçan 2343→2267 (BR2049 −76), fazla 0
+GUCLU_N, GUCLU_SKOR = 5, 0.95
 SEQ_GAP = 30.0      # sn: aynı banyo/çıplaklık sekansı sayılacak en uzun boşluk
 OWNERLESS_MIN, OWNERLESS_STRONG = 0.7, 0.85
 LONE_KEEP = 0.9        # tek örneklik kanıt bu skorun üstündeyse erkek odaklı çekimde de sayılır
@@ -102,7 +131,26 @@ BIG_FOCUS_MIN = 0.7   # beden odaklı sebebin en düşük skoru
 BIG_AREA = 0.5        # karartmanın kare içindeki payı (çekimdeki örneklerin medyanı)
 YAKIN_SUPPORT = 0.3   # yakınlaşma desteği sayılan en düşük skor
 YAKIN_EVENT = 5.0     # sn: destek aranan olay penceresi
-YAKIN_GAP = 10.0    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
+# sn: yakınlaşma↔çıplaklık arası köprü. Korpus 2026-11-30: 0 → 90 kaçan 2908→2561 sn (+9 olay), fazla 2776→3390;
+# eklenen 1014 sn'nin 1003'ü liste olayına ≤ 30 sn (öpüşme girişi, duvardaki çıplak fotoğraf, sahne girişi)
+_ya = __import__("os").environ.get("KS_YATAK_ART", "0.05")   # A/B 30 Kas 37 film: 0.05 kaçan 2485→2402, fazla +76 (uzak +29); 0.02 daha gürültülü
+YATAK_ART: float | None = float(_ya) if _ya else None   # göreli yatak eşiği (A/B); None: kapalı
+YATAK_ART_SN = float(__import__("os").environ.get("KS_YATAK_ART_SN", "60"))
+YATAK_ART_GUCLU = 0.5
+YATAK_ART_ONCE = __import__("os").environ.get("KS_YATAK_ART_ONCE", "0") == "1"   # güçlü yataktan ÖNCE de (A/B)
+_oa = __import__("os").environ.get("KS_OPUS_ART", "0.2")   # A/B 30 Kas 37 film: kaçan 2267→2195, fazla +46 (uzak 0); 0.3: −55/+26
+OPUS_ART: float | None = float(_oa) if _oa else None   # A/B
+OPUS_ART_GUCLU = 0.9
+# Göreli iç çamaşırı eşiği: güçlü yatak/öpüşme çekiminin ±YATAK_ART_SN içinde ic ≥ IC_ART (BR2049 92:00 Mariette
+# sevişme sonrası giyiniyor: ic 0.21/0.26, sahne atlanıyor ama ardı kaçıyor). A/B; boş: kapalı
+_ia = __import__("os").environ.get("KS_IC_ART", "")
+IC_ART: float | None = float(_ia) if _ia else None
+IC_ART_KADIN = __import__("os").environ.get("KS_IC_ART_KADIN", "0") == "1"   # yalnız kadın görülen çekimde (RED 30 Kas: gerçek kadın çekimlerini düşürüp erkekleri bırakıyor)
+IC_ART_ZINCIR = __import__("os").environ.get("KS_IC_ART_ZINCIR", "0") == "1"   # ic_ard çekimi sekans/karma tohumu olsun mu
+ZAYIF_YOGUN = int(__import__("os").environ.get("KS_ZAYIF_YOGUN", "0"))   # 0: kapalı (A/B)
+ZAYIF_YOGUN_SN = 60.0
+KARMA_GAP = float(__import__("os").environ.get("KS_KARMA_GAP", "90"))
+YAKIN_GAP = float(__import__("os").environ.get("KS_YAKIN_GAP", "30"))   # 10→30 (30 Kas, 37 film): kaçan 2195→2063, uzak +33    # sn: yakınlaşma (öpüşme/elleme) atlamaları arasında kalan boşluk da atlanır
 SCENE_PAD = 0.25      # sahne aksiyonları başa/sona bu kadar saniye taşar
 # Gerçek mod: fotoğraf modelleriyle 2 fps tarama (tools/gercek_tara.py → tara.npz). JoyTag (anime etiketleyici) canlı
 # çekimde çıplaklığı kaçırıyordu; GoT S01E01 referansında (research/gercek/gt) NudeNet açık sınıfları AUC 0.80,
@@ -132,7 +180,8 @@ JOY_SEX_TAGS = {"nipples", "nude", "completely_nude", "topless", "breasts_out", 
 # 'nude' etiketi, NudeNet çekimde genital/kalça (kadın göğsü hariç) görmüyorsa (< JOY_MALE_NN) sayılmaz; (2) kare
 # bütünü 'nude' (kare_nude), karede kadın izi yoksa ve NudeNet çekimde hiçbir açıklık görmüyorsa sayılmaz.
 # "Çekimde herkes erkek" sürümü Spartacus'ta işlemedi: gladyatör kalabalığında kadın gladyatörler var.
-JOY_MALE_SHOT = False
+JOY_MALE_KORU = __import__("os").environ.get("KS_JOY_MALE_KORU", "1") == "1"   # kadınlı çekimdeki düşen atlamayı geri ekle
+JOY_MALE_SHOT = __import__("os").environ.get("KS_JOY_MALE_SHOT", "1") == "1"   # 27 Kas: Spartacus ölçüsünü değiştirmedi; 1 Ara BB Walt külot/gömleksiz için yeniden A/B
 JOY_MALE_NN = 0.3
 NUD_SMALL_H: float | None = None
 NUD_SMALL_MIN = 0.6
@@ -144,6 +193,14 @@ TARA_EXPOSED = ("FEMALE_BREAST_EXPOSED", "BUTTOCKS_EXPOSED", "FEMALE_GENITALIA_E
 # Komşu çekim: atlanan çekimin önceki/sonraki KOMSU_K kısa çekimi de atlanır (kullanıcı: kötü çekimin komşusu da
 # kötü olabilir, algılanmamış olabilir). Uzun komşu (sohbet çekimi) alınmaz: GoT'ta ±2 sınırsız → fazla 224 sn.
 KOMSU_K, KOMSU_MAXDUR = 2, 4.0   # GoT: K=1 kaçan 22/fazla 54, K=2 15/65, K=3 11/99 sn
+
+
+def _blok_fark(a: np.ndarray, b: np.ndarray, k: int = 8) -> float:
+    """En çok değişen k×k bloğun ortalama farkı. Ortalama fark (DUP_EPS) durağan karanlık kadrajda yerel hareketi
+    görmüyor: #15 Black Bag'de kadın doğrulurken 1.3 sn (31 kare) kopya sayıldı, maske eski yerde kaldı (baş taşması)."""
+    d = np.abs(a - b)
+    h, w = d.shape[0] // k * k, d.shape[1] // k * k
+    return float(d[:h, :w].reshape(h // k, k, w // k, k).mean(axis=(1, 3)).max())
 
 
 def _small(img: np.ndarray) -> np.ndarray:
@@ -344,7 +401,8 @@ def _segment_stream(cap, analyzer: Analyzer, mw: int, mh: int, depth: int = 6, c
                 # Kopya kararı son BENZERSİZ kareye göre: önceki kareye göre verilince yavaş kaydırmada her adım
                 # eşiğin altında kalıyor, kayma birikip maske saniyelerce eski yerde duruyordu (Haikyuu S4E9 17:52)
                 d_uniq = 255.0 if uniq_small is None else float(np.abs(small - uniq_small).mean())
-                if not new_shot and d_uniq < DUP_EPS and have_unique:
+                if not new_shot and d_uniq < DUP_EPS and have_unique and not (
+                        DUP_BLOK > 0 and _blok_fark(small, uniq_small) >= DUP_BLOK):
                     if keyframe:
                         buf.append((n, None))
                     else:
@@ -691,10 +749,16 @@ def _feet_in_frame(analysis: dict, masks: "_Masks", f: int, tid: int, h_rel: flo
         lim = HEAD_BODY_LEGS * (SIT_STRETCH if sitting >= 0.5 else 1.0)
         if len(hh) == 1 and hh[0] <= lim * h_rel * analysis["height"]:
             return True
-    if masks is None:
+    if masks is None or k is None:
         return False
+    if hasattr(masks, "ozet"):
+        r_ = masks.ozet(f)
+        if r_ is None:
+            return False
+        h_, _, oz = r_
+        return k <= len(oz) and oz[k - 1] is not None and oz[k - 1][1] < FEET_BOTTOM * h_
     lab = masks(f)
-    if k is None or lab is None:
+    if lab is None:
         return False
     rows = np.flatnonzero((lab == k).any(1))
     return bool(len(rows)) and rows[-1] < FEET_BOTTOM * lab.shape[0]
@@ -717,6 +781,148 @@ def _sure_gender(tags: dict) -> str | None:
     return "f" if girl >= SWITCH_SURE and boy < SWITCH_OTHER else "m" if boy >= SWITCH_SURE and girl < SWITCH_OTHER else None
 
 
+# Gerçek mod beden bölmesi (2 Ara, kullanıcı v13 3:34 / 4:34-4:41): takip Skyler'i ve Walt'ı aynı ize bağlıyordu
+# (BB 136: ilk 15 örnek kadin_skor +0.035..+0.05, 200 kare boşluktan sonra Walt −0.01..−0.04; 156: Walt'ın eli +
+# sonradan giren Skyler saçı). JoyTag gerçek görüntüde 0.8'e çıkmadığı için yukarıdaki bölme hiç tetiklenmiyordu; iz
+# ortancası erkek → Skyler açık. YALNIZ güvenli yön: iz ortancası negatifken başta/sonda ≥ GOVDE_BOL_N örnekli kadın
+# parçası (ortanca ≥ GOVDE_BOL_KADIN, örneklerin ≥ %75'i ≥ 0) ayrılır; erkek yarısı zaten erkek sayılıyordu.
+GOVDE_BOL = __import__("os").environ.get("KS_GOVDE_BOL", "1") == "1"
+GOVDE_BOL_N, GOVDE_BOL_KADIN, GOVDE_BOL_ERKEK = 3, 0.015, -0.01
+GOVDE_BOL_SAC, GOVDE_BOL_GUCLU = 0.08, 0.03
+
+
+DISREF_SOZLU = __import__("os").environ.get("KS_DISREF_SOZLU", "0") == "1"
+ORTU_TAMAMLA = __import__("os").environ.get("KS_ORTU_TAMAMLA", "1") == "1"
+ORTU_DAR, ORTU_MIN_KARE, ORTU_DAR_KARE = 0.5, 8, 5
+
+
+def _ortu_tamamla(analysis: dict, flagged: dict, masks_, fill: dict) -> dict:
+    """Örtü arkasından çıkan/örtüye giren işaretli kişi: kafes, kapı, perde arkasında segmentasyon yalnız görünen şeridi
+    buluyor, deliklerden görünen gövde açık kalıyordu (kullanıcı v13 4:41 "ızgara arkasında olunca algılayamıyor, büyük
+    sorun"; BB iz 165 7703-7735 maske 50-120 px, tam görünürken 300-550 px). İzin çekimdeki kareleri başta (giriş) ya
+    da sonda (çıkış) tam genişliğinin ORTU_DAR'ından darsa eksik taraf (girişte hareketin tersi, çıkışta hareket yönü)
+    beklenen genişlik × yükseklikte kutuyla doldurulur. Kadraj kenarından giriş/çıkışta kutu kadraj dışına düşer (zararsız)."""
+    frames = analysis["frames"]
+    out = dict(fill)
+    for tid, fv in flagged.items():
+        tr = analysis["tracks"].get(tid)
+        if not tr or tr["last"] - tr["first"] + 1 < ORTU_MIN_KARE:
+            continue
+        if not str(fv.get("reasons", [""])[0]).startswith("kadin"):
+            continue    # yalnız kendi kanıtıyla kadın (devam/parça izleri ekranın ortasına kutu bırakıyordu, BB 23:53 araba)
+        kut = {}
+        for f in range(tr["first"], tr["last"] + 1):
+            fu = frames[f].get("dup", f)
+            ks = [k + 1 for k, c in enumerate(frames[fu].get("chars", [])) if str(c["track"]) == tid]
+            if not ks:
+                continue
+            lab = masks_(fu)
+            if lab is None:
+                continue
+            ys, xs = np.nonzero(np.isin(lab, ks))
+            if len(xs):
+                kut[f] = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()), lab.shape)
+        if len(kut) < ORTU_MIN_KARE:
+            continue
+        fs = sorted(kut)
+        gen = np.array([kut[f][2] - kut[f][0] + 1 for f in fs])
+        W = float(np.percentile(gen, 75))
+        dar = gen < ORTU_DAR * W
+        if not dar.any() or dar.all():
+            continue
+        tam = [f for f, d in zip(fs, dar) if not d]
+        y1_ = int(np.percentile([kut[f][1] for f in tam], 25)); y2_ = int(np.percentile([kut[f][3] for f in tam], 75))
+        merk = lambda f: (kut[f][0] + kut[f][2]) / 2
+        # Yalnız baştaki ve sondaki dar kareler (ortadaki dar kare başka sebepten: eğilme, kol)
+        bas = 0
+        while bas < len(fs) and dar[bas]:
+            bas += 1
+        son = len(fs)
+        while son > 0 and dar[son - 1]:
+            son -= 1
+        if bas >= son:
+            continue
+        if 0 < bas < ORTU_DAR_KARE:
+            bas = 0
+        if 0 < len(fs) - son < ORTU_DAR_KARE:
+            son = len(fs)
+        yon = merk(fs[son - 1]) - merk(fs[bas])     # tam görünür kısımdaki hareket (+ sağa)
+        for i in list(range(bas)) + list(range(son, len(fs))):
+            f = fs[i]
+            x1, y1, x2, y2, shp = kut[f]
+            if x1 <= 2 or x2 >= shp[1] - 3:
+                continue    # kadraj kenarı: eksik kısım kadraj dışında
+            giris = i < bas
+            sag = (yon < 0) if giris else (yon > 0)    # eksik taraf sağda mı
+            if abs(yon) < 0.25 * W:
+                continue                                 # yön belirsiz: tahmin etme
+            a_, b_ = (x1, int(x1 + W)) if sag else (int(x2 - W), x2)
+            m = np.zeros(shp, bool)
+            m[max(0, min(y1, y1_)):max(y2, y2_) + 1, max(0, a_):min(shp[1], b_ + 1)] = True
+            fu = frames[f].get("dup", f)
+            out[fu] = (out[fu] | m) if fu in out else m
+    return out
+
+
+def disref_suz(araliklar: list, haric: list, sozlu: bool | None = None) -> list:
+    """VideoSkip aralıklarından atlanacak olanlar. Düşenler:
+    - kullanıcı istisnasıyla örtüşenler (WORK/disref_haric.json [[bas_sn, son_sn, "neden"], ...]; BB 21:17 Walt'ın kasık
+      hareketi, VideoSkip "sex 2", 3 Ara kararı "atlanmasın"),
+    - yalnız sözlü işaretler ("sex 2 (verbal)"): görüntüde bir şey yok, sözlü içerik kendi hattında (sozlu.py, yalnız
+      saf_erotik atlanır). BB 32:43 Walt/Jesse bahçe diyaloğu 101 sn atlanıyordu (v13 29:09). KS_DISREF_SOZLU=1 eski davranış."""
+    sozlu = DISREF_SOZLU if sozlu is None else sozlu
+    return [(a, b, k) for a, b, k in araliklar
+            if not any(a < h[1] and b > h[0] for h in haric) and (sozlu or "verbal" not in str(k).lower())]
+
+
+def _ortu_onbellek(analysis: dict, flagged: dict, work: Path, fill: dict) -> dict:
+    """_ortu_tamamla WORK/ortu.pkl'de önbelleklenir (BB 83 sn; odak render her parçada yeniden hesaplıyordu). Anahtar:
+    kadın işaretli izler + aralıkları + analysis.json/maske klasörü mtime."""
+    import hashlib
+    import pickle
+    work = Path(work)
+    kad = sorted((t, analysis["tracks"][t]["first"], analysis["tracks"][t]["last"]) for t, v in flagged.items()
+                 if t in analysis["tracks"] and str(v.get("reasons", [""])[0]).startswith("kadin"))
+    st = [(work / n).stat().st_mtime_ns for n in ("analysis.json", "masks") if (work / n).exists()]
+    key = hashlib.sha1(json.dumps([kad, st, ORTU_DAR, ORTU_MIN_KARE, ORTU_DAR_KARE]).encode()).hexdigest()
+    p_ = work / "ortu.pkl"
+    ek = None
+    if p_.exists():
+        try:
+            k_, ek = pickle.loads(p_.read_bytes())
+            ek = ek if k_ == key else None
+        except Exception:
+            ek = None
+    if ek is None:
+        ek = _ortu_tamamla(analysis, flagged, _Masks(work), {})
+        tmp = p_.with_suffix(".tmp")
+        tmp.write_bytes(pickle.dumps((key, ek)))
+        tmp.replace(p_)
+    for f, m in ek.items():         # yerinde: fill stabilize.Packed olabilir (dict() kopyası paketli baytları verir)
+        fill[f] = (fill[f] | m) if f in fill else m
+    return fill
+
+
+def _govde_kesim(ss: list) -> int | None:
+    k = [x["tags"].get("kadin_skor") for x in ss]
+    sac = [x["tags"].get("long_hair", 0) for x in ss]
+    if len(k) < 2 * GOVDE_BOL_N or any(v is None for v in k) or float(np.median(k)) >= 0:
+        return None
+    best = None
+    for i in range(GOVDE_BOL_N, len(k) - GOVDE_BOL_N + 1):
+        for kad, erk, sk in ((k[:i], k[i:], sac[:i]), (k[i:], k[:i], sac[i:])):
+            mk, me = float(np.median(kad)), float(np.median(erk))
+            # Kadın parçasında uzun saç izi ya da güçlü beden skoru: eğilen gömlekli Walt (749, 0.016, saç 0.0)
+            # ve el/kol parçası bölünmesin; kırmızılı kadın 2961 (0.016) saç 0.29 ile geçer
+            if not (float(np.median(sk)) >= GOVDE_BOL_SAC or mk >= GOVDE_BOL_GUCLU):
+                continue
+            uyum = sum(v >= 0 for v in kad) + sum(v < 0 for v in erk)     # işareti tutan örnek: en uzun doğru parça
+            if (mk >= GOVDE_BOL_KADIN and me <= GOVDE_BOL_ERKEK and sum(v >= 0 for v in kad) >= 0.75 * len(kad)
+                    and (best is None or uyum > best[0])):
+                best = (uyum, i)
+    return None if best is None else best[1]
+
+
 SPLIT_BODY_SURE = 9.0   # kapalı: bölmeyi engellemek kadın+erkek birleşik izi erkeğe çekiyordu; çözüm prep.py BODY_OVER_FACE
 
 
@@ -726,18 +932,25 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
     öndeki Deku'ya (1boy 0.98) atladı; Uraraka'nın sebebi Deku'yu karartıyordu. Yeni iz yeni numara alır."""
     tracks, frames = analysis["tracks"], analysis["frames"]
     nxt = max(map(int, tracks)) + 1 if tracks else 0
-    for tid in list(tracks):
+    # İkinci geçiş (beden bölmesi) ilk geçişin numaralarından SONRA numara alır: vlm_iz / vlm_icgor / avret önbellekleri
+    # ilk geçişin kimlikleriyle yazılmış, araya girince kayıyordu (3468 → 3517 iken 3543 oldu)
+    gecisler = (0, 1) if GOVDE_BOL and analysis.get("mod") == "gercek" else (0,)
+    for gecis_, tid in ((g_, t_) for g_ in gecisler for t_ in list(tracks)):   # list(tracks) geçiş başında alınır
         tr = tracks[tid]
         ss = tr["samples"]
-        lab = [_sure_gender(x["tags"]) for x in ss]
+        lab = [_sure_gender(x["tags"]) for x in ss] if gecis_ == 0 else []
         cut = None
-        for i in range(SWITCH_RUN, len(ss) - SWITCH_RUN + 1):
+        for i in range(SWITCH_RUN, len(ss) - SWITCH_RUN + 1) if gecis_ == 0 else ():
             before = [g for g in lab[:i] if g][-SWITCH_RUN:]
             after = [g for g in lab[i:] if g][:SWITCH_RUN]
             if (len(before) == SWITCH_RUN == len(after) and len(set(before)) == 1 and len(set(after)) == 1
                     and before[0] != after[0] and lab[i] == after[0]):
                 cut = i
                 break
+        govde_ = False
+        if cut is None and gecis_ == 1:
+            cut = _govde_kesim(ss)
+            govde_ = cut is not None
         if cut is None:
             continue
         # Kimlik teyidi: iki parçanın yüz vektörü aynı kişi diyorsa bölme (etiketleyici aynı kişiyi arkadan
@@ -753,7 +966,7 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
         # bölündü, ikinci yarısı erkek sayılıp açık kaldı). Bedenden kadın skoru iki yanda aynı yönde belirginse aynı kişi.
         kb = [x["tags"]["kadin_skor"] for x in ss[:cut] if "kadin_skor" in x["tags"]]
         ka = [x["tags"]["kadin_skor"] for x in ss[cut:] if "kadin_skor" in x["tags"]]
-        if kb and ka:
+        if kb and ka and not govde_:
             mb, ma = float(np.median(kb)), float(np.median(ka))
             if mb * ma > 0 and min(abs(mb), abs(ma)) >= SPLIT_BODY_SURE:
                 continue
@@ -768,8 +981,17 @@ def _split_identity_switch(analysis: dict, ccip: np.ndarray | None = None) -> No
                         c["track"] = new
                     else:
                         last_old = f
-        tracks[str(new)] = {**tr, "first": split, "samples": ss[cut:]}
+        # "ust": ebeveyn iz. Önbellekler (avret poz/giysi) ebeveyn kimliğiyle tutuluyor; yeni kimlik orada yok, bant
+        # düşüyordu (BB 54:46-54:57 çekim 751: Walt'ın izi 3468 → 3517, render'da külot bantsız, 1 Ara 21:55)
+        tracks[str(new)] = {**tr, "first": split, "samples": ss[cut:], "ust": tid}
         tr["samples"], tr["last"] = ss[:cut], last_old
+        if govde_:
+            # Beden bölmesi: iki parça ayrı kişi (_link_continuation bunları "devam" diye yeniden bağlamasın: BB 3519 Walt
+            # 136 Skyler'in devamı sayılıp kararıyordu); kadın parçası prep'te az örnekle de kadın sayılır
+            kb_ = float(np.median([x["tags"]["kadin_skor"] for x in tr["samples"]]))
+            ka_ = float(np.median([x["tags"]["kadin_skor"] for x in tracks[str(new)]["samples"]]))
+            (tr if kb_ > ka_ else tracks[str(new)])["govde_kadin"] = True
+            tr["govde_kardes"], tracks[str(new)]["govde_kardes"] = str(new), tid
 
 
 def _tara_seeds(analysis: dict, path: Path, shot_genders: dict,
@@ -848,6 +1070,32 @@ def _tara_seeds(analysis: dict, path: Path, shot_genders: dict,
 
 
 def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work: str | Path | None = None) -> dict:
+    """Erkek çekim kapısı (JOY_MALE_SHOT) korumalı: kapının düşürdüğü bir atlama, kapsadığı çekimlerden birinde kapısız
+    kararın işaretli (kadın) izi varsa geri eklenir. CHL 321-395 sn: gömleksiz mahkûm tohumunun komşu zinciri araya
+    kurgulanmış Lucille çekimlerini de kapatıyordu; kapı zinciri kırınca kadın açıkta kalıyordu (A/B kaçan +9)."""
+    global JOY_MALE_SHOT
+    if not (JOY_MALE_SHOT and JOY_MALE_KORU):
+        return _decide(analysis, level_name, ccip, work)
+    acik = _decide(analysis, level_name, ccip, work)
+    JOY_MALE_SHOT = False
+    try:
+        kapali = _decide(analysis, level_name, ccip, work)
+    finally:
+        JOY_MALE_SHOT = True
+    starts_ = [a_ for a_, _ in analysis["shots"]]
+    kadin_ = {analysis["tracks"][t]["shot"] for t in kapali["flagged_tracks"] if t in analysis["tracks"]}
+    var_ = {(s_["start_frame"], s_["end_frame"]) for s_ in acik["scenes"] if s_["action"] == "skip"}
+    for s_ in kapali["scenes"]:
+        if s_["action"] != "skip" or (s_["start_frame"], s_["end_frame"]) in var_:
+            continue
+        cek_ = range(bisect_right(starts_, s_["start_frame"]) - 1, bisect_right(starts_, s_["end_frame"]))
+        if any(c_ in kadin_ for c_ in cek_):
+            acik["scenes"].append({**s_, "reasons": s_["reasons"] + ["erkek_kapi_koru"]})
+    acik["scenes"].sort(key=lambda s_: s_["start"])
+    return acik
+
+
+def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work: str | Path | None = None) -> dict:
     """ccip: analiz klasöründeki ccip.npy (örnek["ccip"] indeksleri); varsa aynı karakter hatırlanır.
     work: analiz klasörü; varsa maskeler bacak görünürlüğü için okunur."""
     masks_ = _Masks(Path(work)) if work is not None and (Path(work) / "masks").exists() else None
@@ -1119,10 +1367,26 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     # VLM tohumu (Qwen3-VL-2B evet/hayır, WORK/vlm.json: {çekim: {t, opus, cins, ic}}): dedektörlerin göremediği
     # giyinik öpüşme/ilişki ve iç çamaşırı/mayo. 2026-11-27 tam bölüm: opus Boys öpüşme 0.89 (temiz maks 0.22),
     # GoT kule (giyinik ilişki) 0.92, şölen kalabalığında öpüşen çiftler 0.77. None: kapalı.
-    if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None
+    if work is not None and (Path(work) / "vlm.json").exists() and (VLM_OPUS is not None or VLM_IC is not None or IC_SEKSI
                                                                     or VLM_YATAK is not None):
         kapli = {sc["shot"] for sc in scenes if sc["action"] == "skip"}
-        for k_, r_ in json.loads((Path(work) / "vlm.json").read_text()).items():
+        vj_ = json.loads((Path(work) / "vlm.json").read_text())
+        guclu_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit()
+                  and (r_.get("opus", 0) >= YATAK_ART_GUCLU
+                       or (r_.get("yatak", 0) >= YATAK_ART_GUCLU and (SAMIMI is None or r_.get("samimi", 1.0) >= SAMIMI)))]
+        opus_g_ = [r_.get("t", 0) for k_, r_ in vj_.items() if k_.isdigit() and r_.get("opus", 0) >= OPUS_ART_GUCLU]
+        seksi_: dict[int, tuple] = {}
+        if IC_SEKSI:
+            # Tam kare ve kişi kırpımı örnekleri (uzak figürde tam kare zayıf: Black Bag #15 tam kare 0.42, kırpım 0.48)
+            ornek_ = [(s_["shot"], s_["tags"]) for s_ in analysis["scene_samples"]]
+            for tr_ in analysis["tracks"].values():
+                ornek_ += [(tr_["shot"], x_["tags"]) for x_ in tr_["samples"]]
+            for sh_, tg_ in ornek_:
+                k2_, v2_ = max(((k, v) for k, v in tg_.items() if k in IC_SEKSI_ETIKET), key=lambda kv: kv[1],
+                               default=("", 0))
+                if v2_ > seksi_.get(sh_, (0, ""))[0]:
+                    seksi_[sh_] = (v2_, k2_)
+        for k_, r_ in vj_.items():
             if not k_.isdigit():
                 continue
             n_ = int(k_)
@@ -1133,15 +1397,49 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 neden.append(f"vlm_opus:{r_['opus']:.2f}")
             if VLM_IC is not None and r_.get("ic", 0) >= VLM_IC:
                 neden.append(f"vlm_ic:{r_['ic']:.2f}")
-            if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK:
+            elif (IC_SEKSI and r_.get("ic", 0) >= IC_SEKSI_VLM and seksi_.get(n_, (0, ""))[0] >= IC_SEKSI_TAG
+                  and (IC_KADIN is None or r_.get("ic_kadin", 1.0) >= IC_KADIN)):
+                # İç çamaşırı açıklığa göre (kullanıcı 30 Kas sabah, #15): bikini/külot/sütyen/dantel gibi göğüs-kalça
+                # yarı açıksa atla; atlet + uzun şort gibi kapalıysa karartma yeter. Genel ayar: KS_IC_SEKSI.
+                neden.append(f"ic_seksi:{seksi_[n_][1]}:{seksi_[n_][0]:.2f}")
+            # Samimiyet kapısı (kullanıcı kararı yatak_sarili "atlanmasın"): giyinik çift yan yana yatıyorsa yatak tek
+            # başına atlatmaz; samimi puanı yoksa (eski vlm.json) kapı açık sayılır.
+            samimi_ok = SAMIMI is None or r_.get("samimi", 1.0) >= SAMIMI
+            if VLM_YATAK is not None and r_.get("yatak", 0) >= VLM_YATAK and samimi_ok:
                 neden.append(f"vlm_yatak:{r_['yatak']:.2f}")
+            if not neden and OPUS_ART is not None and r_.get("opus", 0) >= OPUS_ART:
+                # Göreli öpüşme eşiği: güçlü öpüşmenin ±YATAK_ART_SN içinde (Flash Gordon 45:30 roket öpüşmesi: 0.93/0.98
+                # arasında 0.35/0.42 sarılma-öpüşme çekimleri)
+                t_ = r_.get("t", 0)
+                if any(0 < abs(t_ - g_) <= YATAK_ART_SN for g_ in opus_g_):
+                    neden.append(f"vlm_opus_ard:{r_['opus']:.2f}")
+            # Kadın kapısı: "ic" sorusu "any person" — Flash Gordon'da 9 eklemenin 6'sı çıplak gövdeli erkekti (SINIR: atlanmaz)
+            if not neden and IC_ART is not None and r_.get("ic", 0) >= IC_ART and (
+                    not IC_ART_KADIN or "female" in shot_genders.get(n_, [])):
+                t_ = r_.get("t", 0)
+                # Çapa: güçlü VLM yatak/öpüşme çekimi ya da dedektörün çıplaklık/yakınlaşma atlaması (kenarına uzaklık)
+                capa_ = [(g_, g_) for g_ in guclu_] + [(sc["start"], sc["end"]) for sc in scenes if sc["action"] == "skip"
+                                                       and {"ciplaklik", "yakinlasma"} & set(sc["categories"])]
+                if any(max(c0_ - t_, t_ - c1_) <= YATAK_ART_SN and not (c0_ <= t_ <= c1_) for c0_, c1_ in capa_):
+                    neden.append(f"vlm_ic_ard:{r_['ic']:.2f}")
+            if not neden and YATAK_ART is not None and r_.get("yatak", 0) >= YATAK_ART and samimi_ok:
+                # Göreli yatak eşiği: güçlü yatak/öpüşme çekiminden sonraki YATAK_ART_SN içinde yatak ≥ YATAK_ART
+                # (Crash 38:30 sevişme sonrası yatakta sohbet: 0.02-0.06, temiz çekimler 0.0001-0.003).
+                t_ = r_.get("t", 0)
+                if any((0 < t_ - g_ <= YATAK_ART_SN) or (YATAK_ART_ONCE and 0 < g_ - t_ <= YATAK_ART_SN) for g_ in guclu_):
+                    neden.append(f"vlm_yatak_ard:{r_['yatak']:.2f}")
             if not neden:
                 continue
             a_, b_ = analysis["shots"][n_]
             scenes.append({
                 "shot": n_, "start_frame": a_, "end_frame": b_,
                 "start": round(max(0.0, a_ / fps - SCENE_PAD), 3), "end": round((b_ + 1) / fps + SCENE_PAD, 3),
-                "action": "skip", "mute": False, "categories": ["yakinlasma"], "reasons": neden,
+                # Yalnız iç çamaşırı sebebiyle atlanan çekim zincir (sekans/karma) tohumu olmaz: A/B'de karma ile 84 sn'ye
+                # kadar büyüyordu (City of God 305-397, About Time plaj 75-102); kendi çekimi atlanır (2026-11-30)
+                "action": "skip", "mute": False,
+                "categories": ["ic_camasiri"] if all((x.startswith("ic_seksi:") and not IC_SEKSI_TOHUM)
+                                                     or (x.startswith("vlm_ic_ard:") and not IC_ART_ZINCIR) for x in neden)
+                else ["yakinlasma"], "reasons": neden,
             })
 
     # Sahne devamı: atlanan banyo/çıplaklık çekiminin ardından (ve öncesinden) gelen çekimler, sahnenin son DEVAM_K
@@ -1171,17 +1469,27 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                             if DEVAM_KOPRU and aday:   # boşluğu geçip öbür atlamaya ulaştı: aynı sahne
                                 for k in aday:
                                     ekle.setdefault(k, t_)
-                                break
+                                if not DEVAM_SUR:
+                                    break
+                                # Sürdür: köprü kurulan atlamadan sonra da aynı sahne sürüyorsa bir sonraki atlamaya
+                                # (About Time sergi: 77 tohum → 97 komşu → 158 komşu, aradaki 58 sn galeri)
+                                aday, kacik, sure_ = [], 0, 0.0
                             zincir.append(j_)
                             j_ += yon
                             continue
                         son = [M_[k] for k in zincir[-DEVAM_K:] if k in M_]
-                        if not son or max(float(M_[j_] @ m) for m in son) < DEVAM_SIM:
+                        # Çapa: zincir sahne değiştirince yeni sahnenin kendi içinde benzeşmesiyle sürmesin (As Good As
+                        # It Gets: banyo → bar konuşması). Tohum çekimine de en az DEVAM_CAPA benzemeli.
+                        capa_ = float(M_[j_] @ M_[t_]) if t_ in M_ else 1.0
+                        capa_ok = DEVAM_CAPA is None or capa_ >= DEVAM_CAPA
+                        # Karşılıklı çekim sırası ardışık benzerliği 0.90-0.92'ye düşürür; tohuma çok benziyorsa geçer
+                        yeter_ = DEVAM_CAPA_YETER is not None and capa_ >= DEVAM_CAPA_YETER
+                        if not son or (max(float(M_[j_] @ m) for m in son) < DEVAM_SIM and not yeter_) or not capa_ok:
                             # köprüde tek uyumsuz çekime (geniş plan: HotD 15:28 oda) izin; zincire eklenmez
-                            if not DEVAM_KOPRU or kacik >= DEVAM_TOL:
+                            a_, b_ = analysis["shots"][j_]
+                            if not DEVAM_KOPRU or kacik >= DEVAM_TOL or (b_ + 1 - a_) / fps > DEVAM_TOL_SN:
                                 break
                             kacik += 1
-                            a_, b_ = analysis["shots"][j_]
                             sure_ += (b_ + 1 - a_) / fps
                             aday.append(j_)
                             j_ += yon
@@ -1273,20 +1581,55 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     if getattr(_mod.of(analysis), "name", "") == "gercek" and work is not None:
         from .gercek import disref as _disref
         dr_, disref_bilgi = _disref.araliklar(work, analysis.get("source"))
-        for a_s, b_s, k_ in dr_:
+        hp_ = Path(work) / "disref_haric.json"
+        for a_s, b_s, k_ in disref_suz(dr_, json.loads(hp_.read_text()) if hp_.exists() else []):
             scenes.append({
                 "shot": None, "start_frame": int(a_s * fps), "end_frame": int(b_s * fps),
                 "start": round(a_s, 3), "end": round(b_s, 3), "action": "skip", "mute": False,
                 "categories": ["disref"], "reasons": [f"disref:{k_}"],
             })
 
+    # Sözlü içerik (kolaysansur/sozlu.py, WORK/sozlu.json): görüntüde bir şey yokken cinsel konuşma. Yalnız saf_erotik/
+    # hayal_ettiren atlanır (kullanıcı kuralı); ima_hafif SOZLU_HAFIF açıksa. Ayrı kategori: sekans birleştirmeye girmez.
+    if SOZLU and work is not None:
+        from . import sozlu as _sozlu
+        for a_s, b_s, an_ in _sozlu.atlanacak(work, hafif=SOZLU_HAFIF):
+            scenes.append({
+                "shot": None, "start_frame": int(a_s * fps), "end_frame": int(b_s * fps),
+                "start": round(max(0.0, a_s - 0.3), 3), "end": round(b_s + 0.3, 3), "action": "skip", "mute": False,
+                "categories": ["sozlu"], "reasons": ["sozlu"], "anlatim": an_,
+            })
+
+    # Kulüp sahnesi (kullanıcı kararı 30 Kas, kulup_arka: "tüm sahne atlansın"): VLM kulüp tohumundan çekim çekim iki
+    # yöne büyür; renk dağılımı tohumlarınkinden üst üste KULUP_TOL çekim ayrışınca (Bhattacharyya > KULUP_RENK) ya da
+    # tohumdan KULUP_MAX sn uzaklaşınca durur. BHC: tohum 81/84/98/278 sn, sahne 79-330 (araba 0.71, karakol 0.57-0.70).
+    if VLM_KULUP is not None and work is not None and (Path(work) / "vlm.json").exists():
+        vk_ = json.loads((Path(work) / "vlm.json").read_text())
+        tohum_ = sorted(int(k_) for k_, r_ in vk_.items() if k_.isdigit() and r_.get("kulup", 0) >= VLM_KULUP
+                        and int(k_) < len(analysis["shots"]))
+        if tohum_:
+            for a_k, b_k, n_k in _kulup_sahneleri(analysis, tohum_):
+                scenes.append({
+                    "shot": None, "start_frame": a_k, "end_frame": b_k,
+                    "start": round(a_k / fps, 3), "end": round((b_k + 1) / fps, 3), "action": "skip", "mute": False,
+                    "categories": ["kulup"], "reasons": [f"kulup:{n_k}_tohum"],
+                })
+
     # Sekans birleştirme: banyo/çıplaklık atlamaları arasında SEQ_GAP'ten kısa boşluk kalırsa o da
     # atlanır. Kesme dedektörü sekansı onlarca kısa çekime böler; arada tek tük temiz görünen çekim
     # (MHA S3E02 16:10–16:37 Mineta duvarda) sekansı delik deşik bırakmasın.
-    seq = sorted((s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])),
-                 key=lambda s: s["start"])
+    _sk = [s for s in scenes if s["action"] == "skip" and {"banyo", "ciplaklik", "disref", "devam"} & set(s["categories"])]
+    _zs = [s for s in scenes if s["action"] == "skip" and ZAYIF_YOGUN > 0 and all(_ZAYIF.match(r) for r in s["reasons"])]
+    _zt = [s["start"] for s in _zs]
+    # Zayıf tohum yoğunsa (ZAYIF_YOGUN_SN içinde ≥ ZAYIF_YOGUN atlama) sekansa girer: teşhir sahnesi (Cool Hand Luke
+    # araba yıkama: kadın çekimleri rating/freepik ile, araya erkek tepki çekimleri). A/B.
+    _yog = lambda s: ZAYIF_YOGUN > 0 and sum(abs(t - s["start"]) <= ZAYIF_YOGUN_SN / 2 for t in _zt) >= ZAYIF_YOGUN
+    seq = sorted([s for s in _sk if not _zayif_tohum(s)] + [s for s in _zs if _yog(s)], key=lambda s: s["start"])
     for prev, nxt in zip(seq, seq[1:]):
-        if 0 < nxt["start"] - prev["end"] <= SEQ_GAP:
+        bos_ = nxt["start"] - prev["end"]
+        # Güçlü uçlar: iki yanda da çok karede kesin çıplaklık varsa daha uzun boşluk aynı sahnedir (Blade Runner 2049
+        # 39:00 Wallace'ın yeni doğan replikantı: 140-188 ve 265-379 atlanıyor, aradaki 77 sn'de kadın hâlâ çıplak).
+        if 0 < bos_ <= SEQ_GAP or (GUCLU_GAP > 0 and 0 < bos_ <= GUCLU_GAP and _guclu_cip(prev) and _guclu_cip(nxt)):
             scenes.append({
                 "shot": None, "start_frame": prev["end_frame"] + 1, "end_frame": nxt["start_frame"] - 1,
                 "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
@@ -1302,6 +1645,19 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
                 "categories": ["sekans"], "reasons": [f"sekans:{prev['start']:.0f}-{nxt['end']:.0f}sn"],
             })
+    if KARMA_GAP > 0:
+        # Karma köprü: yakınlaşma atlaması ile çıplaklık atlaması arası (Blade Runner 2049 1:29-1:31: öpüşme → çıplak
+        # omuz/yatak çekimleri → giyinme; iki uç yakalanıyor, 76 sn orta kaçıyordu).
+        yak = lambda s: "yakinlasma" in s["categories"]
+        cip = lambda s: bool({"banyo", "ciplaklik"} & set(s["categories"])) and not _zayif_tohum(s)
+        seq = sorted((s for s in scenes if s["action"] == "skip" and (yak(s) or cip(s))), key=lambda s: s["start"])
+        for prev, nxt in zip(seq, seq[1:]):
+            if 0 < nxt["start"] - prev["end"] <= KARMA_GAP and ((yak(prev) and cip(nxt)) or (cip(prev) and yak(nxt))):
+                scenes.append({
+                    "shot": None, "start_frame": prev["end_frame"] + 1, "end_frame": nxt["start_frame"] - 1,
+                    "start": prev["end"], "end": nxt["start"], "action": "skip", "mute": False,
+                    "categories": ["sekans"], "reasons": [f"karma:{prev['start']:.0f}-{nxt['end']:.0f}sn"],
+                })
     scenes.sort(key=lambda s: s["start"])
 
     # Karakter kararları
@@ -1320,7 +1676,9 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
             feet = lambda f=smp["frame"], t=int(tid), h_=smp.get("h", 1.0), st=smp["tags"].get("sitting", 0): _feet_in_frame(analysis, masks_, f, t, h_, st)
             r = character_reasons(smp["tags"], smp["booru"], level, smp.get("h", 1.0), head, never_head, feet)
             nheads = sum(len(c["heads"]) for c in analysis["frames"][smp["frame"]].get("chars", []) if c["track"] == int(tid))
-            if mixed_crop(smp["tags"], nheads):
+            if mixed_crop(smp["tags"], nheads) and analysis.get("_fg", {}).get(tid) != "female":
+                # Gerçek mod: cinsiyet izin kendi yüzünden (prep _fg); kalabalıkta kırpıma başka baş girse de
+                # 'kadin' düşmez (Amadeus #13 16 sn: 46 yüzün hepsi kadın, 44 kırpım karışık → açık kalıyordu)
                 # Kırpımda birden çok kişi: sebebin sahibi belli değil, yalnız kadına özgü giysi sayılır
                 # (decide.FEMALE_SPECIFIC). Bakugo + arkasındakiler 'bodysuit 0.54' (S6E5 12:18) düşer,
                 # anne + çocuk kırpımında annenin eteği (S1E1 13:31) kalır.
@@ -1371,6 +1729,14 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                 drop = ("kadin:",) + (("pantyhose:",) if head_ok else ())
                 raw = [r for r in raw if not r.startswith(drop)]
                 hits = hits_other
+        if raw and ERKEK_BANT and genders == {"male"} and analysis.get("mod") == "gercek" and level.all_women:
+            # Gerçek mod: iç çamaşırlı/peştamallı erkeğin avreti göbek-diz bandıyla örtülüyor (gercek/avret.py);
+            # anime kuralı onu baştan aşağı karartıyordu (Cool Hand Luke koğuş, kullanıcı 30 Kas sabah).
+            # Tamamen çıplak erkek (nude/bottomless/groin) tamamen kararmaya devam eder.
+            # JoyTag gömleksiz/külotlu erkeğe 'nude' 0.5-0.7 diyor (korpusta erkek nude izlerinin 141/148'i bu
+            # bantta; Cool Hand Luke koğuş 0.52); çıplak erkek ≥ ERKEK_NUDE
+            raw = [r for r in raw if r.split(":")[0] not in ERKEK_BANT_ETIKET
+                   and not (r.split(":")[0] in ("nude", "completely_nude") and _skor(r) < ERKEK_NUDE)]
         if raw and (hits >= HITS_MIN or hits / max(n, 1) >= HITS_RATIO):
             reasons = _dedupe(raw)
             flagged[tid] = {"reasons": reasons, "gender": "/".join(sorted(genders)),
@@ -1410,9 +1776,21 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
                     "reasons": [f"buyuk_odak:{tid}:{np.median(areas):.2f}"] + foc[:2],
                 })
         scenes.sort(key=lambda s: s["start"])
+    # İç çamaşırı atlaması yalnız kadın için (kullanıcı kuralı: erkekte göbek-diz bandı karartılır, atlanmaz). ic_seksi
+    # tohumu karar anında cinsiyet bilmiyor; çekimde işaretli (kadın) iz yoksa düşer, ona bağlı komşu atlamalar da.
+    # Breaking Bad 1x01: Walt'ın beyaz külotu JoyTag'de 'panties' 0.51-0.69 → açılış ve çöl sahneleri (~80 sn) atlanıyordu.
+    if IC_SEKSI_KADIN:
+        kadin_cekim_ = {analysis["tracks"][t]["shot"] for t in flagged if t in analysis["tracks"]}
+        dus_ = {s_["shot"] for s_ in scenes if s_["categories"] == ["ic_camasiri"] and s_.get("shot") is not None
+                and s_["shot"] not in kadin_cekim_ and all(r.startswith("ic_seksi:") for r in s_["reasons"])}
+        scenes = [s_ for s_ in scenes if not (s_.get("shot") in dus_ and s_["categories"] == ["ic_camasiri"])
+                  and not (s_["categories"] == ["komsu"] and any(r.split(":")[0] in {f"komsu_{d}" for d in dus_}
+                                                                 for r in s_["reasons"]))]
     out_ = {"level": level_name, "scenes": scenes, "flagged_tracks": flagged}
     if disref_bilgi:
         out_["disref"] = disref_bilgi
+    if masks_ is not None:
+        masks_.alt_kaydet()
     return out_
 
 
@@ -1443,6 +1821,16 @@ def _link_continuation(analysis: dict, flagged: dict, masks_) -> None:
                 return np.isin(masks_(fu), ks)
         return None
 
+    pres = defaultdict(list)          # iz → bulunduğu kareler (dup çözülmüş)
+    for f in range(len(frames)):
+        for c in frames[frames[f].get("dup", f)].get("chars", []):
+            pres[str(c["track"])].append(f)
+
+    def mask_at(tid, f):
+        fu = frames[f].get("dup", f)
+        ks = [k + 1 for k, c in enumerate(frames[fu].get("chars", [])) if str(c["track"]) == tid]
+        return np.isin(masks_(fu), ks) if ks else None
+
     def male(tid):
         gs = [gender(x["tags"], any(c["heads"] for c in frames[x["frame"]].get("chars", [])
                                     if c["track"] == int(tid))) for x in tracks[tid]["samples"]]
@@ -1464,12 +1852,27 @@ def _link_continuation(analysis: dict, flagged: dict, masks_) -> None:
                 if t in flagged or male(t) or not person(t):
                     continue
                 tr = tracks[t]
+                tp = pres[t]
                 for F in src:
                     fr = tracks[F]
+                    if tr.get("govde_kardes") == F:
+                        continue        # beden bölmesinin öbür yarısı: ayrı kişi (_split_identity_switch)
                     if 1 <= tr["first"] - fr["last"] <= CONT_GAP:
                         a_, b_ = edge_mask(F, True), edge_mask(t, False)
                     elif 1 <= fr["first"] - tr["last"] <= CONT_GAP:
                         a_, b_ = edge_mask(F, False), edge_mask(t, True)
+                    elif tp and fr["first"] < tp[0] and tp[-1] < fr["last"] and not set(tp) & set(pres[F]):
+                        # İz içi boşluk: kaynak birkaç kare kaybolmuş, boşluğu kısa bir parça iz doldurmuş, sonra kaynak aynı
+                        # yerde sürüyor (BTTF #10 52 sn: garson 131 1236-1252 yok, 153 1246-1252, 131 1253'te geri)
+                        fp = pres[F]
+                        once = max((x for x in fp if x < tp[0]), default=None)
+                        sonra = min((x for x in fp if x > tp[-1]), default=None)
+                        if once is not None and tp[0] - once <= CONT_GAP:
+                            a_, b_ = mask_at(F, once), mask_at(t, tp[0])
+                        elif sonra is not None and sonra - tp[-1] <= CONT_GAP:
+                            a_, b_ = mask_at(F, sonra), mask_at(t, tp[-1])
+                        else:
+                            continue
                     else:
                         continue
                     if a_ is None or b_ is None or not a_.any() or not b_.any():
@@ -1739,20 +2142,78 @@ def to_guvenli_izle(decision: dict) -> list[dict]:
 
 
 # ============================================================================ render
-OWN_HEAD_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))
+OWN_HEAD_KERNEL = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))   # 15→7 (2026-11-30 #7 Airplane 31 sn: öndeki pilotun kafası kadının saçını açıyordu)
+
+
+def _etiket(masks, f: int, w: int, h: int) -> np.ndarray:
+    """Kare f'nin etiket haritası (w×h). Kişi bulunmayan karede maske dosyası yazılmaz → sıfır harita (arka plan). Yüz
+    açıklığı dalı maskesiz karede yüz bulunca çöküyordu (fp16 A/B BB 3:00-7:00 kesiti, 3 Ara)."""
+    m = masks(f)
+    if m is None:
+        return np.zeros((h, w), np.uint8)
+    return cv2.resize(m, (w, h), interpolation=cv2.INTER_NEAREST)
 
 
 class _Masks:
     """Küçük etiket haritaları, önbellekli."""
     def __init__(self, work: Path):
         self.work, self.cache = work, {}
+        self._kilit = threading.Lock()
 
     def __call__(self, f: int) -> np.ndarray:
-        if f not in self.cache:
-            if len(self.cache) > 256:          # ~0.5 MB/kare
-                self.cache.clear()
-            self.cache[f] = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
-        return self.cache[f]
+        v = self.cache.get(f)
+        if v is None:
+            # Okuma kilitsiz (imread GIL bırakır, stabilize thread'lerle çağırıyor), önbelleğe yazma kilitli.
+            # Eskiden 256'yı aşınca önbellek TAMAMEN siliniyordu: render döngüsünde komşu kare maskeleri tekrar tekrar
+            # okunuyordu (BB 2000 kare: imread 22 sn, 2 Ara profil) → en eski kayıt çıkar (ekleme sırası).
+            v = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
+            with self._kilit:
+                self.cache[f] = v
+                while len(self.cache) > 256:          # ~0.5 MB/kare
+                    self.cache.pop(next(iter(self.cache)))
+        return v
+
+    def ozet(self, f: int) -> tuple[int, int, list] | None:
+        """(yükseklik, genişlik, etiket başına [ymin, ymax, bx1, bx2] ya da None). bx: üst bant (ymin + 0.15·boy) piksellerinin
+        x aralığı (prep._under_male_head). Kalıcı önbellek WORK/maske_ozet.json, dosyanın mtime+boyutuyla doğrulanır.
+        decide her render'da (--only dahil) örnek karelerin maskelerini bacak kadrajı ve 'erkek kafası altında mı' için
+        açıyordu: decide'ın ~%45'i (BB, 2 Ara örnekleyici). Kaydetme: alt_kaydet()."""
+        if not hasattr(self, "_alt"):
+            p = self.work / "maske_ozet.json"
+            try:
+                self._alt = json.loads(p.read_text()) if p.exists() else {}
+            except ValueError:
+                self._alt = {}
+            self._alt_kirli = False
+        fp = self.work / "masks" / f"{f:06d}.png"
+        try:
+            st = fp.stat()
+        except OSError:
+            return None
+        k = str(f)
+        v = self._alt.get(k)
+        if v is not None and v[0] == st.st_mtime_ns and v[1] == st.st_size:
+            return v[2], v[3], v[4]
+        lab = self(f)
+        if lab is None:
+            return None
+        n = int(lab.max())
+        oz: list = [None] * n
+        for e in np.flatnonzero(np.bincount(lab.ravel(), minlength=n + 1)[1:]) + 1:
+            ys, xs = np.nonzero(lab == e)
+            band = ys <= ys.min() + 0.15 * (ys.max() - ys.min() + 1)
+            oz[e - 1] = [int(ys.min()), int(ys.max()), int(xs[band].min()), int(xs[band].max())]
+        self._alt[k] = [st.st_mtime_ns, st.st_size, int(lab.shape[0]), int(lab.shape[1]), oz]
+        self._alt_kirli = True
+        return lab.shape[0], lab.shape[1], oz
+
+    def alt_kaydet(self) -> None:
+        if getattr(self, "_alt_kirli", False):
+            p = self.work / "maske_ozet.json"
+            t = p.with_suffix(".part")
+            t.write_text(json.dumps(self._alt))
+            t.replace(p)
+            self._alt_kirli = False
 
 
 def _absorb_fragments(analysis: dict, flagged: dict, work: Path) -> None:
@@ -1851,14 +2312,28 @@ def _frame_plan(analysis: dict, flagged: dict, work: Path) -> dict[int, list[tup
         for src, labs, _ in occ.values():
             allflag[src] = tuple(sorted(set(allflag.get(src, ())) | set(labs)))
     plan: dict[int, list] = defaultdict(list)
-    for occ in seen.values():
-        items = sorted(occ.items())
+    uniqs = {}
+    for g_, occ in seen.items():
         uniq: list[tuple[int, tuple]] = []
-        for _, (src, labs, _) in items:
+        for _, (src, labs, _) in sorted(occ.items()):
             if not uniq or uniq[-1][0] != src:
                 uniq.append((src, tuple(labs)))
+        uniqs[g_] = uniq
+    # Alanlar için bölümün tüm maske PNG'leri okunuyordu (BB tam bölüm ~45 sn, --only render'da da; 2 Ara profil):
+    # imread/isin GIL bırakır → thread'ler, kare sırasıyla 256'lık parçalar (_Masks önbelleği komşu kareleri tutsun)
+    from concurrent.futures import ThreadPoolExecutor
+    hepsi_ = sorted({u for uq in uniqs.values() for u in uq})
+    area_hep: dict = {}
+    with ThreadPoolExecutor(8) as ex_:
+        for p0 in range(0, len(hepsi_), 256):
+            parca = hepsi_[p0:p0 + 256]
+            for u, v in zip(parca, ex_.map(lambda u: int(np.isin(masks(u[0]), u[1]).sum()), parca)):
+                area_hep[u] = v
+    for g_, occ in seen.items():
+        items = sorted(occ.items())
+        uniq = uniqs[g_]
         pos = {u[0]: n for n, u in enumerate(uniq)}
-        area = {u: int(np.isin(masks(u[0]), u[1]).sum()) for u in uniq}
+        area = area_hep
         for j, (i, (src, labs, heads)) in enumerate(items):
             cur = (src, tuple(labs))
             n = pos[src]
@@ -1979,6 +2454,16 @@ class _Regions:
             # Birleşim yüz çevresine leke taşımasın: segmenter saç kenarında kafa kutusunun dışına
             # kırpıntı bırakıyor, birleşim onu kalıcı yapıyordu (Haikyuu S4E9 17:27 Kanoka)
             extra = extra & ~self.raw(i)
+            if extra.any():
+                # Ek parça bu karede de segmenterin bulduğu bir kişinin üstünde olmalı: salınımda parça bir karede bu
+                # karaktere, öbüründe yanındakine veriliyor (MHA S3E02 3:56 arkadaki kişi, kopuk ama tespitli).
+                # Hiçbir kişiye düşmeyen parça kadrajdan çıkmış birinin izidir (About Time #3: sütun kenarında şerit)
+                kisi = (self.masks(src) > 0) if self.frames[src].get("chars") else np.zeros(self.shape, bool)
+                n_, lab_ = cv2.connectedComponents(extra.astype(np.uint8), connectivity=8)
+                top = np.bincount(lab_.ravel(), minlength=n_)
+                ust = np.bincount(lab_[kisi], minlength=n_)
+                tut = np.nonzero(ust >= OSC_KISI * top)[0]
+                extra = np.isin(lab_, tut[tut > 0])
             sx, sy = self.shape[1] / self.size[0], self.shape[0] / self.size[1]
             for c in self.frames[src].get("chars", []):
                 for x1, y1, x2, y2 in c["heads"]:
@@ -2034,12 +2519,16 @@ class _Regions:
         groups = defaultdict(list)
         for i, k in zip(srcs, labels):
             if k in members_of:
-                groups[root(k)].append(i)
+                groups[root(k)].append((i, k))
         for members in groups.values():
+            # Birleşim her şeklin çoğunluk maskesinden kurulur, karelerin ham maskesinden değil: "aynı şekil" IoU
+            # toleransı kadrajdan çıkan küçük bir kişiyi de içeri alıyor, ham birleşim onu çekim sonuna kadar
+            # taşıyordu (About Time #3 1 sn: kadın çıktıktan sonra 24 kare sütun kenarında siyah şerit)
             u = np.zeros(self.shape, bool)
-            for i in members:
-                u |= self.raw(i)
-            for i in members:
+            for k in {k for _, k in members}:
+                fr_ = [i for i, k_ in members if k_ == k]
+                u |= sum(self.raw(i).astype(np.uint16) for i in fr_) >= OSC_PAY * len(fr_)
+            for i, _ in members:
                 out[i] = u
         self._osc[sh] = out
         return out
@@ -2052,6 +2541,78 @@ class _Regions:
             if self.frames[j].get("dup", j) != src:
                 return j
         return None
+
+
+_ZAYIF = __import__("re").compile(r"^(freepik_x1|rating:|komsu)")
+SEKANS_GUCLU = __import__("os").environ.get("KS_SEKANS_GUCLU", "1") == "1"   # A/B 35 film: kaçan −32, fazla −150 sn
+
+
+def _guclu_cip(s: dict) -> bool:
+    """Çok karede kesin çıplaklık: freepik_xN / nudenet_xN, N ≥ GUCLU_N ve skor ≥ GUCLU_SKOR."""
+    for r in s["reasons"]:
+        m = __import__("re").match(r"^(freepik|nudenet)_x(\d+):([\d.]+)", r)
+        if m and int(m.group(2)) >= GUCLU_N and float(m.group(3)) >= GUCLU_SKOR:
+            return True
+    return False
+
+
+def _kulup_sahneleri(analysis: dict, tohum: list[int]) -> list[tuple[int, int, int]]:
+    """Kulüp tohum çekimlerinden renk sürekliliğiyle sahne aralıkları [(ilk kare, son kare, tohum sayısı)]."""
+    import cv2
+    fps, shots = analysis["fps"], analysis["shots"]
+    cap = cv2.VideoCapture(analysis["source"])
+    hist_: dict[int, np.ndarray] = {}
+
+    def _h(i):
+        if i not in hist_:
+            b, e = shots[i]
+            hs = []
+            for f_ in (0.25, 0.5, 0.75):
+                cap.set(cv2.CAP_PROP_POS_FRAMES, int(b + f_ * (e - b)))
+                ok, img = cap.read()
+                if ok:
+                    hsv = cv2.cvtColor(cv2.resize(img, (160, 90)), cv2.COLOR_BGR2HSV)
+                    h_ = cv2.calcHist([hsv], [0, 1, 2], None, [12, 4, 4], [0, 180, 0, 256, 0, 256])
+                    hs.append(cv2.normalize(h_, None).flatten())
+            hist_[i] = np.mean(hs, 0).astype(np.float32) if hs else None
+        return hist_[i]
+    ref = [h for h in (_h(i) for i in tohum) if h is not None]
+    if not ref:
+        return []
+    ref_ = np.mean(ref, 0).astype(np.float32)
+    ts = lambda i: (shots[i][0] + shots[i][1]) / 2 / fps
+    uzak = lambda i: min(abs(ts(i) - ts(t)) for t in tohum) > KULUP_MAX
+    icinde = set(tohum)
+    for yon in (1, -1):
+        for t in tohum:
+            i, kotu, son_iyi = t + yon, 0, t
+            while 0 <= i < len(shots) and kotu < KULUP_TOL and not uzak(i):
+                h_ = _h(i)
+                if h_ is not None and cv2.compareHist(ref_, h_, cv2.HISTCMP_BHATTACHARYYA) <= KULUP_RENK:
+                    # aradaki ayrışık çekimler de sahnenin parçası (kulüpte tek tük farklı ışıklı çekim)
+                    icinde.update(range(min(son_iyi, i), max(son_iyi, i) + 1))
+                    son_iyi, kotu = i, 0
+                else:
+                    kotu += 1
+                i += yon
+    cap.release()
+    out, sira = [], sorted(icinde)
+    bas = son = sira[0]
+    for i in sira[1:]:
+        if i == son + 1:
+            son = i
+            continue
+        out.append((shots[bas][0], shots[son][1], sum(bas <= t <= son for t in tohum)))
+        bas = son = i
+    out.append((shots[bas][0], shots[son][1], sum(bas <= t <= son for t in tohum)))
+    return out
+
+
+def _zayif_tohum(s: dict) -> bool:
+    """Köprü (sekans/karma) ucu olamayacak atlama: dayanağı yalnız tek karelik freepik isabeti, sınıflandırıcı puanı
+    ya da komşu çekim. Clockwork Orange Ludovico dayak görüntüleri (kan → rating explicit, freepik_x1) 47 sn köprü
+    kuruyordu (2026-11-30)."""
+    return SEKANS_GUCLU and all(_ZAYIF.match(r) for r in s["reasons"])
 
 
 def _dup_dist(a: np.ndarray, b: np.ndarray) -> float:
@@ -2135,6 +2696,33 @@ FACE_HOLD_IOU = 0.5   # ...kafa kutusu o kareyle bu kadar örtüşüyorsa
 FACE_MISS_HOLD = 0   # kapalı: yüzü kaçıran en sık neden örtülme; eski maske önüne geçen kişiyi (kadının saçını) açıyordu
 FACE_MIN_FILL = 0.15  # yüz maskesi kutusunun bu oranından azsa açılmaz: arkasını dönen kafada yanak/kulak kırıntısı
 FACE_PARSE_HOLD = True   # yüz kutusu yerindeyken çöken bölütleme maskesi yerine son sağlamı (2026-11-28, Allied titreme)
+FACE_HULL = True         # yüz bölütlemesi en büyük parça + dışbükey kabuk (kullanıcı 2026-11-30: yüzde "harita"
+                         # deseni ve titreme, #2/#16/#19/#21/#23/#25: gölge/sakal/el maskede delik bırakıyordu)
+FACE_DELIK = __import__("os").environ.get("KS_FACE_DELIK", "1") == "1"  # yüzün içindeki ada delikleri doldurulur (kullanıcı
+                         # 2026-11-30 sabah: "harita" titremesi; bölütleme burun/göz gölgesini kare kare saç/kulak sanıyor,
+                         # #19 27 sn). Kenara bağlı saç (perçem, yandan düşen tutam) kapalı kalır.
+YUZ_SAHIP = __import__("os").environ.get("KS_YUZ_SAHIP", "1") == "1"
+BANT_KAFA = __import__("os").environ.get("KS_BANT_KAFA", "1") == "1"   # erkek bandı yüzün kafa kutusunda açılır
+ERKEK_BANT = __import__("os").environ.get("KS_ERKEK_BANT", "1") == "1"
+ERKEK_NUDE = 0.7
+ERKEK_BANT_ETIKET = {"male_underwear", "underwear_only", "fundoshi", "loincloth", "swim_briefs", "male_swimwear",
+                     "swim_trunks", "short_shorts", "towel", "naked_towel"}
+FACE_OY = int(__import__("os").environ.get("KS_FACE_OY", "5"))  # yüz şekli son N karenin çoğunluğu (1 = kapalı)
+SAHIPSIZ = __import__("os").environ.get("KS_SAHIPSIZ", "0") == "1"   # maskesiz kadın yüzü → beden bölgesi (sahipsiz_at).
+# VARSAYILAN KAPALI: set kliplerinde 1 sn örneklemede 9 tetik, 1 gerçek (Amadeus #13 çiçekli kadın), 8 yanlış (Argo maskeleri,
+# duvar kâğıdı, sancak, bulanık leke) → boş arka planda kara dikdörtgen. Açmadan önce yüz doğrulaması (kişi/ten) gerek.
+SAHIPSIZ_MIN_PX, SAHIPSIZ_KADIN, SAHIPSIZ_ETIKET, SAHIPSIZ_TUT = 16, 0.3, 0.5, 6   # etiket: yüz kutusunun komşulara düşen payı (#13: 0.37)
+SAHIPSIZ_EN, SAHIPSIZ_BOY = 1.6, 7.0   # yüz genişliği/yüksekliği katı: beden dikdörtgeni
+YUZ_CEKIRDEK = float(__import__("os").environ.get("KS_YUZ_CEKIRDEK", "0.12"))
+PROFIL_GOZ = float(__import__("os").environ.get("KS_PROFIL_GOZ", "0.12"))  # 0 = kapalı; set'te 0.12+burun ≈ yüzlerin %15'i
+BAS_PAY = float(__import__("os").environ.get("KS_BAS_PAY", "0.12"))   # baş çevresi dışa genişleme (0 = kapalı)
+PENCERE_KISI = __import__("os").environ.get("KS_PENCERE_KISI", "1") == "1"   # yüz penceresi kişi pikselleriyle sınırlı
+PROFIL_MUAF = __import__("os").environ.get("KS_PROFIL_MUAF", "0") == "1"   # profilde saç çıkarma muafiyeti (eski)
+PROFIL_OVAL = float(__import__("os").environ.get("KS_PROFIL_OVAL", "1.0"))  # 0 = kapalı; elips ölçeği
+SAC_MUAF_TUT = int(__import__("os").environ.get("KS_SAC_MUAF_TUT", "12"))   # 0 = kapalı
+PROFIL_BURUN = 0.5   # burnun göz aralığı dışına taşması (göz aralığı katı); #25 profilleri ≥0.98  # kutu genişliği payı; 0 = kapalı
+SAC_KARANLIK = float(__import__("os").environ.get("KS_SAC_KARANLIK", "30"))  # yüz kutusu gri ortancası; altında saç çıkarılmaz (#19 kafalar 10-25, Airplane #7 36-60)
+FACE_HOLD_SAC = 0.3      # taşınacak maskenin bu payı şimdiki karede saç etiketliyse tutulmaz
 FACE_PARSE_DROP = 0.5    # maske alanı son sağlamın bu payının altına düşerse "çöktü"
                       # yanıp sönüyordu (Mentalist 0:31; 0:30-0:32'de yüzlerin %15'i bu durumda)
                       # (Mentalist 0:31 kalabalık: yüz bir kare bulunup bir kare bulunmuyordu, yüz yanıp sönüyordu)
@@ -2147,6 +2735,44 @@ MOTION_MIN_PX = 0.5     # tahmin çözünürlüğünde en küçük kayma
 MOTION_GAIN = 0.8       # kaydırılmış kaynak, kaydırılmamışa göre en az %20 daha iyi oturmalı
 MOTION_PART_MIN = 40    # tahmin çözünürlüğünde parça başına kayma ölçülecek en küçük alan (piksel)
 MOTION_PART_PAD = 0.2   # parça kutusuna eklenen pay (hareketin kendisi kutunun dışına taşabilir)
+
+
+def _skor(r: str) -> float:
+    try:
+        return float(r.rsplit(":", 1)[1])
+    except (IndexError, ValueError):
+        return 1.0
+
+
+def _delik_doldur(m: np.ndarray) -> np.ndarray:
+    """Maskenin dışarıdan erişilemeyen kapalı alanlarını (iç delikleri) doldurur."""
+    if not m.any():
+        return m
+    ys, xs = np.nonzero(m)
+    y0, x0, y1, x1 = ys.min(), xs.min(), ys.max() + 1, xs.max() + 1
+    sub = np.pad(m[y0:y1, x0:x1].astype(np.uint8), 1)
+    ff = sub.copy()
+    cv2.floodFill(ff, np.zeros((ff.shape[0] + 2, ff.shape[1] + 2), np.uint8), (0, 0), 2)
+    out = m.copy()
+    out[y0:y1, x0:x1] |= (ff[1:-1, 1:-1] == 0)
+    return out
+
+
+def _yuz_kabuk(m: np.ndarray) -> np.ndarray:
+    """Yüz bölütleme maskesi → en büyük bağlı parçanın dışbükey kabuğu (delikler, girintiler dolar)."""
+    if not m.any():
+        return m
+    ys, xs = np.nonzero(m)
+    y0, x0 = ys.min(), xs.min()
+    sub = m[y0:ys.max() + 1, x0:xs.max() + 1].astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(sub, connectivity=8)
+    if n <= 1:
+        return m
+    k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    cs, _ = cv2.findContours((lab == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    out = np.zeros(m.shape, np.uint8)
+    cv2.fillPoly(out, [cv2.convexHull(np.vstack(cs)) + np.array([x0, y0])], 1)
+    return out.astype(bool)
 
 
 def _motion_gray(img: np.ndarray) -> np.ndarray:
@@ -2277,6 +2903,8 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     work, out = Path(work), Path(out)
     # Aynı süreçte aynı bölümün ikinci render'ı (odak: bölüm başına birçok sahne) kararı, parça birleştirmeyi
     # ve kare planını yeniden hesaplamaz: sahne başına ~15 sn saf Python tekrarlanıyordu
+    _zam = (lambda ad, _t=[time.time()]: print(f"  [zaman] {ad}: {time.time() - _t[0]:.1f} sn", file=sys.stderr)) \
+        if __import__("os").environ.get("KS_ZAMANLA") == "1" else (lambda ad: None)  # KS_ZAMANLA=1: adım süreleri (render başından birikimli)
     # analysis + decision verilirse (canlı mod, kolaysansur/canli.py: zamana bağlı karar) karar burada verilmez
     memo_key = (str(work.resolve()), level_name, (work / "analysis.json").stat().st_mtime,
                 id(decision) if decision is not None else None)
@@ -2294,6 +2922,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     (work / f"censors_{level_name}.json").write_text(
         json.dumps(to_guvenli_izle(decision), ensure_ascii=False, indent=1))
 
+    _zam("analiz+karar+plan")
     src, fps = analysis["source"], analysis["fps"]
     w, h = analysis["width"], analysis["height"]
     skip = np.zeros(analysis["frames_total"], bool)
@@ -2302,6 +2931,17 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         a = max(0, int(s["start"] * fps))
         b = min(len(skip), int(np.ceil(s["end"] * fps)))
         (skip if s["action"] == "skip" else blur)[a:b] = True
+    # Anlatım kartı (KS_ANLATIM=1): atlanan aralığın başı kart, ses kısık (kolaysansur/anlatim.py)
+    kart_ = np.full(len(skip), -1, int); kart_metin = []
+    if __import__("os").environ.get("KS_ANLATIM") == "1":
+        from . import anlatim as _anl
+        for ka_, kb_, km_ in _anl.kartlar(work):
+            a_, b_ = max(0, int(ka_ * fps)), min(len(skip), int(np.ceil(kb_ * fps)))
+            if b_ > a_ and skip[a_:b_].all():
+                kart_[a_:b_] = len(kart_metin); kart_metin.append(km_); skip[a_:b_] = False
+    if __import__("os").environ.get("KS_ATLAMASIZ") == "1":
+        # İnceleme: atlanacak sahne de karartılmış hâliyle çıksın (karar videoları, kullanıcı karartmayı değerlendirir)
+        skip[:] = False
     shots_keep = None
     if only:
         keep = np.zeros_like(skip)
@@ -2321,6 +2961,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         from .stabilize import cached_fill
         fill = cached_fill(analysis, decision["flagged_tracks"], _Masks(work), work, level_name, quiet, shots_keep)
 
+    if ORTU_TAMAMLA:
+        fill = _ortu_onbellek(analysis, flagged, work, fill)
+    _zam("yayma")
     # Ses: atlanan aralıklar kesilir, mute aralıkları kısılır
     def spans(flags):
         out_, start = [], None
@@ -2336,6 +2979,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     for s in decision["scenes"]:
         if s["action"] != "skip" and s["mute"]:
             mute_flags[max(0, int(s["start"] * fps)):int(np.ceil(s["end"] * fps))] = True
+    mute_flags |= kart_ >= 0
     mute_spans = spans(mute_flags)
 
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}",
@@ -2368,9 +3012,14 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         # Donanım kodlayıcı (RTX 20+): CPU'yu boşaltır, gerçek zamanlı yolun parçası (research/gercek-zamanli-2026-11-30.md
         # M6). Sabit kalite (cq ≈ crf + 1, x264 crf 18 ile görsel olarak yakın), p5 + hq.
         cmd += ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", str(crf + 1), "-b:v", "0",
-                "-pix_fmt", "yuv420p", str(out)]
+                "-pix_fmt", "yuv420p"]
     else:
-        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p", str(out)]
+        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+    if Path(out).suffix.lower() in (".mp4", ".mov", ".m4v"):
+        # moov başta: telefonda/sayfada akış (Range) için. Her araç ayrı faststart yapmak zorundaydı, unutulunca klip
+        # açılmıyordu (inceleme-telefon; 2 Ara odak.py yapmıyordu)
+        cmd += ["-movflags", "+faststart"]
+    cmd += [str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     cap = cv2.VideoCapture(src)
@@ -2418,6 +3067,7 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         return live_cache[src_]
 
     face_cache = {}
+    sac_cache = {}   # kaynak kare → o karedeki tüm yüz kutularının saç maskesi birleşimi
     face_hold = {}   # iz → [(kaynak kare, kafa kutusu, açılan dikdörtgenin kutuya göre konumu)]
 
     def face_open(box, src_i, img, t_):
@@ -2488,20 +3138,28 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
     fm_prev = []     # [(kutu, maske, son görüldüğü kare)]
     shot_starts = [a_ for a_, _ in analysis["shots"]]
     parse_iyi = []   # [(kutu, maske, kare, çekim)] son sağlam yüz bölütlemeleri
+    yuz_gecmis = []  # [(kutu, maske, kare, çekim)] yüz şekli çoğunluk oyu için son kareler
 
-    def _parse_hold(ham, src_i, shot_):
+    def _parse_hold(ham, src_i, shot_, sacs=None):
         """Yüz kutusu yerinde ama bölütleme maskesi çöktüyse (profil/kenarda BiSeNet kareden kareye 37k → 0.5k px,
         Allied 22 sn: açık yüz yanıp sönüyordu) son sağlam maske kutu kaymasıyla taşınır."""
         nonlocal parse_iyi
         parse_iyi = [e for e in parse_iyi if 0 < src_i - e[2] <= FACE_HOLD and e[3] == shot_]
         out, yeni = [], []
-        for b, m in ham:
+        for k_, (b, m) in enumerate(ham):
             eş = max(parse_iyi, key=lambda e: _box_iou(e[0], b), default=None)
+            m2 = None
             if eş is not None and _box_iou(eş[0], b) >= FACE_HOLD_IOU and m.sum() < FACE_PARSE_DROP * eş[1].sum():
                 dx, dy = (b[0] + b[2] - eş[0][0] - eş[0][2]) / 2, (b[1] + b[3] - eş[0][1] - eş[0][3]) / 2
                 M = np.float32([[1, 0, dx], [0, 1, dy]])
                 m2 = cv2.warpAffine(eş[1].astype(np.uint8), M, (m.shape[1], m.shape[0]),
                                     flags=cv2.INTER_NEAREST).astype(bool)
+                sac = sacs[k_] if sacs is not None and k_ < len(sacs) else None
+                if sac is not None and (m2 & sac).sum() >= FACE_HOLD_SAC * max(m2.sum(), 1):
+                    # Baş dönmüş: bölütleme çökmesi değil, taşınan oval şimdi saçın üstünde (Airplane #7 12 sn,
+                    # kullanıcı "dönerken saç açılıyor")
+                    m2 = None
+            if m2 is not None:
                 out.append((b, m2))
                 yeni.append((b, m2, eş[2], shot_))     # tutulan maske yaşlanır: zinciri FACE_HOLD'la sınırlı
             else:
@@ -2510,14 +3168,151 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
         parse_iyi = yeni + [e for e in parse_iyi if not any(_box_iou(e[0], y[0]) >= FACE_HOLD_IOU for y in yeni)]
         return out
 
+    def _yuz_oy(ham, src_i, shot_):
+        """Yüz açıklığının şekli kareden kareye oynuyor (kenarda çentik bir var bir yok, #19 27 sn): aynı yüzün
+        son FACE_OY karedeki maskeleri kutu kaymasıyla hizalanıp çoğunluk oyu alınır. Kutu sıçrarsa ya da çekim
+        değişirse geçmiş kullanılmaz."""
+        nonlocal yuz_gecmis
+        yuz_gecmis = [e for e in yuz_gecmis if 0 < src_i - e[2] < FACE_OY and e[3] == shot_]
+        out = []
+        for b, m in ham:
+            es = [e for e in yuz_gecmis if _box_iou(e[0], b) >= FACE_HOLD_IOU]
+            if not m.any() or len(es) < 2:
+                out.append((b, m))
+                continue
+            oy = m.astype(np.uint8)
+            for b0, m0, _, _ in es:
+                dx, dy = (b[0] + b[2] - b0[0] - b0[2]) / 2, (b[1] + b[3] - b0[1] - b0[3]) / 2
+                oy += cv2.warpAffine(m0.astype(np.uint8), np.float32([[1, 0, dx], [0, 1, dy]]),
+                                     (m.shape[1], m.shape[0]), flags=cv2.INTER_NEAREST)
+            out.append((b, oy * 2 > len(es) + 1))
+        yuz_gecmis = yuz_gecmis + [(b, m, src_i, shot_) for b, m in ham]
+        return out
+
+    sahipsiz_gec: list = []      # [(kare, çekim, kutu)] son sahipsiz kadın yüzleri
+
+    def sahipsiz_at(src_i, img):
+        """Bölütlemenin hiç bulmadığı (yüzün altında etiket yok) kadın yüzü: yüzden aşağı beden bölgesi kararır, başka
+        kişilerin pikseline taşmaz; yüz sonra yüz maskesiyle açılır. Amadeus #13 12 sn: Mozart'ın arkasındaki kadın
+        maskesiz (etiket 0), SCRFD buluyor, genderage erkek 0.08 (2026-11-30). Dedektör kaçırırsa SAHIPSIZ_TUT kare tutulur."""
+        nonlocal sahipsiz_gec
+        shot_ = bisect_right(shot_starts, src_i)
+        lab_ = None
+        kutular = []
+        face_masks_at(src_i, img)
+        # Ham tespitler: yarı örtülü yüzün bölütlemesi küçük kalınca face_masks_at onu FACE_MIN_FILL ile eliyor
+        for b in list(getattr(be_, "son_tespit", []) or []):
+            x1, y1, x2, y2 = [int(round(v)) for v in b[:4]]
+            fw, fh = x2 - x1, y2 - y1
+            if fw < SAHIPSIZ_MIN_PX:
+                continue
+            if lab_ is None:
+                lab_ = _etiket(masks, src_i, w, h)
+            cy, cx = min(max((y1 + y2) // 2, 0), h - 1), min(max((x1 + x2) // 2, 0), w - 1)
+            if lab_[cy, cx] != 0 or lab_[max(0, y1):y2, max(0, x1):x2].astype(bool).mean() > SAHIPSIZ_ETIKET:
+                continue
+            erkek_, _ = be_._faces.gender_age(img, np.asarray(b[:4], np.float32))
+            if erkek_ <= SAHIPSIZ_KADIN:
+                kutular.append((x1, y1, x2, y2))
+        sahipsiz_gec = [x for x in sahipsiz_gec if 0 < src_i - x[0] <= SAHIPSIZ_TUT and x[1] == shot_]
+        tut_ = [x[2] for x in sahipsiz_gec if not any(_box_iou(x[2], k) > 0.3 for k in kutular)]
+        sahipsiz_gec += [(src_i, shot_, k) for k in kutular]
+        kutular = kutular + tut_
+        if not kutular:
+            return None
+        if lab_ is None:
+            lab_ = _etiket(masks, src_i, w, h)
+        ek = np.zeros((h, w), bool)
+        for x1, y1, x2, y2 in kutular:
+            fw, fh = x2 - x1, y2 - y1
+            cx = (x1 + x2) / 2
+            ek[max(0, int(y1 - 0.6 * fh)):min(h, int(y2 + SAHIPSIZ_BOY * fh)),
+               max(0, int(cx - SAHIPSIZ_EN * fw)):min(w, int(cx + SAHIPSIZ_EN * fw))] = True
+        return ek & (lab_ == 0)
+
+    muaf_gec: list = []          # [(kare, çekim, kutu)] saç çıkarmadan muaf yüzler (face_masks_at)
+
     def face_masks_at(src_i, img):
         nonlocal fm_prev
         if src_i not in fm_cache:
             fm_cache.clear()
             shot_ = bisect_right(shot_starts, src_i)
             ham = be_.face_masks(img)
+            sacs_ = list(getattr(be_, "son_sac", []) or [])
+            sac_cache.clear()
+            sac_cache[src_i] = np.logical_or.reduce(sacs_) if sacs_ else None
+            if FACE_HULL:
+                ham = [(b, _yuz_kabuk(m)) for b, m in ham]
+                if len(sacs_) == len(ham):
+                    # Kabuk ten parçaları arasındaki saçı da dolduruyordu: saç etiketli piksel açılmaz
+                    # Karanlık yüzde (kutu parlaklık ortancası < SAC_KARANLIK) bölütleme gölgeyi saç sanıyor, çıkarma
+                    # yüzde delik/titreme yapıyordu: orada yapılmaz (kullanıcı 30 Kas sabah, #19)
+                    gri_ = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if SAC_KARANLIK > 0 else None
+
+                    def _karanlik(b):
+                        if gri_ is None:
+                            return False
+                        x1, y1, x2, y2 = [int(round(v)) for v in b[:4]]
+                        p_ = gri_[max(0, y1):max(0, y2), max(0, x1):max(0, x2)]
+                        return p_.size > 0 and float(np.median(p_)) < SAC_KARANLIK
+                    kps_ = list(getattr(be_, "son_kps", []) or [])
+
+                    def _cekirdek(b, m, k):
+                        # Yüz çekirdeği (5 anahtar noktanın kabuğu, kutu genişliğinin YUZ_CEKIRDEK'i kadar genişletilmiş)
+                        # saç çıkarmadan muaf: profilde bölütleme göz/alın çevresini saç sanıyor, yalnız yanak açık
+                        # kalıyordu (#25, kullanıcı 30 Kas sabah: "yanağı hariç her yeri kapalı")
+                        if k is None or YUZ_CEKIRDEK <= 0:
+                            return np.zeros_like(m)
+                        c = np.zeros(m.shape, np.uint8)
+                        cv2.fillConvexPoly(c, cv2.convexHull(k.astype(np.int32)), 1)
+                        r = max(1, int(YUZ_CEKIRDEK * (b[2] - b[0])))
+                        return elips_dilate(c, r).astype(bool) & m
+                    tesp_ = list(getattr(be_, "son_tespit", []) or [])
+                    if len(kps_) != len(ham) and len(tesp_) == len(kps_):
+                        # face_masks bazı tespitleri eliyor (FACE_MIN_FILL): sıra kayınca tüm anahtar noktalar düşüyor,
+                        # profil kararı o karede hiç verilmiyordu (#25 22 sn ilk 5 kare oyuk). Kutu örtüşmesiyle eşle.
+                        def _kp_bul(b):
+                            iou_ = [_box_iou(b[:4], t_[:4]) for t_ in tesp_]
+                            j_ = int(np.argmax(iou_)) if iou_ else -1
+                            return kps_[j_] if j_ >= 0 and iou_[j_] > 0.5 else None
+                        kps_ = [_kp_bul(b) for b, _m in ham]
+                    elif len(kps_) != len(ham):
+                        kps_ = [None] * len(ham)
+                    def _profil(b, k):
+                        # Profil: iki göz arası kutu genişliğinin PROFIL_GOZ'ünden kısa. Profilde bölütleme alın/göz
+                        # çevresini saç sanıyor (#25); karanlık sahnedeki gibi saç çıkarma atlanır.
+                        if k is None or PROFIL_GOZ <= 0:
+                            return False
+                        ex0, ex1 = sorted((float(k[0][0]), float(k[1][0])))
+                        tasma = max(ex0 - float(k[2][0]), float(k[2][0]) - ex1, 0.0) / max(1.0, ex1 - ex0)
+                        return (float(np.hypot(*(k[0] - k[1]))) < PROFIL_GOZ * max(1.0, float(b[2] - b[0]))
+                                and tasma > PROFIL_BURUN)
+                    # Muafiyet (karanlık/profil) kare kare gidip gelince yüz bir oval bir oyuk oluyordu (#25 22 sn,
+                    # titreme ölçüsünde set'in en kötüsü): aynı çekimde aynı yerdeki yüz SAC_MUAF_TUT kare muaf kalır.
+                    nonlocal muaf_gec
+                    muaf_gec = [x for x in muaf_gec if x[1] == shot_ and 0 < src_i - x[0] <= SAC_MUAF_TUT]
+                    # Profil muafiyeti KS_PROFIL_MUAF ile (varsayılan kapalı, 30 Kas 22:55): kullanıcı #25/#16 "çok uzun süre
+                    # saçı göründü" — omuz üstü profilde bölütlemenin yüze eklediği oval sarı perçemi kapsıyordu; muafken
+                    # saç çıkarılmıyordu. Saç çıkarma + anahtar nokta çekirdeği yanak/burun/ağzı açık tutuyor.
+                    muaf_ = [_karanlik(b) or (PROFIL_MUAF and _profil(b, k_)) or any(_box_iou(b[:4], x[2]) > 0.3 for x in muaf_gec)
+                             for (b, _m), k_ in zip(ham, kps_)]
+                    muaf_gec += [(src_i, shot_, list(map(float, b[:4]))) for (b, _m), mu in zip(ham, muaf_) if mu]
+                    ham = [(b, m if mu else (m & ~s_) | _cekirdek(b, m, k_))
+                           for (b, m), s_, k_, mu in zip(ham, sacs_, kps_, muaf_)]
+                    if PROFIL_OVAL:
+                        # Profilde bölütleme yüzü kare kare tümden kaçırıyor (#25 22 sn: 521 71k px, 522-529 çoğu 0);
+                        # parse tutma kısa, oy sıfıra çekiyordu → yüz oval/oyuk arasında titriyordu. Profil geometrisi
+                        # doğrulanmış (arkadan baş değil) boş maskeye anahtar noktalardan oval.
+                        from .gercek.faceparse import FaceParser, FACE_ELL as _FE
+                        ham = [(b, FaceParser.ellipse_mask(m.shape, k_, max(_FE, PROFIL_OVAL)) & ~s_
+                                if (k_ is not None and not m.any() and _profil(b, k_)) else m)
+                               for (b, m), k_, s_ in zip(ham, kps_, sacs_)]
+                if FACE_DELIK:
+                    ham = [(b, _delik_doldur(m)) for b, m in ham]
             if FACE_PARSE_HOLD:
-                ham = _parse_hold(ham, src_i, shot_)
+                ham = _parse_hold(ham, src_i, shot_, sacs_ if len(sacs_) == len(ham) else None)
+            if FACE_OY > 1:
+                ham = _yuz_oy(ham, src_i, shot_)
             cur = [(b, m) for b, m in ham
                    if m.sum() >= FACE_MIN_FILL * max((b[2] - b[0]) * (b[3] - b[1]), 1)]
             held = [(b, m, f0) for b, m, f0 in fm_prev
@@ -2550,16 +3345,22 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                     if _box_iou(b0, box) >= FACE_HOLD_IOU and patch.any():
                         m[by1:by2, bx1:bx2] |= cv2.resize(patch.astype(np.uint8), (bx2 - bx1, by2 - by1),
                                                           interpolation=cv2.INTER_NEAREST).astype(bool)
+                sac_ = sac_cache.get(src_i)
+                if sac_ is not None:
+                    # Baş dönünce dedektör kutuyu buluyor ama içi saç: taşınan yama saçı açmasın (Airplane #7 12 sn)
+                    m &= ~sac_
         return m
 
+    _zam("plan+yüz hazırlığı")
     regions = _Regions(analysis, plan, fill, masks, temporal=temporal)
+    _zam("regions")
     # Avret şeridi: tamamen karartılmamış her kişide göbek-diz arası teni açıksa yalnız o bant kararır (gercek/avret.py)
     serit = None
     if avret is None:
         avret = analysis.get("mod") == "gercek" and level_name in AVRET_LEVELS
     if avret:
         from .gercek import avret as _avret
-        serit = _avret.Serit(analysis, _avret.hazirla(work, analysis, only, quiet), masks)
+        serit = _avret.Serit(analysis, _avret.hazirla(work, analysis, only, quiet), masks, _avret.vlm_oku(work))
     # Gömlü altyazı karartmanın üstüne geri çizilir (kolaysansur/subs.py). auto: başta örnek karelerle
     # aranır, yoksa katman hiç çalışmaz.
     guard = None
@@ -2580,7 +3381,9 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             guard = HardsubGuard()
         if not quiet:
             print(f"  gömülü altyazı koruması: {'açık' if guard else 'kapalı (altyazı bulunamadı)'}", file=sys.stderr)
+    _zam("avret+altyazı")
     t0, idx, written = time.time(), -1, 0
+    kart_gor = son_yazilan = None
     last = len(skip)
     if only:
         idx = min(a_ for a_, _ in only) - 1
@@ -2614,17 +3417,29 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 mot_ref = [dup_src, ref_img, None]
         if idx >= len(skip) or skip[idx]:
             continue
+        if kart_[idx] >= 0:
+            if kart_gor is None or kart_gor[0] != kart_[idx]:
+                kart_gor = (kart_[idx], _anl.kart_gorsel(son_yazilan if son_yazilan is not None else img * 0,
+                                                         kart_metin[kart_[idx]]).tobytes())
+            proc.stdin.write(kart_gor[1]); written += 1
+            continue
         subm = guard.mask(img) if guard is not None else None
         orig = img
         small = regions.at(idx)
         band = serit.at(idx) if serit is not None else None
+        bant_yalniz = None
         if band is not None:
+            bant_yalniz = band & ~small
             small = small | band
-        if small.any():
+        ek_ = sahipsiz_at(frames_[idx].get("dup", idx), img) if hijab and SAHIPSIZ else None
+        if small.any() or ek_ is not None:
             region = body_mask(cv2.resize(small.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool), [])
+            if ek_ is not None:
+                region |= ek_
+            kisi_ = cv2.dilate(region.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool) if hijab and PENCERE_KISI else None
             if SOFT_EDGES:
                 # Siluet bozma yüz açılmadan önce: kafa kesimi en son, yoksa boyun hattı yumuşayıp belli olur
-                region = soften(region, SOFT_FOCUS if any(str(c["track"]) in focus_tracks
+                region = soften(region, getattr(_mod.of(analysis), "SOFT_FOCUS", SOFT_FOCUS) if any(str(c["track"]) in focus_tracks
                                                           for c in frames_[frames_[idx].get("dup", idx)].get("chars", []))
                                 else getattr(_mod.of(analysis), "SOFT_BASE", SOFT_BASE))
             # Yüzler izden bağımsız açık kalır: karakter iki ize bölününce kafa kareden kareye bir
@@ -2633,10 +3448,28 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
             labels = None
             fh_ = frame_heads(idx)
             n_heads = Counter(t for _, t in fh_)
+            if hijab and BAS_PAY > 0:
+                # Baş çevresi payı (kullanıcı 30 Kas 23:15, #25 son kare): maske kenarından taşan ince saç telleri ve
+                # tüyler. Karartılan her başın çevresinde maske dışa doğru BAS_PAY × kutu genişliği büyütülür; yüz
+                # açıklığı sonra çıkarıldığı için yüz küçülmez. Yalnız başın genişletilmiş kutusu içinde.
+                for (x1, y1, x2, y2), t in fh_:
+                    if t is None or t not in flagged:
+                        continue
+                    bw_ = x2 - x1; r_ = max(1, int(BAS_PAY * bw_))
+                    gx1, gy1 = int(max(x1 - 0.5 * bw_, 0)), int(max(y1 - 0.3 * bw_, 0))
+                    gx2, gy2 = int(min(x2 + 0.5 * bw_, w)), int(min(y2 + 0.3 * bw_, h))
+                    if gx2 > gx1 and gy2 > gy1 and region[gy1:gy2, gx1:gx2].any():
+                        region[gy1:gy2, gx1:gx2] |= elips_dilate(region[gy1:gy2, gx1:gx2].astype(np.uint8), r_).astype(bool)
+            bant_kk = None
             for (x1, y1, x2, y2), t in fh_ + [(hb, None) for hb in live_heads(idx, img)]:
                 ys, xs = slice(int(max(y1, 0)), int(min(y2, h))), slice(int(max(x1, 0)), int(min(x2, w)))
                 if t is None or t in flagged:
-                    region[(face_open_hijab if hijab else face_open)((x1, y1, x2, y2), src_i, orig, t)] = False
+                    ac_ = (face_open_hijab if hijab else face_open)((x1, y1, x2, y2), src_i, orig, t)
+                    if kisi_ is not None:
+                        # Yüz penceresi kişinin kendi (siluet bozma öncesi) pikselleriyle sınırlı: profil ovali burnun
+                        # önündeki boşluğu da açıyordu, kaskta vizör gibi büyük pencere (kullanıcı 30 Kas 23:50, #25 30 sn)
+                        ac_ &= kisi_
+                    region[ac_] = False
                     continue
                 # Tesettür: iki kafalı işaretsiz iz = segmentasyon iki kişiyi birleştirmiş (Mentalist 0:31: kadının başı
                 # öndeki adamın izine geçti, adamın kafası kendi pikseli diye kadının saçını açtı). Açılmaz; adamın
@@ -2648,9 +3481,22 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 ks = [k + 1 for k, c in enumerate(frames_[src_i].get("chars", [])) if str(c["track"]) == t]
                 if not ks:
                     continue
+                # Kalça odağındaki izde kafa kutusu açması yok (yüz, yüz maskesiyle açılır): kafa kadraj dışındayken
+                # dedektör gömlek üstünü kafa sanıyor, kutunun altına kadar beden kare kare açılıyordu (#16 29-31 sn,
+                # düz yatay kenar)
+                if serit is not None and str(t) in serit.odak and int(serit.shot[src_i]) in serit.odak[str(t)]:
+                    continue
                 if labels is None:
-                    labels = cv2.resize(masks(src_i), (w, h), interpolation=cv2.INTER_NEAREST)
+                    labels = _etiket(masks, src_i, w, h)
                 own = cv2.dilate(np.isin(labels[ys, xs], ks).astype(np.uint8), OWN_HEAD_KERNEL).astype(bool)
+                if bant_yalniz is not None and bant_yalniz.any():
+                    # Avret bandı kafa kutusuyla açılmaz: bulanık yakın planda dedektör bütün kareyi kafa sanıyor (BB 3:17,
+                    # kutu 9,0-1279,714), külot bandı kenarı hariç açılıyordu. Gerçek kafa Serit'te zaten çıkarılmış;
+                    # saç BANT_KAFA ile yüzden açılır.
+                    if bant_kk is None:
+                        bant_kk = cv2.dilate(cv2.resize(bant_yalniz.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST),
+                                             np.ones((15, 15), np.uint8)).astype(bool)
+                    own &= ~bant_kk[ys, xs]
                 region[ys, xs] &= ~own
             if dup_src != idx and mot_ref is not None and mot_ref[0] == dup_src:
                 if mot_ref[2] is None:
@@ -2659,30 +3505,58 @@ def render_video(work: str | Path, level_name: str, out: str | Path, crf: int = 
                 region = _shift_mask(region, mot_ref[2], cur_g)
                 if MOVE_COVER:
                     region = _cover_moved(region, mot_ref[2], cur_g)
+            bant_full = kadin_full = None
             if hijab:
                 # Yüz maskesi yalnız yüz derisi: kimin olursa olsun açılması güvenli. Kafaya bağlanmadan açılır,
                 # çünkü dev yakın planda kafa dedektörü kafayı hiç bulmuyor, yüz tümden kararıyordu (Mentalist 4:05)
                 for _, fm in face_masks_at(src_i, orig):
+                    if YUZ_SAHIP and fm.any():
+                        # Yüz açıklığı yalnız yüzün sahibi olan kişinin (etiket haritasında yüz piksellerinin
+                        # çoğunluğu) ve boş arka planın üstünde açar: kabuk/oval yanındaki kişinin bedenine taşınca
+                        # kadının kıyafetini açıyordu (#7 Airplane 31 sn, pilotun yüzü, kullanıcı 30 Kas sabah)
+                        if labels is None:
+                            labels = _etiket(masks, src_i, w, h)
+                        lab_ = labels[fm]
+                        say_ = np.bincount(lab_[lab_ > 0]) if (lab_ > 0).any() else None
+                        if say_ is not None:
+                            sahip_ = int(np.argmax(say_))
+                            fm = fm & ((labels == sahip_) | (labels == 0))
                     region &= ~fm
+                    if BANT_KAFA and bant_yalniz is not None and bant_yalniz.any() and fm.any():
+                        # Erkek avret bandı (yalnız Serit'ten gelen) kafayı/saçı örtmez (kullanıcı: "erkekte saçı
+                        # kapatmaya da gerek yok"). Tam siluet geri dönüşünde kafa kutusu yoksa saç kararıyordu (BB 50:27
+                        # yakın plan). Yüzden kafa kutusu: yanlara %50, yukarı yüz boyu, aşağı %10; yalnız bant pikselleri.
+                        ys_, xs_ = np.where(fm)
+                        fw_, fh_ = xs_.max() - xs_.min() + 1, ys_.max() - ys_.min() + 1
+                        x1_, x2_ = max(0, int(xs_.min() - 0.5 * fw_)), min(w, int(xs_.max() + 0.5 * fw_) + 1)
+                        y1_, y2_ = max(0, int(ys_.min() - 1.0 * fh_)), min(h, int(ys_.max() + 0.1 * fh_) + 1)
+                        if bant_full is None:
+                            k_ = np.ones((31, 31), np.uint8)
+                            bant_full = cv2.dilate(cv2.resize(bant_yalniz.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST), k_).astype(bool)
+                            kadin_full = cv2.resize((small & ~bant_yalniz).astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
+                            kadin_full = cv2.dilate(kadin_full.astype(np.uint8), k_).astype(bool)
+                        region[y1_:y2_, x1_:x2_] &= ~(bant_full[y1_:y2_, x1_:x2_] & ~kadin_full[y1_:y2_, x1_:x2_])
             img = black_out(img, region)
         if blur[idx]:
             img = blur_frame(img)
         if subm is not None and img is not orig and subm.any():
             img[subm] = orig[subm]
         proc.stdin.write(img.tobytes())
+        son_yazilan = img
         written += 1
         if idx % 50 == 0:
             _progress("video", idx, len(skip), t0)
     cap.release()
     _progress("video", len(skip), len(skip), t0)
     print(file=sys.stderr)
+    _zam(f"döngü ({written} kare)")
     proc.stdin.close()
     if proc.wait() != 0 and written:   # hiç kare yoksa ffmpeg boş çıktıda hata verir; çağıran frames_out=0'a bakar
         raise RuntimeError("ffmpeg hata verdi")
     # Ayrı altyazı (softsub/yan dosya) varsa zamanı kaydırılıp ayrı katman olarak eklenir
     from .softsub import mux
     # Hiç kare yazılmadıysa (aralığın tamamı atlandı) altyazı eklenecek görüntü yok
-    n_subs = mux(src, out, skip_spans) if written else 0
+    n_subs = mux(src, out, skip_spans, spans(kart_ >= 0)) if written else 0
     if n_subs and not quiet:
         print(f"  {n_subs} altyazı katmanı eklendi", file=sys.stderr)
 
@@ -2701,3 +3575,15 @@ def ensure_ffmpeg() -> None:
     for tool in ("ffmpeg", "ffprobe"):
         if shutil.which(tool) is None:
             raise RuntimeError(f"{tool} bulunamadı")
+
+
+def render_analizi(work: str | Path, level_name: str = "kadin") -> tuple[dict, dict]:
+    """Render'ın Serit'e verdiği analizin aynısı (decide yerinde değiştirir: kafa eleme, kimlik bölme; sonra kopya
+    yönlendirme). Denetim araçları ham analysis.json ile çalışınca render'dan sapıyordu (1 Ara 21:55: BB çekim 751,
+    kaynak taramasında bantlı, render'da bantsız: kimlik bölmesi izi 3468 → 3517 yapmıştı)."""
+    work = Path(work)
+    analysis = json.loads((work / "analysis.json").read_text())
+    ccip_path = work / "ccip.npy"
+    decision = decide(analysis, level_name, np.load(ccip_path) if ccip_path.exists() else None, work)
+    _redirect_dups(analysis, work)
+    return analysis, decision

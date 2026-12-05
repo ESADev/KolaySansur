@@ -56,6 +56,11 @@ def render(s, n):
         r = subprocess.run([sys.executable, "-m", "kolaysansur", "render", str(w), "-l", SEVIYE, "-o", str(o),
                             "--only", f"{f0}-{f1}"], cwd=ROOT, capture_output=True, text=True)
         a["render"] = r.returncode == 0 and o.exists()
+        if a["render"]:     # faststart (sayfada akış; 2 Ara: #9 mdat önde çıktı)
+            t_ = o.with_suffix(".fs.mp4")
+            if subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(o), "-c", "copy", "-movflags", "+faststart",
+                               str(t_)]).returncode == 0:
+                t_.replace(o)
         if not a["render"]:
             a["hata"] = r.stderr[-500:]
         kaydet(s)

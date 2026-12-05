@@ -111,20 +111,47 @@ def retime_srt(text: str, skips: list[tuple[float, float]]) -> str:
     return "\n\n".join(out) + "\n"
 
 
-def mux(src: str, video: Path, skips: list[tuple[float, float]]) -> int:
-    """Altyazıları zamanlarını kaydırıp video'ya ekler (yerinde). Eklenen katman sayısını döndürür."""
+def sustur(text: str, spans: list[tuple[float, float]], is_srt: bool) -> str:
+    """spans ile örtüşen satırları siler (anlatım kartı sırasında atlanan sahnenin altyazısı görünmesin)."""
+    if not spans:
+        return text
+    ort = lambda a, b: any(a < y and b > x for x, y in spans)
+    if not is_srt:
+        out = []
+        for line in text.splitlines():
+            if line.startswith("Dialogue:"):
+                p_ = line.split(":", 1)[1].split(",", 9)
+                if ort(_ass_t(p_[1]), _ass_t(p_[2])):
+                    continue
+            out.append(line)
+        return "\n".join(out) + "\n"
+    out = []
+    for block in re.split(r"\n\s*\n", text.replace("\r", "").strip()):
+        lines = block.split("\n")
+        k = next((i for i, l in enumerate(lines) if "-->" in l), None)
+        if k is not None:
+            a_s, b_s = lines[k].split("-->")
+            if ort(_srt_t(a_s), _srt_t(b_s.split()[0])):
+                continue
+        out.append(block)
+    return "\n\n".join(out) + "\n"
+
+
+def mux(src: str, video: Path, skips: list[tuple[float, float]], susturulan: list | None = None) -> int:
+    """Altyazıları zamanlarını kaydırıp video'ya ekler (yerinde). Eklenen katman sayısını döndürür.
+    susturulan: kaynak zamanında satırları silinecek aralıklar (anlatım kartı)."""
     subs = sources(src)
     if not subs:
         return 0
     tmp = Path(tempfile.mkdtemp(prefix="softsub_"))
     try:
-        return _mux(src, video, skips, subs, tmp)
+        return _mux(src, video, skips, subs, tmp, susturulan or [])
     finally:
         # Geçici klasör her çağrıda 100+ MB (resim altyazı); silinmeyince odak render /tmp'yi dolduruyordu
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tmp: Path) -> int:
+def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tmp: Path, sus: list = ()) -> int:
     files = []
     mkv = video.suffix.lower() == ".mkv"
     for n, (s, lang) in enumerate(subs):
@@ -147,6 +174,10 @@ def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tm
             raw = Path(s)
         text = raw.read_text(encoding="utf-8-sig", errors="replace")
         is_srt = raw.suffix.lower() == ".srt"
+        text = sustur(text, list(sus), is_srt)
+        from . import kelime
+        if kelime.ACIK:      # küfür/cinsel kelime → #$@! (kolaysansur/kelime.py)
+            text = kelime.suz_srt(text) if is_srt else kelime.suz_ass(text)
         fixed = tmp / f"{n}_kaydirilmis{'.srt' if is_srt else '.ass'}"
         body = retime_srt(text, skips) if is_srt else retime_ass(text, skips)
         # Korunan aralıkta hiç satır kalmadıysa katman eklenmez: boş dosya ffmpeg'de akış olarak açılmıyor,
@@ -167,6 +198,8 @@ def _mux(src: str, video: Path, skips: list[tuple[float, float]], subs: list, tm
         cmd += ["-map", f"{n + 1}:0"]
     # mp4 yalnız mov_text taşır (ASS biçimlendirmesi düşer); mkv'de ASS olduğu gibi kalır
     cmd += ["-c:v", "copy", "-c:a", "copy", "-c:s", "copy" if mkv else "mov_text"]
+    if not mkv:
+        cmd += ["-movflags", "+faststart"]   # yeniden paketleme render'ın faststart'ını bozmasın (telefonda akış)
     for n, (_, lang) in enumerate(files):
         cmd += [f"-metadata:s:s:{n}", f"language={lang}"]
     subprocess.run(cmd + [str(out)], check=True)

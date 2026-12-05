@@ -1,7 +1,7 @@
 """BangumiBase (HF) karakter önizlemelerini değerlendirme seti olarak indirir.
 
 Her seride en çok görünen K karakterin 5 önizlemesi (gerçek bölüm karelerinden kırpılmış).
-  python tools/fetch_bangumi.py data/eval/bangumi fairytail edenszero ... --top 8
+  python tools/fetch_bangumi.py out/arsiv/anime_2026-11/data/eval/bangumi fairytail edenszero ... --top 8
 """
 import argparse
 import re

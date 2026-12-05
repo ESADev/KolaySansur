@@ -34,6 +34,7 @@ PROP_CONF = 0.8     # Cutie: sağlam izde 0.94+, kayıpta < 0.6
 AREA_MAX = 1.3
 HEAD_PAD = 0.3
 OTHER_SAME = 0.5   # p, işaretsiz izin maskesinin en az bu kadarını kaplıyorsa aynı kişidir
+FILL_IS = int(__import__("os").environ.get("KS_FILL_IS", "8"))   # fill_masks thread sayısı
 CLIP_PX = 30        # küçük maske (960x540) pikseli
 
 
@@ -85,6 +86,7 @@ def groups_per_shot(analysis: dict, flagged: dict, masks, shots_keep=None) -> di
         idx = range(len(analysis["frames"]))
     else:
         idx = (i for n in sorted(shots_keep) for i in range(analysis["shots"][n][0], analysis["shots"][n][1] + 1))
+    is_ = []
     for i in idx:
         f = analysis["frames"][i]
         if "dup" in f:
@@ -95,10 +97,17 @@ def groups_per_shot(analysis: dict, flagged: dict, masks, shots_keep=None) -> di
             if t in flagged:
                 labs[group[t]].append(k + 1)
         if labs:
-            shot = int(np.searchsorted(starts, i, side="right") - 1)
-            m = masks(i)
-            for g, ls in labs.items():
-                out[(shot, g)][i] = np.isin(m, ls)
+            is_.append((i, labs))
+    # Maske PNG okuma tek thread'de BB tam bölümde ~40 sn × 2 çağrı (2 Ara profil); imread GIL bırakır. 256'lık parçalar:
+    # tümünü birden kuyruğa koymak bütün maskeleri bellekte tutardı.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(FILL_IS) as ex:
+        for p0 in range(0, len(is_), 256):
+            parca = is_[p0:p0 + 256]
+            for (i, labs), m in zip(parca, ex.map(lambda x: masks(x[0]), parca)):
+                shot = int(np.searchsorted(starts, i, side="right") - 1)
+                for g, ls in labs.items():
+                    out[(shot, g)][i] = np.isin(m, ls)
     return out
 
 
@@ -253,6 +262,19 @@ def propagate(analysis: dict, flagged: dict, masks, video: str, quiet: bool = Fa
     return res
 
 
+def _genislet(m: np.ndarray, kernel: np.ndarray) -> np.ndarray:
+    """cv2.dilate(m, kernel) ile birebir aynı, ama yalnız m'nin sınır kutusu + çekirdek yarıçapı üzerinde."""
+    ys, xs = np.nonzero(m.any(1))[0], np.nonzero(m.any(0))[0]
+    out = np.zeros(m.shape, bool)
+    if not len(ys):
+        return out
+    r = kernel.shape[0] // 2
+    y0, y1 = max(ys[0] - r, 0), min(ys[-1] + r + 1, m.shape[0])
+    x0, x1 = max(xs[0] - r, 0), min(xs[-1] + r + 1, m.shape[1])
+    out[y0:y1, x0:x1] = cv2.dilate(m[y0:y1, x0:x1].astype(np.uint8), kernel).astype(bool)
+    return out
+
+
 def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None) -> dict[int, np.ndarray]:
     """Benzersiz kare → dedektör bölgesine EKLENECEK yayılan maske (küçük, bool; kafalar render'da düşülür)."""
     frames = analysis["frames"]
@@ -268,15 +290,28 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None
                                                           for x1, y1, x2, y2 in c["heads"]]
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * CLIP_PX + 1,) * 2)
     fused = Packed((mh, mw))
-    for key, (pm, confs) in prop.items():
+
+    def isle(key):
+        """Tek (çekim, grup): [(kare, eklenecek maske)]. Gruplar bağımsız; cv2.dilate GIL'i bıraktığı için thread'lerle
+        paralel (BB tam bölüm 401 sn'nin 218'i dilate, 2 Ara)."""
+        pm, confs = prop[key]
         det = gps.get(key)
+        sonuc = []
         if not det:
-            continue
+            return sonuc
         dk = sorted(det)
+        zones = {}
         for i, conf in confs.items():
             p = pm[i]
             near = sorted(dk, key=lambda k: abs(k - i))[:2]
-            zone = cv2.dilate(np.any([det[k] for k in near], 0).astype(np.uint8), kernel).astype(bool)
+            # Bölge yalnız en yakın iki tespit karesine bağlı; ardışık kareler aynı çifti paylaşıyor. Tam boy
+            # dilate bölüm render'ının ilk 11 dk'sıydı (BB S01E01 profil, 2 Ara: 47k çağrı × 14 ms) → çift başına
+            # bir kez ve yalnız birleşimin sınır kutusu (+CLIP_PX) üzerinde (sonuç birebir aynı).
+            zk = tuple(near)
+            zone = zones.get(zk)
+            if zone is None:
+                zone = _genislet(np.any([det[k] for k in near], 0), kernel)
+                zones[zk] = zone
             p = p & zone
             d = det.get(i)
             if d is not None and d.any():
@@ -318,7 +353,15 @@ def fill_masks(analysis: dict, flagged: dict, masks, prop: dict, shots_keep=None
                         hy1, hy2 = py1 + (y1 - by1) * syr, py1 + (y2 - by1) * syr
                         pw, ph = (hx2 - hx1) * HEAD_PAD, (hy2 - hy1) * HEAD_PAD
                         p[int(max(hy1 - ph, 0)):int(min(hy2 + ph, mh)), int(max(hx1 - pw, 0)):int(min(hx2 + pw, mw))] = False
-            fused[i] = (fused[i] | p) if i in fused else p
+            sonuc.append((i, np.packbits(p)))   # sırayla teslim edilene dek biriken sonuçlar 8× küçük
+        return sonuc
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(FILL_IS) as ex:
+        for sonuc in ex.map(isle, list(prop.keys())):
+            for i, pb in sonuc:
+                p = np.unpackbits(pb)[:mh * mw].reshape(mh, mw).astype(bool)
+                fused[i] = (fused[i] | p) if i in fused else p
     return fused
 
 

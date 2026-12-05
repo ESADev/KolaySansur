@@ -2,7 +2,7 @@
 
 Sahneler tools/odak_sahneler.json'da. Kaynak klipler birleştirilip yeniden analiz edilmez: kimlik
 yayması gibi kararlar bölümün diğer sahnelerine dayandığı için kararlar tam analizden çıkar.
-  python tools/odak.py -l orta -o out/odak_orta.mp4
+  python tools/odak.py -l orta -o out/arsiv/anime_2026-11/odak_orta.mp4
 """
 import argparse, json, subprocess, sys, tempfile
 from collections import defaultdict
@@ -24,6 +24,8 @@ p.add_argument("--reuse", help="Atlama içermeyen sahnelerin hazır parçası bu
 args = p.parse_args()
 
 scenes = json.loads(Path(args.list).read_text())
+for s_ in scenes:
+    s_["work"] = str(Path(s_["work"]).expanduser())   # listede ~/... (depoya kişisel yol girmesin)
 by_work = defaultdict(list)
 cache = {}
 for n, s in enumerate(scenes):
@@ -150,5 +152,7 @@ for n in sorted(parts):
                     f"drawtext=text='{lab}':x=12:y=92:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=6",
                     "-c:v", "libx264", "-crf", "20", "-c:a", "aac", "-ar", "48000", "-ac", "2", str(seg)], check=True)
 lst.write_text("".join(f"file '{s.resolve()}'\n" for s in segs))
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", args.out], check=True)
+# faststart: sayfada/telefonda akış için moov başta (2 Ara: set/bölüm render'ları yapıyordu, odak yapmıyordu)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
+                "-movflags", "+faststart", args.out], check=True)
 print(args.out)

@@ -1,0 +1,86 @@
+"""Saf mantık testleri (model/video gerektirmez). Çalıştırma: .venv/bin/python tests/test_mantik.py
+
+Bant/maske regresyonu ayrı: tools/bant_regresyon.py (BB çalışma klasörü gerekir).
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kolaysansur.gercek import avret as A          # noqa: E402
+from kolaysansur.video import disref_suz           # noqa: E402
+
+
+def test_disref_sozlu_atlatmaz():
+    dr = [(10.0, 20.0, "1764:sex 2"), (30.0, 131.0, "1401:sex 2 (verbal)"), (40.0, 45.0, "1401:nudity 3 (Verbal)")]
+    assert disref_suz(dr, [], sozlu=False) == [(10.0, 20.0, "1764:sex 2")]
+    assert disref_suz(dr, [], sozlu=True) == dr            # KS_DISREF_SOZLU=1: eski davranış
+
+
+def test_disref_kullanici_istisnasi():
+    dr = [(1276.6, 1281.2, "1764:sex 2"), (1578.0, 1589.0, "1764:sex 2 (nudity)")]
+    haric = [[1276.0, 1282.5, "el hareketi"]]
+    assert disref_suz(dr, haric, sozlu=False) == [(1578.0, 1589.0, "1764:sex 2 (nudity)")]
+    # Yalnız örtüşme düşer; uç uca değen aralık kalır
+    assert disref_suz([(1282.5, 1290.0, "x")], haric, sozlu=False) == [(1282.5, 1290.0, "x")]
+
+
+def test_kaydir():
+    m = np.zeros((6, 8), bool)
+    m[2:4, 3:5] = True
+    s = A._kaydir(m, 2, -1)
+    assert s.sum() == m.sum() and s[1:3, 5:7].all()
+    assert A._kaydir(m, 10, 0).sum() == 0                # tamamen dışarı
+    assert A._kaydir(m, -4, 0).sum() == 2                # yarısı taşar
+    assert (A._kaydir(m, 0, 0) == m).all()
+
+
+def test_giyinik_imzasi():
+    iz = lambda **t: {"samples": [{"tags": dict(t)} for _ in range(3)]}
+    assert A._giyinik(iz(jeans=0.3))
+    assert A._giyinik(iz(red_shirt=0.2))
+    assert A._giyinik(iz(pants=0.5))
+    assert not A._giyinik(iz(pants=0.3, underwear=0.6))
+    assert not A._giyinik(iz(denim=0.9))                 # kot önlük: denim imza değil (BB 2881)
+
+
+def test_kiyafet_cekimleri():
+    # 10 sn'lik çekimler, fps 1: çekim i = [10i, 10i+9]
+    sh = [(10 * i, 10 * i + 9) for i in range(40)]
+    # 2 ve 6 arası boşluk 31 sn ≤ 90 → 2..6; uçlar 15 sn: 1 (6 sn önce) ve 7 (1 sn sonra), 0 ve 8 (11 sn) da ≤ 15
+    k = A.kiyafet_cekimleri([2, 6], sh, 1.0, sn=90, uc=15)
+    assert set(range(2, 7)) <= k and {0, 1, 7, 8} <= k and 9 not in k
+    # Uzak tohumlar (boşluk > sn) birleşmez; tek tohum genişlemez
+    assert A.kiyafet_cekimleri([2, 30], sh, 1.0, sn=90, uc=15) == set()
+    assert A.kiyafet_cekimleri([5], sh, 1.0, sn=90, uc=15) == set()
+    # Üç tohum zinciri: 2-6 ve 6-12 (boşluk 51 sn) birleşir
+    assert set(range(2, 13)) <= A.kiyafet_cekimleri([2, 6, 12], sh, 1.0, sn=90, uc=0)
+
+
+def test_vlm_erkek():
+    from kolaysansur.gercek.prep import vlm_erkek
+    assert vlm_erkek([0.05, 0.1, 0.2])                   # BB 2122 Jesse karanlık yüz
+    assert vlm_erkek([0.05, 0.1, 0.2, 0.9])              # 3/4 = %75
+    assert not vlm_erkek([0.05, 0.1, 0.9, 0.9])
+    assert not vlm_erkek([0.05, 0.1])                    # < 3 kırpım: karar yok
+    assert not vlm_erkek(None) and not vlm_erkek([])
+
+
+def test_yuz_oyu():
+    from kolaysansur.gercek.prep import yuz_oyu
+    # BB iz 130 (fp16): ortalama 0.265 belirsiz, 5 emin kadın yüzü
+    assert yuz_oyu([0.93, 0.95, 0.81, -0.26, -0.15, -0.39, -0.42, -0.46, 0.84, 0.8]) == "female"
+    assert yuz_oyu([0.9, -0.1, 0.2]) is None                # emin örnek < 3
+    assert yuz_oyu([0.9, 0.8, -0.7, -0.8]) is None          # karışık
+    assert yuz_oyu([-0.9, -0.8, -0.7, 0.6]) == "male"       # 3/4 = %75
+
+
+if __name__ == "__main__":
+    n = 0
+    for ad, f in sorted(globals().items()):
+        if ad.startswith("test_") and callable(f):
+            f()
+            n += 1
+            print("OK", ad)
+    print(f"{n} test geçti")

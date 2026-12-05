@@ -1,5 +1,6 @@
 """research/gercek/zaman_defteri.tsv → son 24 saatte yöntem payı ve bu bloğun türü önerisi.
-  python tools/zaman_orani.py            (kural: memory/arastirma-orani.md)"""
+  python tools/zaman_orani.py            (kural: memory/arastirma-orani.md)
+Kayıt bloğun SONUNDA yazılmalı (başta yazınca bitiş=başlangıç, süre 0 → oran bozuluyordu, 1 Ara 21:00)."""
 import datetime as dt
 from pathlib import Path
 p = Path(__file__).resolve().parents[1] / "research/gercek/zaman_defteri.tsv"
@@ -8,6 +9,7 @@ for l in p.read_text().splitlines():
     if l.startswith("#") or not l.strip():
         continue
     a, b, tur, *_ = l.split("\t")
+    tur = tur.replace("ö", "o")      # "yöntem" ve "yontem" aynı blok (2026-11-29: 3 blok sayılmadı)
     a, b = (dt.datetime.strptime(x, "%Y-%m-%d %H:%M") for x in (a, b))
     a = max(a, t0)
     if b > a and tur in dk:

@@ -24,12 +24,25 @@ from .. import gpu
 from .models import fetch
 
 SIZE = 512
+
+
+def _argmax_kanal(a: np.ndarray) -> np.ndarray:
+    """a.argmax(1) ile birebir (eşitlikte ilk sınıf), uint8. (N, 19, 512, 512) float'ta numpy argmax eksen 1 boyunca
+    adımlı okuyor: render'da yüz başına ~4 ms, modelin kendisinin yarısı (BB 2000 kare profil 2 Ara: 21.6 / 38.8 sn).
+    Sınıf sınıf ardışık karşılaştırma bitişik bellekte."""
+    best = a[:, 0].copy()
+    idx = np.zeros(best.shape, np.uint8)
+    for c in range(1, a.shape[1]):
+        m = a[:, c] > best
+        idx[m] = c
+        np.maximum(best, a[:, c], out=best)
+    return idx
 PARSE_BATCH = 4      # tek çağrıdaki en çok yüz (GPU arena sınırı)
 SCALE = 1.8         # kırpım kenarı / SCRFD kutusunun uzun kenarı (CelebA-HQ kırpımlarına yakın oran)
 FACE_CLASSES = (1, 2, 3, 4, 5, 6, 10, 11, 12, 13)
 # delik doldurmada bile açılmayacak sınıflar: kulak, küpe, boyun, kolye, giysi, saç, şapka
 NEVER_CLASSES = (7, 8, 9, 14, 15, 16, 17, 18)
-CLIP = 0.12         # maske SCRFD kutusunun her yanda bu oranda genişletilmişinin dışına taşmaz (boyun/ense
+CLIP = float(__import__("os").environ.get("KS_FACE_CLIP", "0.12"))         # maske SCRFD kutusunun her yanda bu oranda genişletilmişinin dışına taşmaz (boyun/ense
                      # cilt sanılınca yayılmasın; ölçüm: arkadan profilde maske kutunun 1.3 katına yayılıyordu)
 # Yüz elipsi, göz-ağız eksenine göre (göz 0, ağız 1; birim = göz-ağız mesafesi): merkez ELL_C, eksen boyu
 # yarıçapı ELL_A, enine yarıçap ELL_B. Alın üstü ~-1.15, çene ucu ~1.7. Eksen boyu kırpma (-1.25..1.85) şakaktaki
@@ -45,8 +58,11 @@ DILATE = -0.0075     # < 0: içe çekme (yüz kutusu uzun kenarının oranı). G
 # beklemediği için ensedeki sahte yüz kutusunda saçı daire olarak açıyordu: elips yalnız ayrıştırma kutunun en az
 # ELL_MIN_FILL'i kadar yüz derisi bulduysa çizilir, bulmadıysa yüz açılmaz (video.FACE_MIN_FILL ile aynı oran).
 SMALL_FACE_PX = 160
+FACE_ELL = float(__import__("os").environ.get("KS_FACE_ELL", "0.7"))  # büyük yüzde eklenen oval ölçeği (0 = kapalı)
 ELL_MIN_FILL = 0.15
 ELL_SMALL = 0.9
+TINY_FACE_PX = 50
+TINY_SCORE = 0.65
 MEAN = np.array([0.485, 0.456, 0.406], np.float32) * 255
 STD = np.array([0.229, 0.224, 0.225], np.float32) * 255
 
@@ -69,12 +85,41 @@ def _main_only(path: Path) -> Path:
         return path
 
 
+def _argmax_model(path: Path) -> Path:
+    """Çıktıya ArgMax(eksen 1) düğümü eklenmiş kopya: etiket GPU'da çıkar, CPU'ya yüz başına 19x512x512 float (20 MB)
+    yerine 512x512 int64 taşınır ve numpy argmax kalkar (2 Ara profil: render döngüsünün en büyük kalemi). ArgMax
+    eşitlikte ilk indeksi seçer (select_last_index=0) = numpy argmax. onnx yoksa asıl dosya."""
+    out = path.with_name(path.stem + "_argmax.onnx")
+    if out.exists() or path.name.endswith("_argmax.onnx"):
+        return out if out.exists() else path
+    try:
+        import onnx
+        from onnx import helper, TensorProto
+        m = onnx.load(str(path))
+        g = m.graph
+        y = g.output[0].name
+        g.node.append(helper.make_node("ArgMax", [y], ["etiket"], axis=1, keepdims=0, select_last_index=0))
+        del g.output[:]
+        g.output.append(helper.make_tensor_value_info("etiket", TensorProto.INT64, ["n", "y", "x"]))
+        onnx.checker.check_model(m)
+        tmp = out.with_suffix(".part")
+        onnx.save(m, str(tmp))
+        tmp.replace(out)
+        return out
+    except Exception:
+        return path
+
+
+ARGMAX_GPU = __import__("os").environ.get("KS_PARSE_ARGMAX_GPU", "1") == "1"
+
+
 class FaceParser:
     def __init__(self, clahe: bool = True):
         # CLAHE (kırpımın parlaklık kanalında): karanlık film sahnesinde model yüzü arka plan sanıyor;
         # açınca yüz sınıfı payı belirgin artıyor (ölçüm: kutu içi yüz payı %44→%67, %32→%38)
         self._clahe = cv2.createCLAHE(2.0, (8, 8)) if clahe else None
-        path = str(_main_only(fetch("faceparse")))
+        path = _main_only(fetch("faceparse"))
+        path = str(_argmax_model(path) if ARGMAX_GPU else path)
         so = ort.SessionOptions()
         so.log_severity_level = 3
         self.sess = ort.InferenceSession(path, so, providers=gpu.providers(path))
@@ -84,6 +129,11 @@ class FaceParser:
         self._lut[list(FACE_CLASSES)] = True
         self._never = np.zeros(19, bool)
         self._never[list(NEVER_CLASSES)] = True
+
+    @staticmethod
+    def _etiket(y: np.ndarray) -> np.ndarray:
+        """Model çıktısı: ArgMax'lı modelde (N, 512, 512) etiket, asıl modelde (N, 19, 512, 512) logit."""
+        return y.astype(np.uint8) if y.ndim == 3 else _argmax_kanal(y)
 
     # ------------------------------------------------------------------ yardımcılar
     @staticmethod
@@ -159,17 +209,19 @@ class FaceParser:
         x = ((x - MEAN) / STD).transpose(0, 3, 1, 2)
         # Parça parça: kalabalıkta (Amadeus saray, ~17 yüz) tek toplu çağrı Resize'da 338 MB isteyip GPU arenasını
         # aşıyordu (2026-11-29). Yüz başına çıktı 19×512×512 float.
-        labs = [self.sess.run([self.out], {self.inp: np.ascontiguousarray(x[i:i + PARSE_BATCH])})[0].argmax(1)
+        labs = [self._etiket(self.sess.run([self.out], {self.inp: np.ascontiguousarray(x[i:i + PARSE_BATCH])})[0])
                 for i in range(0, len(x), PARSE_BATCH)]
         return np.concatenate(labs).astype(np.uint8), Ms
 
-    def masks(self, img_bgr: np.ndarray, boxes, kpss=None) -> list[np.ndarray]:
+    def masks(self, img_bgr: np.ndarray, boxes, kpss=None, scores=None) -> list[np.ndarray]:
         """Her yüz için kare boyutunda bool yüz maskesi (saç, kulak, boyun, şapka, giysi hariç)."""
         h, w = img_bgr.shape[:2]
         labs, Ms = self.labels(img_bgr, boxes, kpss)
         out = []
+        self.son_sac = []       # her yüz için kare boyu saç maskesi (video._parse_hold: dönen başta saçı tutmasın)
         kl = kpss if kpss is not None else [None] * len(boxes)
-        for lab, M, box, kps in zip(labs, Ms, boxes, kl):
+        sl = scores if scores is not None else [0.0] * len(boxes)
+        for lab, M, box, kps, sc in zip(labs, Ms, boxes, kl, sl):
             small = kps is not None and float(box[3] - box[1]) < SMALL_FACE_PX
             s = abs(M[0, 0] + 1j * M[0, 1])  # ölçek (kare px → kırpım px)
             side = max(float(box[2] - box[0]), float(box[3] - box[1]))
@@ -186,6 +238,11 @@ class FaceParser:
                 Mr[:, 2] -= (x0, y0)
                 roi = cv2.warpAffine(m, Mr, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderValue=0)
                 full[y0:y1, x0:x1] = roi > 127
+            sac = np.zeros((h, w), bool)
+            if x1 > x0 and y1 > y0:
+                sac[y0:y1, x0:x1] = cv2.warpAffine((lab == 17).astype(np.uint8), Mr, (x1 - x0, y1 - y0),
+                                                   flags=cv2.INTER_NEAREST, borderValue=0).astype(bool)
+            self.son_sac.append(sac)
             bx1, by1, bx2, by2 = [float(v) for v in box]
             mx, my = (bx2 - bx1) * CLIP, (by2 - by1) * CLIP
             cx0, cy0 = max(int(bx1 - mx), 0), max(int(by1 - my), 0)
@@ -196,9 +253,18 @@ class FaceParser:
             full[:, cx1:] = False
             if kps is not None:
                 self._axis_clip(full, np.asarray(kps, np.float32))
+                if FACE_ELL > 0 and not small and full.any():
+                    # Gölgede kalan burun/ağız/çene bölütlemede kare kare kayboluyor; kabuk onu düz bir kirişle
+                    # kesiyordu (kullanıcı 30 Kas sabah "harita/titreme", #19 27 sn). Göz-ağız noktalarından çizilen
+                    # küçük oval (kararlı) eklenir; saç yine video tarafında çıkarılır.
+                    full |= self.ellipse_mask((h, w), np.asarray(kps, np.float32), FACE_ELL)
             if small:
                 area = max((bx2 - bx1) * (by2 - by1), 1.0)
-                if full.sum() >= ELL_MIN_FILL * area:
+                # Çok küçük yüz (< TINY_FACE_PX): ayrıştırıcı 30 px yüzü büyütünce tamamen arka plan diyor (About Time
+                # #21 13 sn yürüyen kadın: yüz 0.74 skorla bulunuyor, ten %0 → yüz de kararıyordu). Set kliplerinde
+                # < 50 px, skor ≥ 0.6 olan 45 yüzün 45'i gerçek yüz (önden/profil), ense kutusu yok (30 Kas).
+                tiny = float(box[3] - box[1]) < TINY_FACE_PX and sc >= TINY_SCORE
+                if full.sum() >= ELL_MIN_FILL * area or tiny:
                     # Elipsin yanlarına saç giriyordu (GoT 25:10 Sansa/Catelyn, kullanıcı): ayrıştırmanın saç/kulak/
                     # boyun dediği pikseller elipsten çıkar. Yüz derisi titrese de saç etiketi kararlı.
                     ell = self.ellipse_mask((h, w), np.asarray(kps, np.float32))

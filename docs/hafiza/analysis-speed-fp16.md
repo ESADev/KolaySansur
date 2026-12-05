@@ -25,6 +25,17 @@ en kötü kare 158 %1.1 — gözle bakılmadı. CSM klibi yarıda kaldı: `out/p
 **How to apply:** fp16'yı varsayılan yapmadan önce açılmayı kare bazında incele; geçemeyen model CUDA'da kalsın
 (muhtemelen yalnız etiket modeli fp16 büyük kazancın çoğunu verir). Food Wars render'ı hızlandırma sonrasına ertelendi.
 
+3 Ara 2026 (gerçek mod, BB S01E02 canlı): analiz yanında CPU ağırlıklı iş (render_analizi/Serit denemeleri) koşarken
+3.9 kare/sn, durunca 6.9 kare/sn; GPU kullanımı %44-95 dalgalı, bir iş parçacığı ~%97 CPU. Gerçek mod analizi kısmen
+CPU'ya bağlı → (1) GPU işi sürerken kendi CPU denemelerini `nice -n 19` / `systemd-run -p CPUWeight=20` ile koş,
+(2) hız çalışmasında CPU tarafı (üretici iş parçacığı: decode + segment ön/son işlem, ana döngü izleme) da ölçülmeli.
+Model başına GPU süresi için KS_MODEL_ZAMAN=1 (gpu._zaman_kur); gerçek mod fp16 A/B kuyruğu out/zincir/sabah_3ara.sh.
+
+3 Ara A/B (BB e01 3:00-7:00): JoyTag fp16 73 → 17 ms/çağrı (4.3×) ama RED — yüzü net bir kadın (iz 130) açıkta kaldı.
+Yüz cinsiyeti JoyTag+genderage birleşimi; belirsiz örneklerde fp16 farkı ≤ 0.2 ortalamayı FACE_MEAN_SURE altına itiyor.
+LayerNorm fp32 fallback yetmedi. fp16 kabulü hızla değil işaretli iz farkı + yüz cinsiyeti kayması ile ölçülmeli.
+En pahalı model rtmdet kişi segmentasyonu (%45-54); onun fp16 ölçümü sabah6'da.
+
 **Gerçek mod, 2026-12-04 (RTX 5060, Windows):** TRT fp16 JoyTag ve SigLIP2'de BOZUK (gerçek karede çıktı %29/%21
 sapıyor, `kadin` A/B'de karartmanın %47'si açıldı) — layernorm fp32 fallback bile kurtarmıyor; Freepik'i kurtarıyor
 (%27 → %0.2). CNN'ler (kafa, SCRFD, ArcFace, genderage) %1–2, A/B açılma %0.086 → varsayılan değil. TRT önbelleği
