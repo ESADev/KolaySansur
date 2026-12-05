@@ -18,3 +18,4 @@
 - [Render seçimi](render-secimi.md) — tam film render yok; kısa seçilmiş kesitler, çok iterasyon
 - [Boşta bekleme yok](bosta-bekleme.md) — GPU başka işteyken de CPU geliştirmesi var; "durum değişmedi" cevabı yasak (2 kez ihlal)
 - [Windscribe ↔ Tailscale](windscribe-tailscale.md) — VPN bağlıyken Tailscale offline, SSH kopuyor; ks-vpn kapalı, bütçe 46/50 GB
+- [Canlı A/B ölçüsü](canli-ab-olcusu.md) — piksel açılma güvenlik ölçüsü değil; uzak açılma + ızgara; kadin kararı iz takibine kırılgan

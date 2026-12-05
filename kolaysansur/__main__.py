@@ -28,6 +28,8 @@ def main() -> None:
     a.add_argument("video")
     a.add_argument("-w", "--work", required=True, help="Analiz klasörü")
     a.add_argument("--sample-every", type=int, default=6, help="Kaç karede bir etiketleme (varsayılan 6)")
+    a.add_argument("--anahtar", choices=("auto", "acik", "kapali"), default="auto",
+                   help="Anahtar kare + yayma (segmentasyon yalnız anahtar karelerde; auto: KS_ANAHTAR, yoksa kapalı)")
     a.add_argument("--mod", choices=("anime", "gercek"), default="anime",
                    help="anime (varsayılan) ya da gercek: canlı çekim film/dizi modelleri")
 
@@ -56,7 +58,8 @@ def main() -> None:
         from .mod import backend
         from .video import analyze_video, ensure_ffmpeg
         ensure_ffmpeg()
-        analyze_video(args.video, args.work, backend(args.mod).analyzer(), sample_every=args.sample_every)
+        analyze_video(args.video, args.work, backend(args.mod).analyzer(), sample_every=args.sample_every,
+                      keyframe={"auto": None, "acik": True, "kapali": False}[args.anahtar])
         if getattr(backend(args.mod), "VLM", False):
             # Analiz modelleri (GPU oturumları) burada serbest; VLM CPU'da ayrı llama-server süreciyle (gercek/vlm.py)
             import gc

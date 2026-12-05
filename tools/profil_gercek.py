@@ -74,7 +74,16 @@ def main() -> None:
     p.add_argument("--seviye", default="orta")
     p.add_argument("--kodlayici", default="x264", choices=("x264", "nvenc"))
     p.add_argument("-o", "--out", help="JSON çıktı (varsayılan WORK/prof.json)")
+    p.add_argument("--canli", action="store_true",
+                   help="Canlı mod benzetimi (kolaysansur/canli.py): aşamalar tara,analiz,karar,render; vlm yok")
     x = p.parse_args()
+    if x.canli:
+        from kolaysansur import canli
+        canli.ayarla()
+        if x.asama == "tara,analiz,vlm,render":
+            x.asama = "tara,analiz,karar,render"
+        if x.kodlayici == "x264":
+            x.kodlayici = "nvenc"
     work = Path(x.work)
     work.mkdir(parents=True, exist_ok=True)
     dur = sure(x.video)
@@ -99,7 +108,10 @@ def main() -> None:
             from kolaysansur.video import analyze_video
             an = backend(x.mod).analyzer()
             t0 = time.perf_counter()        # model yükleme hariç (oynatıcıda bir kez olur)
-            analyze_video(x.video, work, an)
+            if x.canli:
+                canli.analiz(x.video, work, an)
+            else:
+                analyze_video(x.video, work, an)
             # Analiz oturumları sonraki aşamada GPU belleğinde kalmasın (CLI'de ayrı süreçler): kalırsa Windows
             # sürücüsü belleği paylaşımlı RAM'e taşırıyor, render'da Cutie 5 ms yerine ~270 ms (ilk ölçüm)
             import gc
@@ -113,6 +125,16 @@ def main() -> None:
             from kolaysansur.gercek import vlm
             vlm.puanla(work, gpu=False)
             vlm.iz_puanla(work, gpu=False)
+        elif a == "karar":
+            c_an, c_karar, ist = canli.nedensel_karar(work, x.seviye)
+            (work / f"karar_canli_{x.seviye}.json").write_text(json.dumps(c_karar, ensure_ascii=False))
+            sonuc["karar_ist"] = ist
+            print(f"  karar: {ist}", file=sys.stderr, flush=True)
+        elif a == "render" and x.canli:
+            if "karar" not in asamalar:
+                c_an, c_karar, ist = canli.nedensel_karar(work, x.seviye)
+                t0 = time.perf_counter()
+            canli.render(work, x.seviye, work / f"canli_{x.seviye}.mp4", c_an, c_karar, x.kodlayici)
         elif a == "render":
             from kolaysansur.video import render_video
             render_video(work, x.seviye, work / f"prof_{x.seviye}.mp4", quiet=True, encoder=x.kodlayici)

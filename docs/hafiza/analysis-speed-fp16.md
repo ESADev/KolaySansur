@@ -33,3 +33,8 @@ taşması hata vermez, sürücü RAM'e taşır ve 30 kat yavaşlatır (render'da
 Yeni model hızlandırması önce `tools/model_bench.py` + gerçek karede çıktı karşılaştırması, sonra `tools/fp16_ab.py
 <klip> <kök> <anahtarlar> <etiket> gercek kadin`. Uçtan uca hız: `tools/profil_gercek.py`. Bkz.
 research/gercek-zamanli-2026-11-30.md §11.
+
+**Faz 3 / canlı, 2026-12-05:** anahtar kare (K4 B20) analizi 420 → ~195 sn; canlı ayar (K8 B30, örnek 12, iz başı 24 kare,
+fp16 CNN'ler) 112 sn (r 1,09). Kalan en büyük kalem RTMDet (850 × 41 ms); TRT derlemesi NMS/TopK yüzünden düşüyor (graf
+bölme gerek). avret (rtmo/segformer) CPU'daydı: GPU'da 131 → 14 ms (`KS_AVRET_GPU=1`, canlıda açık). JoyTag/SigLIP süresi
+toplu boyla doğrusal: dolgu (padding) boşa hesap, küçük kovalar kullan. İki GPU işi aynı anda → VRAM taşması, 0,3 fps.

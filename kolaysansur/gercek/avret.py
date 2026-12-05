@@ -69,6 +69,16 @@ GIYSI_BOY = 448      # kırpımın uzun kenarı (model girişi)
 GIYSI_EMIN = 0.3     # şeritte modelin kişi dediği pay bundan azsa model emin değil
 BACAK = (12, 13)      # ATR: sol/sağ bacak (çıplak bacak derisi). 5 etek, 6 pantolon, 7 elbise.
 GIYSI_ADIM = 8        # aynı izde giysi ayrıştırması en çok bu kadar karede bir (poz her ADIM'da)
+# Poz + giysi modelleri varsayılan CPU'da (GPU analizle paylaşılmasın diye). Canlı mod (kolaysansur/canli.py) GPU'ya alır:
+# kadin render'ında CPU'da kare başı 131 + 103 ms, 2 dk klipte render 255 sn'nin 148 sn'si (2026-12-05).
+GPU = os.environ.get("KS_AVRET_GPU", "") == "1"
+
+
+def _provs(path) -> list:
+    if not GPU:
+        return ["CPUExecutionProvider"]
+    from .. import gpu
+    return gpu.providers(str(path))
 
 
 # ---------------------------------------------------------------- poz
@@ -80,7 +90,7 @@ class Poz:
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads or int(os.environ.get("POZ_THREADS", "8"))
         so.log_severity_level = 3
-        self.sess = ort.InferenceSession(str(POZ_MODEL), so, providers=["CPUExecutionProvider"])
+        self.sess = ort.InferenceSession(str(POZ_MODEL), so, providers=_provs(POZ_MODEL))
 
     def __call__(self, bgr: np.ndarray, skor: float = POZ_SKOR, nms: float = 0.45) -> list:
         h, w = bgr.shape[:2]
@@ -240,7 +250,7 @@ class Giysi:
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads or int(os.environ.get("POZ_THREADS", "8"))
         so.log_severity_level = 3
-        self.sess = ort.InferenceSession(str(fetch("giysi")), so, providers=["CPUExecutionProvider"])
+        self.sess = ort.InferenceSession(str(fetch("giysi")), so, providers=_provs(fetch("giysi")))
 
     def __call__(self, bgr: np.ndarray) -> np.ndarray:
         """BGR kırpım → sınıf haritası (kırpım boyunda). Uzun kenar GIYSI_BOY'a ölçeklenir (32'nin katı)."""
