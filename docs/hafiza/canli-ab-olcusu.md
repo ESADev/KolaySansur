@@ -20,3 +20,5 @@ yüksek saniyelerden kaynak | A | B ızgarası çıkar, gözle sınıflandır (k
 Izgarada kişinin cinsiyetini kıyafetten/duruştan tahmin edip rapora yazma: 2026-12-05 uzun saçlı patenci erkeği iki kez
 "patenci kadın" diye raporladım, kullanıcı QC'de yakaladı (canlı onu kararttığı için fazladan karartma sayılmalıydı).
 Emin değilsen kırpımı büyütüp bak ya da izin yüz örneklerine (yas + 1boy/1girl) bak.
+
+Karar hızı: ortalama değil biriken gecikme ölçülür (`karar_birikim_max_sn`, `karar_asan_adim`). Birleşme sonrası ort 0,162 sn bütçe içinde görünürken 199/480 adım aşıyor, 6,9 sn birikiyordu (pencere büyüdükçe adım pahalanır). Render yavaşladıysa önce aynı analiz+karar girdisiyle eski/yeni kod A/B (git worktree + models junction), sonra profil.
