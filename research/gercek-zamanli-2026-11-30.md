@@ -764,6 +764,25 @@ Karşılaştırma: yerel GPU'da 1 saatlik analiz ~150 W × ~1-2 sa ≈ 0,15-0,3 
 
 ---
 
+## 17. Upstream birleşmesi (2026-12-05, ölçüldü)
+
+Zerohidz/KolaySansur main (298 commit: erkek bandı, anlatım, VLM, omuz üstü, faststart, DUP_BLOK...) bu dala birleşti;
+çakışmalarda iki taraf da korundu. Ocean's 2 dk, canlı kadın, aynı çevrimdışı referansla (out/rt/f2/ab_kadin.mp4):
+
+| | önce (§13 son) | birleşme sonrası |
+|---|---|---|
+| açılma | %19,4 | %18,2 |
+| uzak açılma | %16,7 | %15,3 |
+| fazladan | %81 | %96 |
+| karar (480 adım) | 58 sn, ort 0,109 / en çok 0,199 sn | 84 sn, ort 0,162 / en çok 0,337 sn |
+| render (avret önbellekli) | 106,5 sn | 125,3 sn |
+| analiz | 111,8 sn | 162,6 sn (ilk koşu; TRT motor ısınması karışmış olabilir) |
+
+Fazladan artışı upstream'in daha temkinli kurallarından (güvenli yön). Karar ilk ölçümde 203 sn'ydi: decide her adımda
+_link_continuation için maskeleri diskten yeniden okuyordu; adımlar arası ortak maske önbelleği (canli.py) ile 84 sn, karar
+birebir aynı. Kalanlar: JOY_MALE_KORU decide'ı adım başına iki kez koşturuyor (en çok 0,337 sn > 0,25 sn bütçe); render
+ve analizdeki yeni yavaşlama henüz profillenmedi. Orta seviye birleşme sonrası ölçülmedi.
+
 ## Kaynaklar
 
 - HaramBlur: https://github.com/alganzory/HaramBlur · https://addons.mozilla.org/en-US/firefox/addon/haramblur
