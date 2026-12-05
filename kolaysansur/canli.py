@@ -187,8 +187,26 @@ def _yerel_sebep(ss: list, f: int) -> list[str]:
     return r
 
 
+def _ortak_maskeler(work: Path, kap: int):
+    """Karar adımları arasında paylaşılan maske önbelleği: video._Masks (özet önbelleği dahil), en çok `kap` kare."""
+    import cv2
+    from .video import _Masks
+
+    class _Ortak(_Masks):
+        def __call__(self, f: int):
+            v = self.cache.get(f)
+            if v is None:
+                v = self.cache[f] = cv2.imread(str(self.work / "masks" / f"{f:06d}.png"), cv2.IMREAD_GRAYSCALE)
+                while len(self.cache) > kap:
+                    self.cache.pop(next(iter(self.cache)))
+            return v
+
+    return _Ortak(work)
+
+
 def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
     """Ekran kuralıyla karar. Dönüş: (render için analiz, karar, istatistik)."""
+    from . import video
     from .video import decide
     work = Path(work)
     a = json.loads((work / "analysis.json").read_text())
@@ -208,6 +226,12 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
     sureler, n_yerel, n_yeni, yapis, n_yuz_erkek = [], 0, 0, {}, 0
     from .rules import get_level
     seviye = get_level(level)
+    # Maskeler karar boyunca değişmez: decide her çağrıda yeni _Masks açıp _link_continuation için aynı kareleri diskten
+    # yeniden okuyordu (upstream birleşmesi 2026-12-05: karar 58 → 203 sn, imread + isin + dilate ~45 sn). Tek, pencere
+    # boyu önbellekli yükleyici paylaşılır.
+    eski_masks = video._Masks
+    ortak = _ortak_maskeler(work, int(PENCERE_SN * fps) + L + ADIM)
+    video._Masks = lambda _w: ortak
     try:
         for c in range(0, N, ADIM):
             T = min(N, c + L + 1)
@@ -261,6 +285,7 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
                 for f in range(a_, b_):
                     sahne[f] = s
     finally:
+        video._Masks = eski_masks
         if tara is not None:
             tam_p.replace(tara_p)
 
