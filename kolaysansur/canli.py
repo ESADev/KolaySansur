@@ -320,8 +320,15 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
                        "action": "blur", "mute": bool(s.get("mute") or s.get("action") == "skip")})
         f = g + 1
     karar = {"level": level, "scenes": scenes, "flagged_tracks": flagged, "canli": True}
+    # Biriken gecikme: karar adımları sırayla, her ADIM/fps saniyede bir gelir; bütçeyi aşan adım sonrakileri bekletir.
+    # Tek adımın bütçeyi aşması sorun değil, birikim önden bakma payını (GECIKME_SN) yemedikçe.
+    gec, gec_max, adim_sn = 0.0, 0.0, ADIM / fps
+    for t_ in sureler:
+        gec = max(0.0, gec + t_ - adim_sn)
+        gec_max = max(gec_max, gec)
     ist = {"karar_cagri": len(sureler), "karar_ort_sn": round(float(np.mean(sureler)), 3) if sureler else 0,
            "karar_max_sn": round(float(np.max(sureler)), 3) if sureler else 0, "karar_top_sn": round(sum(sureler), 2),
+           "karar_asan_adim": int(sum(t_ > adim_sn for t_ in sureler)), "karar_birikim_max_sn": round(gec_max, 3),
            "adim_sn": round(ADIM / fps, 3), "iz": len(flagged), "sahne": len(scenes), "yerel_kare_kisi": n_yerel, "yeni_kare_kisi": n_yeni, "yuz_erkek_dusen": n_yuz_erkek}
     return out, karar, ist
 

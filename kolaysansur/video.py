@@ -1077,6 +1077,8 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     if not (JOY_MALE_SHOT and JOY_MALE_KORU):
         return _decide(analysis, level_name, ccip, work)
     acik = _decide(analysis, level_name, ccip, work)
+    if not _KAPI_ETKI[0]:
+        return acik          # kapı bu çağrıda hiçbir örneği düşürmedi: kapısız karar birebir aynı, ikinci geçiş gereksiz
     JOY_MALE_SHOT = False
     try:
         kapali = _decide(analysis, level_name, ccip, work)
@@ -1095,9 +1097,15 @@ def decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work
     return acik
 
 
+# Erkek çekim kapısının son _decide çağrısında bir örneği gerçekten düşürüp düşürmediği. Düşürmediyse decide'ın kapısız
+# ikinci geçişi aynı kararı verir; canlı modda adım başına decide'ı iki katına çıkarıyordu (karar birikimi 6,9 sn, 2026-12-05).
+_KAPI_ETKI = [False]
+
+
 def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, work: str | Path | None = None) -> dict:
     """ccip: analiz klasöründeki ccip.npy (örnek["ccip"] indeksleri); varsa aynı karakter hatırlanır.
     work: analiz klasörü; varsa maskeler bacak görünürlüğü için okunur."""
+    _KAPI_ETKI[0] = False
     masks_ = _Masks(Path(work)) if work is not None and (Path(work) / "masks").exists() else None
     _drop_body_heads(analysis)
     _split_identity_switch(analysis, ccip)
@@ -1288,7 +1296,10 @@ def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, wor
             # Erkek izinde JoyTag 'nude' kaslı çıplak gövdeye de çıkıyor (Spartacus gladyatörleri): NudeNet çekimde
             # genital/kalça görmüyorsa sayılmaz
             if gate_on and male_ and nn_shot_m.get(shot_no, 0.0) < JOY_MALE_NN:
-                r = [x for x in r if x.split(":")[0] not in JOY_SEX_TAGS]
+                r_ = [x for x in r if x.split(":")[0] not in JOY_SEX_TAGS]
+                if len(r_) != len(r):
+                    _KAPI_ETKI[0] = True
+                r = r_
             # Küçük/bulanık figürde JoyTag'in zayıf çıplaklık tahmini gürültü (Spartacus 6:36 kalabalıkta %22 boyunda
             # figüre nipples 0.54): NUD_SMALL_H altındaki boyda NUD_SMALL_MIN altı skor sayılmaz. None: kapalı.
             if NUD_SMALL_H is not None and smp.get("h", 1.0) < NUD_SMALL_H:
@@ -1299,6 +1310,8 @@ def _decide(analysis: dict, level_name: str, ccip: np.ndarray | None = None, wor
         v = max(s["tags"].get("nude", 0), s["tags"].get("completely_nude", 0))
         if (gate_on and nn_shot.get(s["shot"], 0.0) < JOY_MALE_NN
                 and not any(g == "female" for g in frame_genders.get(s["frame"], []))):
+            if v >= SCENE_NUDITY:
+                _KAPI_ETKI[0] = True
             continue        # kare bütünü 'nude' ama karede kadın yok ve NudeNet açıklık görmüyor
         if v >= SCENE_NUDITY and shot_people[s["shot"]] and joy_gate(s["frame"], ["kare_nude:0"]):
             nud[s["shot"]].append((v, [f"kare_nude:{v:.2f}"]))

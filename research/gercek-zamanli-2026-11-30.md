@@ -767,21 +767,30 @@ Karşılaştırma: yerel GPU'da 1 saatlik analiz ~150 W × ~1-2 sa ≈ 0,15-0,3 
 ## 17. Upstream birleşmesi (2026-12-05, ölçüldü)
 
 Zerohidz/KolaySansur main (298 commit: erkek bandı, anlatım, VLM, omuz üstü, faststart, DUP_BLOK...) bu dala birleşti;
-çakışmalarda iki taraf da korundu. Ocean's 2 dk, canlı kadın, aynı çevrimdışı referansla (out/rt/f2/ab_kadin.mp4):
+çakışmalarda iki taraf da korundu. Ocean's 2 dk, aynı çevrimdışı referansla (out/rt/f2/ab_<seviye>.mp4):
 
-| | önce (§13 son) | birleşme sonrası |
+| | önce (§13 son) | birleşme + düzeltmeler |
 |---|---|---|
-| açılma | %19,4 | %18,2 |
-| uzak açılma | %16,7 | %15,3 |
-| fazladan | %81 | %96 |
-| karar (480 adım) | 58 sn, ort 0,109 / en çok 0,199 sn | 84 sn, ort 0,162 / en çok 0,337 sn |
-| render (avret önbellekli) | 106,5 sn | 125,3 sn |
-| analiz | 111,8 sn | 162,6 sn (ilk koşu; TRT motor ısınması karışmış olabilir) |
+| kadin açılma / uzak / fazladan | %19,4 / %16,7 / %81 | %18,2 / %15,3 / %96 |
+| orta açılma / uzak / fazladan | %28,2 / %25,9 / %102 | %28,2 / %25,9 / %100 |
+| karar kadin (480 adım) | 58 sn, ort 0,109 / en çok 0,199 sn | 42 sn, ort 0,088 / en çok 0,198 sn |
+| bütçeyi (0,25 sn) aşan adım, en çok birikim | (ölçülmedi; en çok 0,199) | 0, 0 sn |
+| analiz | 111,8 sn | 115,5 sn (ilk koşu 162,6: TRT motor ısınması) |
+| render kadin | 106,5 sn | 125,3 sn (aşağıya bkz.) |
 
-Fazladan artışı upstream'in daha temkinli kurallarından (güvenli yön). Karar ilk ölçümde 203 sn'ydi: decide her adımda
-_link_continuation için maskeleri diskten yeniden okuyordu; adımlar arası ortak maske önbelleği (canli.py) ile 84 sn, karar
-birebir aynı. Kalanlar: JOY_MALE_KORU decide'ı adım başına iki kez koşturuyor (en çok 0,337 sn > 0,25 sn bütçe); render
-ve analizdeki yeni yavaşlama henüz profillenmedi. Orta seviye birleşme sonrası ölçülmedi.
+Fazladan artışı upstream'in daha temkinli kurallarından (güvenli yön).
+
+**Karar gerilemesi ve düzeltmesi.** Birleşmeden hemen sonra karar 203 sn, 480 adımın 199'u bütçeyi aşıyor, gecikme 6,9 sn'ye
+birikiyordu (ortalama 0,162 sn bunu gizliyordu; artık `karar_asan_adim` ve `karar_birikim_max_sn` istatistikleri var). İki
+sebep: (1) decide her adımda _link_continuation için maskeleri diskten yeniden okuyordu → canli.py adımlar arası ortak
+maske önbelleği; (2) erkek çekim kapısı koruması (JOY_MALE_KORU) decide'ı her çağrıda kapısız ikinci kez koşturuyordu →
+video.py `_KAPI_ETKI`: kapı o çağrıda hiçbir örneği düşürmediyse ikinci geçiş atlanır (kapısız karar birebir aynı olur).
+Doğrulama: 4 iş klasörü × 2 seviyede kısayollu ve zorla iki geçişli decide birebir aynı; pozitif kontrolde (JOY_MALE_NN 2,
+SCENE_NUDITY 0) bayrak kalkıyor ve ikinci geçiş koşuyor. Canlı karar çıktısı düzeltmelerden önceyle birebir aynı.
+
+**Render.** Kod gerilemesi yok: aynı analiz + karar girdisiyle eski kod (7dfc987) 146,9 sn, birleşmiş kod 130,4 sn. 106,5 →
+125 sn farkı analizin değişmesinden: upstream kurallarıyla daha çok iz karartılıyor, yüz ayrıştırma 697 → 782 çağrı.
+Render r ≈ 0,97, gerçek zamanın biraz altında; en büyük kalem yüz maskeleri (face_masks_at ~71 sn, model 14 sn).
 
 ## Kaynaklar
 
