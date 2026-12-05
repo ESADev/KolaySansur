@@ -520,6 +520,239 @@ yavaşlatan değişiklik yok (tek değişiklik tembel hareket hesabı, %20 CPU k
   JoyTag/SigLIP2'yi hızlandırmak.
 - Bu klipte gerçek zaman için hâlâ ~5,5 kat gerekiyor (kalabalık sahne; sohbet ağırlıklı bölümde daha az).
 
+## 12. Faz 3: anahtar kare + güvenli yayma (2026-12-05, ölçüldü)
+
+**Faz 2 (önden bakan oynatıcı) çıkarıldı:** vizyon ekranın canlı korunması; gelecek görülemez. Kullanıcı kararı: ekran
+0,5 sn gecikmeli (12 kare önden bakma), film modunda en çok 3 dk bekleme, 4 GB karta kadar kademeli kalite (§14).
+
+**Ne yapıldı** (`kolaysansur/keyframe.py`, `video._segment_stream(keyframe=True)`): kişi segmentasyonu + kafa yalnız
+anahtar karelerde. Ara karede iki uçtaki anahtar karenin kişileri eşleştirilir (kaydırılmış maske IoU ≥ 0,3); eşleşen
+kişi iki uçtan ara konuma kaydırılıp BİRLEŞTİRİLİR ve hareket kadar genişletilir; yalnız bir uçta olan (giren/çıkan)
+kişi kamera hareketiyle (faz korelasyonu) taşınıp örtülü kalır. Seçici: en çok K kare, kare farkı birikimi bütçeyi
+aşınca erken anahtar kare, kesmede kesme karesi + önceki kare anahtar. Sınıflama ve iz takibi genişletilmemiş "çekirdek"
+maskeyle (genişletilmiş maske komşunun gövdesini kırpıma sokup cinsiyeti kaydırıyordu), karartma genişletilmiş maskeyle.
+İz kimliği eşleşmeden taşınır. Çevrimdışı varsayılan KAPALI (`KS_ANAHTAR=1` / `analyze --anahtar acik`).
+
+**Yer gerçeğine karşı benzetim** (`tools/kf_gt.py` her karede RTMDet, `tools/kf_sim.py`; Ocean's + Snatch 50:00 2'şer dk):
+
+| Ayar | segmentasyon çağrısı / kare (O / S) | kişi pikseli kapsaması (O / S) |
+|---|---|---|
+| K4 bütçe 20 (çevrimdışı öneri) | 0,32 / 0,28 | %99,82 / %99,91 |
+| K8 bütçe 30 (canlı) | 0,20 / 0,17 | %99,82 / %99,67 |
+
+Kalan kaçaklar dedektör titremesi (tek karede 0,3-0,5 skorlu kişi). Hızlı kaydırmada çıkan kişinin eski yerinde
+kalması (Snatch 1535-1537, kapsama %13-25) kamera hareketiyle taşıma ile giderildi.
+
+**Uçtan uca** (çevrimdışı karar, Ocean's 2 dk): analiz 420 → ~190-200 sn (**2,1-2,2×**). Karar farkı:
+- `orta`: açılma %23 piksel. Kaynağı arka plandaki 2 minik yaya (pantyhose 0,39): iki koşu farklı yayayı işaretliyor.
+- `kadin`: açılma %34,8 (fazladan %47,6). **Gürültü tabanı ölçüldü:** aynı çevrimdışı analizde yalnız örnek aralığı
+  6 → 7: %3,5; yalnız iz eşiği TRACK_IOU 0,3 → 0,25: **%37,3**. Yani anahtar kare farkı, iz takibindeki küçük bir
+  oynamanın ürettiği farkla aynı büyüklükte. `kadin` kararı iz bölünmesine kırılgan (ör. iz 177 32 örneğin 4'üyle
+  işaretli; iz ikiye bölününce yarısı eşiğin altında kalıyor). Bu, anahtar kareye değil karar kuralına ait bir zayıflık
+  (sonraki iş: iz parçalanmasına dayanıklı oy).
+
+Denenip bırakılan: zayıf merkez eşleşmesi (kalabalıkta farklı kişileri bağladı, açılma %47), örnekleri anahtar
+kareye erteleme (örnek sayısını %22 düşürdü), RTMDet NMS eşiğini grafta yükseltme (birebir aynı, hız kazancı yok),
+RTMDet TensorRT (NMS/TopK şekil çıkarımı başarısız; graf bölme gerekir).
+
+## 13. Canlı mod (ekran kuralı) benzetimi (2026-12-05, ölçüldü)
+
+`kolaysansur/canli.py`, `tools/profil_gercek.py --canli`. Ekran kuralı: bir kare, ancak o kare + 0,5 sn'ye (12 kare)
+kadar görülenle verilen kararla çizilir. Benzetim aynı boru hattını sırayla çalıştırır, her aşamanın süresini ayrı
+ölçer; gerçek oynatıcıda üç aşama (analiz GPU, karar CPU iş parçacığı, çizim + NVENC) aynı anda koşar.
+
+**Canlı ayarlar:** anahtar kare K8 bütçe 30; dönemsel örnek 12 karede bir; aynı izin kişi kırpımı en sık 24 karede bir;
+kesme TransNet yerine kare farkı (TransNet ~1 sn ileri bakar); VLM yok (CPU'da çekim başına saniyeler; §15); seçili
+CNN'ler TRT fp16 (§11'de açılma %0,086); avret modelleri (poz, giysi) GPU'da (131 → 14 ms, 103 → 14 ms). Karar her 6
+karede (0,25 sn) bir, son 60 sn'lik pencereyle yeniden; sahne atlaması ekranda yapılamaz → o kareler tam bulanık.
+
+### 13.1 Hız (Ocean's 2 dk = 121,4 sn, RTX 5060 8 GB)
+
+| Aşama | Duvar (sn) | GPU model (sn) | Not |
+|---|---|---|---|
+| tara (2 fps) | 13,8 | 8,9 | |
+| analiz | 111,8 | 78,7 | r 1,09. RTMDet 850 × 41 ms = 35 sn, JoyTag 18, SigLIP2 8,6, kafa (TRT) 8,4 |
+| karar `kadin` | 58,2 | — | 480 çağrı, ort. 0,109 sn, en çok 0,203 sn (0,25 sn adım içinde) |
+| karar `orta` | 25,8 | — | ort. 0,044 sn |
+| render `kadin` (NVENC, Cutie yok) | 109 | 14,6 | yüz ayrıştırma + avret şeridi CPU son işlemesi ağır |
+| render `orta` | 23 | 0,2 | |
+
+- Sırayla toplam (`kadin`) ~293 sn → r 0,41. Aşamalar paralel koşunca darboğaz en yavaş aşama: analiz 112 sn ve
+  render 109 sn, video 121 sn. **Bu klipte gerçek zamanın hemen altında (%8-10 pay);** GPU toplamı ~102 sn. Sağlam
+  değil: kalabalık sahne uzarsa ya da GPU başka işle paylaşılırsa geri düşer. Pay için sıradaki kalemler RTMDet TRT
+  (graf bölme; fp16 ile ~2×), render CPU son işlemesi (yüz ayrıştırma sonrası, PNG çözme) ve JoyTag'in küçültülmesi.
+- Kalabalık sahne en kötü durum; sohbet ağırlıklı bölümde analiz belirgin hızlı (anahtar kare aralığı uzar).
+
+### 13.2 Güvenlik bedeli ve tolerans (çevrimdışı tam karara karşı)
+
+Ölçüler (`tools/ab_render.py`): açılma = çevrimdışında karartılıp canlıda açık piksel; **uzak açılma** = bunların canlı
+karartmasına 15 px'ten uzak olanları (maske biçim farkını ayıklar: Cutie'li çevrimdışı maske ile genişletilmiş anahtar
+kare maskesi aynı kişiyi farklı piksellerle örter); fazladan = canlıda karartılıp çevrimdışında açık (kalite bedeli).
+Hepsi çevrimdışı karartılmış alana oran.
+
+| `kadin` | açılma | uzak | fazladan |
+|---|---|---|---|
+| Canlı, toleranssız | %44,0 | — | %50,8 |
+| + örnek etiketi kopyası (hata düzeltmesi) | %43,8 | — | %58,2 |
+| + örnek-yerel sebep | %43,8 | — | %58,2 (bu klipte etkisiz) |
+| + yeni iz (kanıt şartsız) — reddedildi | %23,6 | %21,5 | **%492** |
+| + yeni iz (kadın kanıtı şartlı) | %36,4 | %34,5 | %60,7 |
+| + yapışkan işaret | %16,8 | %13,9 | %141 (öndeki erkek oyuncu 20-24 sn karanlık) |
+| **+ yüzden kesin erkekte yapışkanlık kalkar (son ayar)** | **%19,1** | **%16,3** | **%100** |
+
+| `orta` | açılma | uzak | fazladan |
+|---|---|---|---|
+| Canlı, toleranssız | %100 (0 iz) | — | — |
+| + örnek-yerel sebep | %53,0 | %51,5 | %38,9 |
+| **+ yapışkan (son ayar)** | **%28,2** | **%25,9** | **%100** (küçük taban: çevrimdışı yalnız 2 iz) |
+
+Toleranslar (hepsi yalnız EKLER, decide'ın işaretlediği hiçbir şeyi kaldırmaz):
+1. **Örnek etiketi kopyası (hata):** decide (gercek/prep.py) örnek etiketlerini yerinde iz cinsiyetine çeviriyor;
+   kırpılmış analiz örnekleri paylaşınca bir adımın az örnekle verdiği (yanlış olabilen) karar sonraki adımın girdisi
+   oluyordu.
+2. **Örnek-yerel sebep:** bir karede kişinin önceki/sonraki bilinen örneğinin kendi sebebi varsa (iz çoğunluğuna
+   bakmadan) karartılır; yapışkan modda kanıt görülen iz bundan sonra hep karanlık.
+3. **Yeni iz:** iz 3 örneğe ulaşana kadar örneklerinden biri açıkça kadın diyorsa (beden skoru ≥ 0,02 ya da yüzden kız)
+   ve yüzden kesin erkek görülmediyse karanlık. Örnek seyrek (kişi başı ~1 sn): ilk örnek yanlışsa (kırpıma komşu
+   girmiş) kadın sonraki örneklere kadar açık kalıyordu (13-14 sn pembe şapkalı kadın).
+4. **Yapışkan işaret:** iz bir kez işaretlenince bitene kadar işaretli. Canlıda kanıt az örnekle oran eşiğini geçip
+   sonra sebepsiz örnekler gelince iz yeniden açılıyordu (orta: taytlı kadın 14,7 sn karanlık, 15,2 sn açık). İstisna:
+   yüzden kesin erkek (≥ 0,85) 2 örnek görülen iz, decide o adımda işaretlemiyorsa serbest kalır.
+5. Denenip etkisiz kalan: HITS_MIN 1 / oran 0, FEMALE_SHARE 0,34, WOMAN_MIN 0,4 (karar kuralının oy eşikleri canlı
+   açılmanın kaynağı değil).
+
+**Kalan açılmanın elle sınıflandırması** (en yüksek uzak açılmalı 12 saniye, kaynak | çevrimdışı | canlı ızgarası):
+- Çevrimdışının kendi yanlış pozitifi: 62-65 sn dumandaki kısa saçlı, ceketli erkek (toleranssız haldeki uzak
+  açılmanın %44'ü buydu; son ayarda canlı da kısmen karartıyor).
+- Arka plan kalabalığı (19-24 sn masa sahnesinin arkasındaki minik figürler, 15-18 sn parktaki uzak yayalar): iki mod
+  farklı figürleri karartıyor; ikisi de eksik/fazla.
+- **Canlıya özgü gerçek kaçak, giderilemeyen:** orta 13,0-13,3 sn, taytlı kadın kadraja girerken. Sebebi (tayt) 0,5
+  sn'den sonra görünür hale geliyor; çevrimdışı geleceği görerek baştan karartıyor. Ekran modunun kaçınılmaz bedeli;
+  ancak "her kadını karart" (kadin) seviyesi ya da daha uzun gecikme kapatır.
+- İki modda da açık (canlıya özgü değil): 16-18 sn uzaktaki patenci kadın (eğilmiş, açık mavi üst).
+
+**Sonuç:** son ayarla canlı mod bu klipte çevrimdışının karartmasının ~%84'ünü (uzak açılma %16, bunun bir kısmı
+çevrimdışının yanlış pozitifi) karşılıyor; bedeli karartılan alanın ~2 katına çıkması (fazladan %100: kalabalıkta yeni
+izler, yapışan yanlış işaretler, genişletilmiş maske). Kalite kontrol videoları `out/rt/qc/` (kaynak | çevrimdışı |
+canlı, yan yana) — kullanıcı değerlendirmesi bekliyor.
+
+## 14. Vizyon: bilgisayar ekranının canlı korunması (2026-12-04, değerlendirme)
+
+Hedef: ekranda ne oynarsa oynasın (tarayıcıda video, yerel oynatıcı, sosyal medya) görüntü bu sistemden geçip korunmuş
+olarak görünsün. Geleceği görmek mümkün değil; kullanıcı 0,5 sn gecikmeyi kabul etti.
+
+**Mümkün mü?** Evet, ama iki kısıtla: (1) ekran görüntüsü ancak bir ayna/örtü penceresiyle "geciktirilebilir",
+(2) korumalı içerik (DRM) yakalanamaz. Hız tarafı bu raporun canlı mod ölçümüyle aynı problem: kare başına ≤ 41,7 ms.
+
+### 14.1 Mimari: ekranı nasıl "geciktiririz"
+| Yöntem | Nasıl | Artı | Eksi |
+|---|---|---|---|
+| A. Örtü (overlay) | Saydam, tıklama geçiren, hep üstte pencere; yalnız riskli bölgeleri siyah/bulanık boyar. Ekranın kendisi gecikmez. | Etkileşim anlık; kolay | Önden bakma yok: içerik belirdiği an ekranda; tespit + çizim süresi kadar (~3-5 kare, 0,1-0,2 sn) açık kalır. Ekran kuralının güvenlik payını kullanamaz. |
+| B. Gecikmeli ayna | Ekran Desktop Duplication (DXGI) ile yakalanır (~1 ms, GPU'da kalır), 0,5 sn tamponlanır, işlenmiş hali tam ekran tıklama geçiren pencerede gösterilir. | 12 kare önden bakma: belirmeye başlayan içerik gösterilmeden kapanır | Kullanıcı 0,5 sn eski görüntüye tıklar (fare/yazı gecikmeli hisseder); ses de 0,5 sn geciktirilmeli (ses döngüsü yakalama + sistem sesini susturma, Windows'ta mümkün ama zahmetli) |
+| C. Karma (önerilen) | Ekranın HAREKETLİ dikdörtgeni (video oynatıcı bölgesi) bulunur; yalnız o bölge B gibi gecikmeli aynalanır, arayüzün geri kalanı canlı kalır. Statik bölgeler (yazı, menü) A gibi örtüyle korunur. | Yazı/arayüz anlık, video güvenli | Video bölgesi tespiti (kare farkı + dikdörtgen kararlılığı) ve ses gecikmesi gerekli |
+| D. Kendi oynatıcımız | Kullanıcı videoyu uygulamanın içinde açar (yerel dosya, URL; film modu) | En kaliteli: 3 dk önden analiz, sahne atlama, ses senkronu | Ekrandaki her şeyi kapsamaz |
+
+Öneri: ürün iki ayaklı olmalı. Film/dizi için D (film modu, 3 dk önden analiz: çevrimdışı kaliteye çok yakın, aşağıda),
+genel ekran için C. A tek başına güvenli değil (içerik önce görünür, sonra kapanır).
+
+### 14.2 Ekran moduna özgü zorluklar
+- **DRM**: Netflix/Disney+/Prime gibi korumalı oynatıcılar donanım DRM'i kullanıyorsa ekran yakalamada video alanı SİYAH
+  gelir: analiz edilemez. Sistem kuralı gereği o alan karartılır (güvenli ama işe yaramaz). Çözüm yalnız tarayıcı eklentisi
+  (video öğesini geciktirip işlemek) ya da yazılım DRM'li tarayıcı; bu, vizyonun en büyük pratik engeli.
+- **Sahne atlama yok**: ekranda zaman ileri sarılamaz; atlanacak sahne tam ekran bulanık + karartma olur (canlı modda
+  böyle yapıldı). Oynatıcıyı duraklatmak/ileri sarmak ancak oynatıcıya özel entegrasyonla (eklenti, medya tuşları).
+- **Karar gecikmesi**: çevrimdışı modda bir izin TEK örneği işaretliyse izin tamamı karartılır. Canlı modda iz,
+  kanıtın görüldüğü andan 0,5 sn öncesinden itibaren karartılır; daha öncesi ekrandan geçmiştir. Bu bedel ölçüldü (§13).
+- **Çözünürlük**: ekran 1440p/4K olabilir; analiz zaten 640 px'e küçültüyor, yakalama küçültülerek alınır. Maliyet kare
+  boyundan değil model girdi boyundan gelir.
+- **Durağan içerik**: yazı, menü, fotoğraf: kare farkı yok → kopya kare yolu (analiz yok) zaten var; ekran modunda yükün
+  çoğu bu yüzden filmden ucuz.
+- **GPU paylaşımı**: ekranın kendisi (oyun, tarayıcı) aynı GPU'yu kullanır; 6 GB kartta bellek bütçesi sert olmalı (§11:
+  bellek dolunca Windows sessizce 30× yavaşlatıyor). Ekran modu kendi bütçesini ölçüp aşınca kaliteyi düşürmeli.
+- **Ses**: B/C'de video 0,5 sn gecikirse ses de gecikmeli; aksi halde dudak senkronu bozulur. Windows WASAPI döngü yakalama
+  + uygulama sesini sanal cihaza yönlendirme gerekir.
+
+### 14.3 Film modu: 3 dk önden analiz ve kademeli kalite
+Kullanıcının fikri (başta kaliteyi düşür, tampon dolunca orijinale çık) doğru ve uygulanabilir:
+- Film modunda oynatma, analiz 3 dk öndeyken başlar. 3 dk tampon, izlerin neredeyse hepsinin (bir izin ömrü bir çekim:
+  saniyeler) tamamen görülmesi demek: karar çevrimdışı kararla büyük ölçüde aynı olur. Kimlik yayması ve sahne devamı
+  gibi dakikalar ötesine bakan kurallar tampon içinde kalır.
+- Gerekli hız: T sn'lik filmde oynatma 180 sn sonra başlıyorsa analiz ortalama r ≥ T/(T+180) yeterli; 2 saatlik filmde
+  r ≥ 0,976 (yani gerçek zamana çok yakın). Tampon sabit kalmalı: analiz geri düşerse tampon erir.
+- Kademeli kalite: tampon > 150 sn → tam kalite (çevrimdışı ayarlar); 60-150 sn → canlı ayarları (anahtar kare 8, örnek
+  12); < 60 sn → en ucuz (anahtar kare 12, kırpım sınıflaması yalnız yeni izde) + belirsiz her şey karartılır; tampon
+  0'a inerse oynatma duraklar (sistem kuralı: analiz edilmemiş kare gösterilmez). Kalite her zaman güvenlik yönünde düşer.
+- 4 GB VRAM: aynı merdiven, bir basamak daha: kişi segmentasyonu daha küçük girdi (640 → 480) ya da küçük model, JoyTag
+  yerine yalnız SigLIP2 (aynı gömmeden birçok soru), oturumlar sırayla yüklenmez hepsi fp16. Ölçülmedi (bu makinede 8 GB).
+
+## 15. JEV (TypeSafe AI) değerlendirmesi (2026-12-04, belgelerden; deneme yapılmadı)
+
+**Ne:** TypeSafe AI'ın "System One" karar modeli. Metin üretmez; girdiye (metin/JSON/resim) karşı tipli sorular sorulur,
+hepsi tek istekte paralel cevaplanır: Choice (seçenek + olasılık), Score (sıralı ölçek), Noul (evet olasılığı 0-1), Box
+(TEK kutu + güven). Yalnız API (ağırlıklar kapalı), ABD'de barındırılıyor. Görüntü desteği "danger zone" başlığıyla
+deneysel; video yok (kare dizisi gönderilir); resim 280-1568 px. Gecikme: şirket 70-500 ms diyor (Batı Kıyısı'ndan);
+bağımsız bir denemede tek resim ortanca ~0,36 sn. Fiyat: girdi $0,042 / 1M token, çıktı ücretsiz; resim token sayısı
+belgelenmemiş (bir örnek: 66 KB fotoğraf ≈ 3.830 token ≈ $0,00016). Kaynaklar: docs.typesafe.ai (introduction, models,
+images, primitives/box, api/system-one), typesafe.ai/blog (introducing-system-one-models-and-jev, jev-1-14),
+typesafe.ai/legal (privacy-policy, acceptable-use), docs.aimlapi.com (jev-1.14 token örneği).
+
+### 15.1 Sistemde neresi?
+| Adım | Bugün | JEV yapabilir mi | Yorum |
+|---|---|---|---|
+| Çekim başına öpüşme / iç çamaşırı / yatak sorusu | Qwen3-VL-2B, CPU, 2 dk klipte 110 sn; canlı modda YOK | **Evet, en uygun yer** | Üç Noul sorusu tek istekte; çekim başı 1-3 kare. Canlı modda boşluğu doldurur. |
+| İz başına cinsiyet / giysi / çocuk | JoyTag + SigLIP2 + genderage (yerel, ms) | Kısmen | Choice soruları birden çok modelin yerine geçebilir; ama kırpım başına ağ isteği, çok kişili karede onlarca istek. Yerel modeller daha hızlı ve ücretsiz. |
+| Kare puanı / 2 fps tarama | Freepik, NudeNet, SigLIP2 (yerel, 5-15 ms) | Evet ama anlamsız | Yerel daha hızlı, ücretsiz, çevrimdışı. |
+| Kişi maskesi (segmentasyon) | RTMDet-Ins her anahtar karede | **Hayır** | Box tek kutu döndürür, maske yok, "yok" cevabı yok (her soruya bir kutu); karartma piksel maskesi ister. |
+| Bölge bulma (çıplak bölge kutusu) | NudeNet | Hayır | Soru başına tek kutu, küçük hedefte kaçırma belgelenmiş. |
+
+### 15.2 Hız / kalite kazancı (tahmin)
+- Hız: VLM adımı çevrimdışı 2 dk klipte 110 sn (CPU); saatlik videoda ~55 dk. JEV ile çekim başı 1 istek (~0,4 sn), 20
+  paralel istekle saatlik video ~1-2 dk: VLM adımında ~30-50× kazanç. Analizin geri kalanı değişmez.
+- Canlı mod: çekim başında (ilk 0,5 sn içinde) istek; ~0,4 sn cevap → ekran kuralına sığar ama sınırda; ağ gecikmesi
+  sıçrarsa ilk karelerde yerel tolerans (belirsizse karart) devreye girmeli.
+- Kalite: BİLİNMİYOR. Görüntü için yayımlanmış ölçüm yok; şirket görüntüyü "pürüzlü" (jagged) ve deneysel diyor; aynı
+  soruya tekrar cevaplarda (metin) %3,8'e varan değişkenlik. Çıplak içerik politikada açıkça ne yasak ne serbest; model
+  reddediyor mu bilinmiyor. Mutlaka VideoSkip etiketli korpusta A/B gerekir (öpüşen 100 / temiz 500 çekim ≈ $0,10).
+
+### 15.3 1 saatlik video ne kadara mal olur (tahmin)
+Varsayım: 1 saat = 86.400 kare (24 fps), ~600 çekim, kare başı 1.500-4.000 token (resim boyuna göre; tek ölçüm noktası
+3.830), $0,042 / 1M token. Fiyat şirketin kendi deyişiyle sübvanse olabilir; değişebilir.
+
+| Senaryo | Resim sayısı | Token | Maliyet / saat |
+|---|---|---|---|
+| S1 Çekim başına 1 kare, 3 soru (VLM yerine; önerilen tek kullanım) | 600 | 0,9-2,4 M | **$0,04-0,10** |
+| S2 Çekim başına 3 kare (bugünkü VLM gibi) | 1.800 | 2,7-7,2 M | $0,11-0,30 |
+| S3 2 fps sahne taraması (tara yerine) | 7.200 | 11-29 M | $0,45-1,21 |
+| S4 İz başına 3 kırpım (cinsiyet/giysi; ~1.500 iz, küçük kırpım ~1.500 token) | 4.500 | ~6,8 M | $0,28 |
+| S5 Anahtar karelerde tam kare (6 fps) | 21.600 | 32-86 M | $1,36-3,63 |
+| S6 Her kare (24 fps) | 86.400 | 130-346 M | $5,4-14,5 |
+Karşılaştırma: yerel GPU'da 1 saatlik analiz ~150 W × ~1-2 sa ≈ 0,15-0,3 kWh ≈ birkaç kuruş-₺ seviyesinde.
+
+### 15.4 Görüş ve öneri
+- JEV, çekirdeğin (maske, bölge, kişi) yerini TUTAMAZ: piksel maskesi yok, kutu sorusu "yok" diyemiyor.
+- Doğru yer tek: VLM sorusu (giyinik öpüşme, iç çamaşırı, yatak). Orada hem hız (CPU VLM'in 30-50 katı) hem canlı moda
+  uygunluk getirir; maliyeti saatte ~10 cent altı.
+- Ama projenin ilkeleriyle çelişiyor: çevrimdışı ilk hedef, izlenen içeriğin ABD'deki bir sunucuya gitmesi (gizlilik:
+  ne izlendiği), çıplak içerik politikası belirsiz, deneysel görüntü desteği, ölçülmemiş kalite.
+- Öneri: çekirdeğe koyma. İsteğe bağlı "çevrimiçi VLM" seçeneği olarak değerlendir; önce (1) TypeSafe'ten çıplak içerik
+  analizine yazılı izin, (2) VideoSkip korpusunda küçük A/B (öpüşme/iç çamaşırı; Qwen3-VL ile karşılaştırma), (3) sıfır
+  saklama (ZDR) anlaşması. Bu sırada yerel seçenek: Qwen3-VL'i GPU'da çekim başında çalıştırmak (canlı modda bellek
+  bütçesi izin verirse) ya da SigLIP2 gömmesine öpüşme sondası (tara zaten 2 fps gömme üretiyor; ek maliyet ~0).
+
+## 16. Sonraki adımlar (2026-12-05)
+
+1. **Pay için hız:** RTMDet TensorRT (NMS/TopK'yı graf dışına bölüp fp16; analizin en büyük kalemi), render CPU son
+   işlemesi (yüz ayrıştırma sonrası, maske PNG çözme), JoyTag yerine SigLIP2 gömmesinden sonda.
+2. **`kadin` kararının iz parçalanmasına dayanıklılığı** (§12): oy, iz bölünmesinden bağımsız olmalı (kimlik/bölge
+   bazlı); hem çevrimdışı hem canlıda açılma gürültüsünü düşürür.
+3. **Canlıda VLM boşluğu** (öpüşme / iç çamaşırı / yatak sorusu canlıda yok): SigLIP2 sondası (tara zaten gömme
+   üretiyor) ya da GPU'da Qwen3-VL; JEV ancak §15.4 şartlarıyla.
+4. **Fazladan karartmayı düşürmek:** yeni iz ve yapışkan işaret toleranslarının kalabalık sahnede maliyeti (kullanıcı
+   QC sonucuna göre ayar).
+5. **Gerçek ekran prototipi** (§14 C mimarisi): DXGI yakalama + 0,5 sn tampon + tıklama geçiren pencere; önce video
+   bölgesi tespiti ve ses gecikmesi.
+6. **4 GB merdiveni** ölçümü (bu makinede VRAM sınırlanarak): girdi 640 → 480, JoyTag'siz profil.
+
 ---
 
 ## Kaynaklar
@@ -537,5 +770,9 @@ yavaşlatan değişiklik yok (tek değişiklik tembel hareket hesabı, %20 CPU k
 - ClearPlay: https://www.wikipedia.org/wiki/ClearPlay · VidAngel: https://help.vidangel.com/hc/en-us/articles/360055408672
 - Moderasyonda damıtma: https://medium.com/sharechat-techbyte/faster-accurate-and-scalable-video-content-moderation-d8bebf96734b · çok öğretmenli damıtma araştırması: https://arxiv.org/pdf/2308.04268
 - Kart karşılaştırması: https://www.notebookcheck.net/GeForce-RTX-4050-Laptop-GPU-vs-GeForce-RTX-4060_11457_11593.247598.0.html
+- JEV / TypeSafe AI: https://docs.typesafe.ai (introduction, models, images, primitives/box, api/system-one) ·
+  https://typesafe.ai/blog (introducing-system-one-models-and-jev, jev-1-14) · https://typesafe.ai/legal (privacy-policy,
+  acceptable-use) · token örneği: https://docs.aimlapi.com (jev-1.14)
+- Ekran yakalama: Windows Desktop Duplication API (DXGI), WASAPI loopback (Microsoft Learn)
 - Proje içi: KARARLAR.md, research/gercek/README.md, research/gercek/yontem-arastirmasi-2026-11-27.md,
   docs/hafiza/analysis-speed-fp16.md, docs/hafiza/time-estimates.md, research/gercek/YAPILACAKLAR.md (hız notu)
