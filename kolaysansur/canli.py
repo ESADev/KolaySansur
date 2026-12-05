@@ -93,9 +93,17 @@ YENI_MIN = 3
 # tamamına bakar; canlıda kanıt az örnekle oran eşiğini geçip sonra sebepsiz örnekler gelince oran düşüyor ve iz
 # yeniden AÇILIYORDU (Ocean's 2 dk orta: taytlı kadın 14,7 sn karartılı, 15,2 sn açık).
 YAPISKAN = True
-# İstisna: yüzden kesin erkek (YUZ_KESIN) en az YAPISKAN_ERKEK örnek görülen iz, decide o adımda işaretlemiyorsa
-# yapışkanlıktan çıkar (Ocean's 20-24 sn: öndeki erkek oyuncunun izi bir adımda işaretlenip yapışmıştı).
-YAPISKAN_ERKEK = 2
+# İstisna: decide o adımda işaretlemiyorsa ve erkek kanıtı varsa (yüzden kesin erkek >= 1 ya da bedenden kesin erkek
+# >= 2 örnek) iz yapışkanlıktan çıkar. Ocean's 20-24 sn öndeki erkek oyuncu; 17,5-22 sn öndeki bulanık el/erkek (ilk
+# örnekleri belirsiz → varsayılan kadın, 4 sn yapışık kaldı; kullanıcı QC 2026-12-05).
+YAPISKAN_YUZ, YAPISKAN_BEDEN = 1, 2
+BEDEN_ERKEK = -0.03            # kadin_skor: bedenden kesin erkek (kadın kümesi ~ +0.02..+0.05)
+# Yüzden erkek düzeltmesi (decide işaretini KALDIRIR, tek istisna): yalnız 'kadin:' sebebiyle işaretli izde yüzden
+# kesin erkek >= YUZ_ERKEK_MIN örnek ve kız yüzü (1girl >= 0.5) hiç yoksa işaret düşer. gercek/prep.py beden skorunu
+# (>= 0.02) yüzün önüne koyuyor; çevrimdışında izin onlarca örneğinin ortancası bu eşiğin altında kalıyor, canlıda 2-3
+# örnekle uzun saçlı erkek eşiği geçip kararıyordu (Ocean's 15-22 sn patenci: yüz 1boy 0.997 / 0.904, beden +0.03;
+# çevrimdışı 80 örnek, 25 kesin erkek yüz, beden ortancası 0.016 → erkek).
+YUZ_ERKEK_MIN = 2
 YUZ_KESIN = 0.85
 YENI_BEDEN = 0.02              # gercek/prep.py BODY_OVER_FACE: beden "açıkça kadın"
 
@@ -145,13 +153,24 @@ def _yeni_iz(a: dict, T: int) -> set[int]:
     return out
 
 
-def _yuz_erkek(a: dict, tid: str, T: int) -> int:
-    """İzin T'den önce bilinen, yüzden kesin erkek örnek sayısı (ham etiket; decide'ın böldüğü yeni iz numarası 0)."""
+def _erkek_kanit(a: dict, tid: str, T: int) -> tuple[int, int, int]:
+    """İzin T'den önce bilinen örneklerinde (ham etiket): yüzden kesin erkek, bedenden kesin erkek, kız yüzü sayısı.
+    decide'ın böldüğü yeni iz numarası analizde yok → (0, 0, 0)."""
     tr = a["tracks"].get(tid)
     if tr is None:
-        return 0
-    return sum(1 for s in tr["samples"] if s["frame"] < T and "yas" in s["tags"]
-               and s["tags"].get("1boy", 0) >= YUZ_KESIN and s["tags"].get("1girl", 0) < 0.3)
+        return 0, 0, 0
+    yuz = beden = kiz = 0
+    for s in tr["samples"]:
+        if s["frame"] >= T:
+            continue
+        t = s["tags"]
+        if "yas" in t and t.get("1boy", 0) >= YUZ_KESIN and t.get("1girl", 0) < 0.3:
+            yuz += 1
+        if "yas" in t and t.get("1girl", 0) >= 0.5:
+            kiz += 1
+        if t.get("kadin_skor", 0) <= BEDEN_ERKEK and t.get("1boy", 0) >= 0.8 and t.get("1girl", 0) < 0.3:
+            beden += 1
+    return yuz, beden, kiz
 
 
 def _yerel_sebep(ss: list, f: int) -> list[str]:
@@ -186,7 +205,7 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
             tara = {k: z[k] for k in z.files}
     per_frame: list[dict | None] = [None] * N
     sahne: list[dict | None] = [None] * N
-    sureler, n_yerel, n_yeni, yapis = [], 0, 0, {}
+    sureler, n_yerel, n_yeni, yapis, n_yuz_erkek = [], 0, 0, {}, 0
     from .rules import get_level
     seviye = get_level(level)
     try:
@@ -200,12 +219,24 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
             t0 = time.perf_counter()
             d = decide(at, level, cc, work)
             sureler.append(time.perf_counter() - t0)
-            fl = d["flagged_tracks"]
+            fl = dict(d["flagged_tracks"])
+            dusen = set()
+            if seviye.all_women and YUZ_ERKEK_MIN:
+                for t_ in list(fl):
+                    if all(r.startswith("kadin:") for r in fl[t_]["reasons"]):
+                        yuz, _, kiz = _erkek_kanit(a, t_, T)
+                        if yuz >= YUZ_ERKEK_MIN and not kiz:
+                            del fl[t_]
+                            dusen.add(int(t_))
+                            n_yuz_erkek += 1
             if YAPISKAN:
                 for t_, v_ in fl.items():
                     yapis.setdefault(t_, v_)
-                for t_ in [t_ for t_ in yapis if t_ not in fl and _yuz_erkek(a, t_, T) >= YAPISKAN_ERKEK]:
-                    del yapis[t_]
+                for t_ in list(yapis):
+                    if t_ not in fl:
+                        yuz, beden, _ = _erkek_kanit(a, t_, T)
+                        if yuz >= YAPISKAN_YUZ or beden >= YAPISKAN_BEDEN:
+                            del yapis[t_]
                 fl = {**yapis, **fl}
             yer = _yerel(at, level, T) if YEREL else {}
             yeni = _yeni_iz(a, T) if YENI_MIN and seviye.all_women else set()
@@ -216,6 +247,8 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
                     for k, ch in enumerate(fr["chars"]):
                         if str(ch["track"]) in fl:
                             pf[k] = fl[str(ch["track"])]
+                        elif ch["track"] in dusen:
+                            continue
                         elif ch["track"] in yer and (r := _yerel_sebep(yer[ch["track"]], f)):
                             pf[k] = {"reasons": sorted(set(r)), "gender": "yerel"}
                             n_yerel += 1
@@ -264,7 +297,7 @@ def nedensel_karar(work, level: str) -> tuple[dict, dict, dict]:
     karar = {"level": level, "scenes": scenes, "flagged_tracks": flagged, "canli": True}
     ist = {"karar_cagri": len(sureler), "karar_ort_sn": round(float(np.mean(sureler)), 3) if sureler else 0,
            "karar_max_sn": round(float(np.max(sureler)), 3) if sureler else 0, "karar_top_sn": round(sum(sureler), 2),
-           "adim_sn": round(ADIM / fps, 3), "iz": len(flagged), "sahne": len(scenes), "yerel_kare_kisi": n_yerel, "yeni_kare_kisi": n_yeni}
+           "adim_sn": round(ADIM / fps, 3), "iz": len(flagged), "sahne": len(scenes), "yerel_kare_kisi": n_yerel, "yeni_kare_kisi": n_yeni, "yuz_erkek_dusen": n_yuz_erkek}
     return out, karar, ist
 
 

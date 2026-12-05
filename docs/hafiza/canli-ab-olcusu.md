@@ -16,3 +16,7 @@ yanlış hedefe ayar yapıldı.
 **How to apply:** `tools/ab_render.py` çıktısında `uzak_acilma_%` (B karartmasına >15 px uzak açılan piksel) bak; en
 yüksek saniyelerden kaynak | A | B ızgarası çıkar, gözle sınıflandır (kaçak / biçim / A'nın fazlası). Bkz.
 [[rule-change-verification]], [[analysis-speed-fp16]].
+
+Izgarada kişinin cinsiyetini kıyafetten/duruştan tahmin edip rapora yazma: 2026-12-05 uzun saçlı patenci erkeği iki kez
+"patenci kadın" diye raporladım, kullanıcı QC'de yakaladı (canlı onu kararttığı için fazladan karartma sayılmalıydı).
+Emin değilsen kırpımı büyütüp bak ya da izin yüz örneklerine (yas + 1boy/1girl) bak.

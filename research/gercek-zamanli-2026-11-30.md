@@ -574,11 +574,11 @@ karede (0,25 sn) bir, son 60 sn'lik pencereyle yeniden; sahne atlaması ekranda 
 | analiz | 111,8 | 78,7 | r 1,09. RTMDet 850 × 41 ms = 35 sn, JoyTag 18, SigLIP2 8,6, kafa (TRT) 8,4 |
 | karar `kadin` | 58,2 | — | 480 çağrı, ort. 0,109 sn, en çok 0,203 sn (0,25 sn adım içinde) |
 | karar `orta` | 25,8 | — | ort. 0,044 sn |
-| render `kadin` (NVENC, Cutie yok) | 109 | 14,6 | yüz ayrıştırma + avret şeridi CPU son işlemesi ağır |
+| render `kadin` (NVENC, Cutie yok) | 107 | 14,9 | yüz ayrıştırma + avret şeridi CPU son işlemesi ağır |
 | render `orta` | 23 | 0,2 | |
 
 - Sırayla toplam (`kadin`) ~293 sn → r 0,41. Aşamalar paralel koşunca darboğaz en yavaş aşama: analiz 112 sn ve
-  render 109 sn, video 121 sn. **Bu klipte gerçek zamanın hemen altında (%8-10 pay);** GPU toplamı ~102 sn. Sağlam
+  render 107 sn, video 121 sn. **Bu klipte gerçek zamanın hemen altında (%8-10 pay);** GPU toplamı ~102 sn. Sağlam
   değil: kalabalık sahne uzarsa ya da GPU başka işle paylaşılırsa geri düşer. Pay için sıradaki kalemler RTMDet TRT
   (graf bölme; fp16 ile ~2×), render CPU son işlemesi (yüz ayrıştırma sonrası, PNG çözme) ve JoyTag'in küçültülmesi.
 - Kalabalık sahne en kötü durum; sohbet ağırlıklı bölümde analiz belirgin hızlı (anahtar kare aralığı uzar).
@@ -598,15 +598,16 @@ Hepsi çevrimdışı karartılmış alana oran.
 | + yeni iz (kanıt şartsız) — reddedildi | %23,6 | %21,5 | **%492** |
 | + yeni iz (kadın kanıtı şartlı) | %36,4 | %34,5 | %60,7 |
 | + yapışkan işaret | %16,8 | %13,9 | %141 (öndeki erkek oyuncu 20-24 sn karanlık) |
-| **+ yüzden kesin erkekte yapışkanlık kalkar (son ayar)** | **%19,1** | **%16,3** | **%100** |
+| + yüzden kesin erkekte (2 örnek) yapışkanlık kalkar | %19,1 | %16,3 | %100 |
+| **+ az örnekte beden > yüz kuralı düzeltmesi, erken serbest bırakma (son ayar)** | **%19,4** | **%16,7** | **%81** |
 
 | `orta` | açılma | uzak | fazladan |
 |---|---|---|---|
 | Canlı, toleranssız | %100 (0 iz) | — | — |
 | + örnek-yerel sebep | %53,0 | %51,5 | %38,9 |
-| **+ yapışkan (son ayar)** | **%28,2** | **%25,9** | **%100** (küçük taban: çevrimdışı yalnız 2 iz) |
+| **+ yapışkan (son ayar)** | **%28,2** | **%25,9** | **%102** (küçük taban: çevrimdışı yalnız 2 iz) |
 
-Toleranslar (hepsi yalnız EKLER, decide'ın işaretlediği hiçbir şeyi kaldırmaz):
+Toleranslar (5. dışında hepsi yalnız EKLER, decide'ın işaretlediği hiçbir şeyi kaldırmaz):
 1. **Örnek etiketi kopyası (hata):** decide (gercek/prep.py) örnek etiketlerini yerinde iz cinsiyetine çeviriyor;
    kırpılmış analiz örnekleri paylaşınca bir adımın az örnekle verdiği (yanlış olabilen) karar sonraki adımın girdisi
    oluyordu.
@@ -617,8 +618,14 @@ Toleranslar (hepsi yalnız EKLER, decide'ın işaretlediği hiçbir şeyi kaldı
    girmiş) kadın sonraki örneklere kadar açık kalıyordu (13-14 sn pembe şapkalı kadın).
 4. **Yapışkan işaret:** iz bir kez işaretlenince bitene kadar işaretli. Canlıda kanıt az örnekle oran eşiğini geçip
    sonra sebepsiz örnekler gelince iz yeniden açılıyordu (orta: taytlı kadın 14,7 sn karanlık, 15,2 sn açık). İstisna:
-   yüzden kesin erkek (≥ 0,85) 2 örnek görülen iz, decide o adımda işaretlemiyorsa serbest kalır.
-5. Denenip etkisiz kalan: HITS_MIN 1 / oran 0, FEMALE_SHARE 0,34, WOMAN_MIN 0,4 (karar kuralının oy eşikleri canlı
+   decide o adımda işaretlemiyorsa ve yüzden kesin erkek (≥ 0,85) 1 ya da bedenden kesin erkek (≤ -0,03) 2 örnek
+   görülmüşse serbest kalır.
+5. **Az örnekte beden > yüz düzeltmesi (tek kaldıran kural, yalnız `kadin`):** gercek/prep.py beden skoru ≥ 0,02 ise
+   yüzü eziyor (kısa saçlı kadın için). Çevrimdışında izin onlarca örneğinin ortancası bu eşiğin altında kalıyor;
+   canlıda 2-3 örnekle uzun saçlı patenci ERKEK (yüz 1boy 0,997 / 0,904, beden +0,03) kadın sayılıp 15-22 sn kararıyordu
+   (kullanıcı QC 2026-12-05; çevrimdışı aynı kişi 80 örnek, 25 kesin erkek yüz, beden 0,016 → erkek). Yalnız `kadin:`
+   sebebiyle işaretli izde ≥ 2 kesin erkek yüz ve hiç kız yüzü yoksa işaret düşer.
+6. Denenip etkisiz kalan: HITS_MIN 1 / oran 0, FEMALE_SHARE 0,34, WOMAN_MIN 0,4 (karar kuralının oy eşikleri canlı
    açılmanın kaynağı değil).
 
 **Kalan açılmanın elle sınıflandırması** (en yüksek uzak açılmalı 12 saniye, kaynak | çevrimdışı | canlı ızgarası):
@@ -629,10 +636,12 @@ Toleranslar (hepsi yalnız EKLER, decide'ın işaretlediği hiçbir şeyi kaldı
 - **Canlıya özgü gerçek kaçak, giderilemeyen:** orta 13,0-13,3 sn, taytlı kadın kadraja girerken. Sebebi (tayt) 0,5
   sn'den sonra görünür hale geliyor; çevrimdışı geleceği görerek baştan karartıyor. Ekran modunun kaçınılmaz bedeli;
   ancak "her kadını karart" (kadin) seviyesi ya da daha uzun gecikme kapatır.
-- İki modda da açık (canlıya özgü değil): 16-18 sn uzaktaki patenci kadın (eğilmiş, açık mavi üst).
+- Bilerek bırakılan fazladan: 17,5-20,5 sn öndeki erkeğin bulanık eli/omzu. İlk ~2 sn'lik örnekleri belirsiz ("insan
+  yok" dahil), `kadin` seviyesi belirsizi karartıyor; ikinci bedenden kesin erkek örneğiyle serbest kalıyor. Daha erken
+  bırakmak tek kirli örnekle kadını açabilir (pembe şapkalı kadının ilk örneği tam böyleydi: beden -0,049, 1boy 0,84).
 
-**Sonuç:** son ayarla canlı mod bu klipte çevrimdışının karartmasının ~%84'ünü (uzak açılma %16, bunun bir kısmı
-çevrimdışının yanlış pozitifi) karşılıyor; bedeli karartılan alanın ~2 katına çıkması (fazladan %100: kalabalıkta yeni
+**Sonuç:** son ayarla canlı mod bu klipte çevrimdışının karartmasının ~%83'ünü (uzak açılma %16,7, bunun bir kısmı
+çevrimdışının yanlış pozitifi) karşılıyor; bedeli karartılan alanın ~1,8 katına çıkması (fazladan %81: kalabalıkta yeni
 izler, yapışan yanlış işaretler, genişletilmiş maske). Kalite kontrol videoları `out/rt/qc/` (kaynak | çevrimdışı |
 canlı, yan yana) — kullanıcı değerlendirmesi bekliyor.
 
